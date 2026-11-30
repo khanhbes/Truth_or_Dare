@@ -4,6 +4,7 @@ import { INITIAL_CARDS } from '../data/cards';
 import { CardAudience, CardItem, DifficultyStars, PositionDifficultyStars } from '../types';
 import { createOutfitState, DEFAULT_GAME_SETTINGS, removeGarment } from './wardrobe';
 import { compareCollectionCards } from './cardOrdering';
+import { createCardDirectorState } from './cardDirector';
 import {
   DEFAULT_PROGRESSION_CONFIG,
   DEFAULT_LUXURY_PROGRESSION_CONFIG,
@@ -850,4 +851,38 @@ test('a paid draw at 80–99% never rolls the last choice', () => {
   assert.equal(paid.card?.id, 'o1');
   assert.equal(paid.finalCandidates, undefined);
   assert.equal(paid.probabilities.finalCardChance, 0);
+});
+
+test('a card marked "not for us" still exists but comes up far less often in its tier', () => {
+  const cards = [makeCard('liked', 'truth', 1), makeCard('avoided', 'truth', 1)];
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const counts = { liked: 0, avoided: 0 };
+  for (let i = 0; i < 400; i += 1) {
+    const picked = selectJourneyCard({ ...journeyOptions(cards, 0), avoidedCardIds: ['avoided'], random }).card?.id;
+    if (picked === 'liked' || picked === 'avoided') counts[picked] += 1;
+  }
+  assert.ok(counts.avoided < 40, `avoided drawn ${counts.avoided}/400`);
+  assert.ok(counts.liked > 340, `liked drawn ${counts.liked}/400`);
+  // Alone in its tier it is still drawn: nothing the couple chose ever empties the deck.
+  const alone = selectJourneyCard({ ...journeyOptions([cards[1]], 0), avoidedCardIds: ['avoided'], random });
+  assert.equal(alone.card?.id, 'avoided');
+});
+
+test('the game\'s weighted draw (with the director) also keeps "not for us" cards rare', () => {
+  const cards = [makeCard('liked', 'truth', 1), makeCard('avoided', 'truth', 1)];
+  let seed = 11;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  let avoided = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const picked = selectJourneyCard({ ...journeyOptions(cards, 0), directorState: createCardDirectorState(), avoidedCardIds: ['avoided'], random }).card?.id;
+    if (picked === 'avoided') avoided += 1;
+  }
+  assert.ok(avoided < 40, `avoided drawn ${avoided}/400`);
 });

@@ -4,6 +4,8 @@ import { BookHeart, Heart, RotateCcw, X, CheckCircle2, Shirt, Star } from 'lucid
 import { CardResolutionEvent, ClothingRemovalEvent, GameEndReason, IntimacyEvent, JourneyPhase, OutfitState, Player, PlayerRewardState, PositionSessionStats, RewardEvent } from '../types';
 import { getPresentGarmentSlots } from '../utils/wardrobe';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ConsentCheck } from './ConsentCheck';
+import { REPLAY_TEXT } from '../data/gameOptions';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -22,7 +24,10 @@ interface SummaryModalProps {
   journeyPhase?: JourneyPhase;
   playerRewards?: [PlayerRewardState, PlayerRewardState];
   rewardEvents?: RewardEvent[];
+  /** To Setup for a new game. */
   onRestart: () => void;
+  /** After a finished game: the same couple and setup again, once they ticked 18+. */
+  onReplay?: () => void;
   onClose: () => void;
   onHome?: () => void;
   terminal?: boolean;
@@ -64,6 +69,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   playerRewards,
   rewardEvents = [],
   onRestart,
+  onReplay,
   onClose,
   onHome,
   terminal = false,
@@ -73,6 +79,17 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [consentAttention, setConsentAttention] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const handleReplay = () => {
+    if (!consent) {
+      setConsentAttention(true);
+      consentRef.current?.focus();
+      return;
+    }
+    onReplay?.();
+  };
   // After a finished game there is nothing to go back to, so Escape does nothing,
   // and focus starts on the title: one more Space must not start a new game.
   const panelRef = useDialogFocus<HTMLDivElement>({
@@ -265,7 +282,47 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
         </div>
         {/* Actions: while a game is running, going back to it is the main choice. */}
         <div className="flex shrink-0 flex-col gap-3 border-t border-white/10 px-5 pb-5 pt-4 sm:flex-row-reverse sm:px-7 [@media(max-height:760px)]:pb-4 [@media(max-height:760px)]:pt-3">
-          {terminal ? (
+          {terminal && onReplay ? (
+            <div className="flex w-full flex-col gap-2.5">
+              <ConsentCheck
+                ref={consentRef}
+                compact
+                checked={consent}
+                attention={consentAttention && !consent}
+                onChange={(checked) => {
+                  setConsent(checked);
+                  if (checked) setConsentAttention(false);
+                }}
+              />
+              <div className="flex flex-col gap-2.5 sm:flex-row-reverse">
+                <button
+                  type="button"
+                  data-action="replay-again"
+                  onClick={handleReplay}
+                  className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-gold-gradient py-3 text-sm font-bold text-neutral-950 shadow-md hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${consent ? '' : 'opacity-85 saturate-50'}`}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>{REPLAY_TEXT.again}</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="replay-change"
+                  onClick={onRestart}
+                  className="min-h-11 flex-1 rounded-full border border-white/20 bg-white/[0.05] py-3 text-sm font-semibold text-neutral-100 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                >
+                  {REPLAY_TEXT.change}
+                </button>
+                <button
+                  type="button"
+                  onClick={onHome}
+                  className="min-h-11 rounded-full px-4 py-3 text-sm font-medium text-neutral-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                >
+                  Về trang đầu
+                </button>
+              </div>
+              {consentAttention && !consent && <p role="status" className="text-center text-xs text-rose-200">{REPLAY_TEXT.missing}</p>}
+            </div>
+          ) : terminal ? (
             <>
               <button
                 type="button"

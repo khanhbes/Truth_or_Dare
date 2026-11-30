@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   BookHeart,
@@ -15,7 +15,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { CardLevel } from '../types';
+import type { CardLevel, GameSettings, Player } from '../types';
+import { describeSetup, REPLAY_TEXT } from '../data/gameOptions';
+import { ConsentCheck } from './ConsentCheck';
 import { LEVEL_INFO } from '../data/cards';
 import { soundEngine } from '../utils/audio';
 import { EASE_OUT } from '../utils/motionTokens';
@@ -39,6 +41,9 @@ interface IntroScreenProps {
   /** Evenings the couple kept on this device. */
   journalCount?: number;
   onOpenJournal?: () => void;
+  /** The last setup, once a game was started from Setup: offers playing again without it. */
+  lastSetup?: { player1: Player; player2: Player; settings: GameSettings } | null;
+  onQuickStart?: () => void;
 }
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200';
@@ -58,11 +63,27 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
   onDiscardSavedGame,
   journalCount = 0,
   onOpenJournal,
+  lastSetup = null,
+  onQuickStart,
 }) => {
   const reduceMotion = useReducedMotion();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isMusicOn, setIsMusicOn] = useState(soundEngine.isMusicOn());
   const isPlayer = mode === 'player';
+  const [consent, setConsent] = useState(false);
+  const [consentAttention, setConsentAttention] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const replay = isPlayer && lastSetup && onQuickStart ? lastSetup : null;
+
+  const handleQuickStart = () => {
+    if (!consent) {
+      setConsentAttention(true);
+      consentRef.current?.focus();
+      return;
+    }
+    soundEngine.playCardFlip();
+    onQuickStart?.();
+  };
 
   const handleToggleMusic = () => setIsMusicOn(soundEngine.toggleBackgroundMusic());
 
@@ -201,6 +222,48 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
               </button>
             </div>
             <p className="mt-2 text-xs text-neutral-300">Ván mới sẽ thay ván đang lưu khi hai bạn vào bàn.</p>
+          </section>
+        ) : replay ? (
+          <section aria-label={REPLAY_TEXT.title} data-action="replay-card" className="w-full max-w-sm rounded-3xl border border-amber-200/30 bg-[#170d12]/90 p-5 text-left">
+            <p className="text-sm font-semibold text-amber-100">{REPLAY_TEXT.title}</p>
+            <p className="mt-1 text-base text-neutral-100">
+              {replay.player1.avatar} {replay.player1.name} & {replay.player2.name} {replay.player2.avatar}
+            </p>
+            <p className="mt-1 text-sm text-neutral-300">{describeSetup(replay.settings)}</p>
+            <div className="mt-3">
+              <ConsentCheck
+                ref={consentRef}
+                compact
+                checked={consent}
+                attention={consentAttention && !consent}
+                onChange={(checked) => {
+                  setConsent(checked);
+                  if (checked) setConsentAttention(false);
+                }}
+              />
+            </div>
+            <motion.button
+              type="button"
+              data-action="replay-start"
+              whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+              onClick={handleQuickStart}
+              aria-describedby={consentAttention && !consent ? 'replay-missing' : undefined}
+              className={`btn-shine mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gold-gradient px-6 text-base font-semibold text-neutral-900 transition-[filter,opacity] ${consent ? 'shadow-[0_0_25px_rgba(212,175,55,0.4)]' : 'opacity-85 saturate-50'} ${FOCUS}`}
+            >
+              <Play className="h-5 w-5 fill-neutral-900" aria-hidden="true" />
+              {REPLAY_TEXT.start}
+            </motion.button>
+            {consentAttention && !consent && (
+              <p id="replay-missing" role="status" className="mt-1.5 text-center text-xs text-rose-200">{REPLAY_TEXT.missing}</p>
+            )}
+            <button
+              type="button"
+              data-action="replay-change"
+              onClick={onStart}
+              className={`mt-2 min-h-11 w-full rounded-full border border-white/20 bg-white/[0.05] px-3 text-sm font-medium text-neutral-100 transition-colors hover:border-white/40 ${FOCUS}`}
+            >
+              {REPLAY_TEXT.change}
+            </button>
           </section>
         ) : (
           <motion.button

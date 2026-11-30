@@ -361,7 +361,7 @@ export const RULES_GUIDE: readonly GuideTab[] = [
             kind: 'note',
             feature: 'gameOptions',
             title: 'Bỏ nhóm tư thế không muốn',
-            text: 'Trong **Giới hạn của hai bạn** ở Thiết lập, bỏ chọn Oral cùng nhau, Oral, Hand hoặc Tư thế khác thì nhóm đó không bao giờ ra. Have Sex là lá cuối nên luôn có. Ván **Ngắn** có khoảng 4 lá Tư thế thay vì 10.',
+            text: 'Trong **Giới hạn của hai bạn** ở Thiết lập, bỏ chọn Oral cùng lúc, Oral một người, Hand hoặc Tư thế khác thì nhóm đó không bao giờ ra. Have Sex là lá cuối nên luôn có. Ván **Ngắn** có khoảng 4 lá Tư thế thay vì 10.',
           },
         ],
       },

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useState, useEffect, useLayoutEffec
 import { AnimatePresence } from 'motion/react';
 import { ParticleBackground } from './components/ParticleBackground';
 import { IntroScreen } from './components/IntroScreen';
+import { hasLastSetup, markLastSetup } from './data/gameOptions';
 import { SetupScreen } from './components/SetupScreen';
 import { GameTable } from './components/GameTable';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -1187,8 +1188,13 @@ export default function App() {
     return `Đã phục hồi ${SYSTEM_CARDS.length - remote.counts.deletedSystemCards + remote.counts.customCards} thẻ.`;
   };
 
+  // Once a game was started from Setup, the first screen and the end of a game offer it again.
+  const [lastSetupSaved, setLastSetupSaved] = useState(() => hasLastSetup());
+
   // Start game handler
   const handleStartGame = (p1: Player, p2: Player, newSettings: GameSettings) => {
+    markLastSetup();
+    setLastSetupSaved(true);
     setPlayer1(p1);
     setPlayer2(p2);
     setSettings(newSettings);
@@ -1286,6 +1292,16 @@ export default function App() {
   const handleNextTurn = () => {
     setCurrentPlayerIndex((prev) => (prev === 0 ? 1 : 0));
     setCurrentRound((prev) => prev + 1);
+  };
+
+  /** The same couple and setup again, without Setup (they ticked 18+ on the card). */
+  const handleReplaySetup = () => {
+    setShowClosing(false);
+    handleStartGame(
+      { ...player1, completedCount: 0, skippedCount: 0 },
+      { ...player2, completedCount: 0, skippedCount: 0 },
+      settings,
+    );
   };
 
   // Restart new session
@@ -1554,6 +1570,8 @@ export default function App() {
             onDiscardSavedGame={forgetGame}
             journalCount={journal.length}
             onOpenJournal={() => setShowJournal(true)}
+            lastSetup={lastSetupSaved ? { player1, player2, settings } : null}
+            onQuickStart={handleReplaySetup}
           />
           </div>
         )}
@@ -1722,6 +1740,7 @@ export default function App() {
           playerRewards={playerRewards}
           rewardEvents={rewardEvents}
           onRestart={handleRestartSession}
+          onReplay={handleReplaySetup}
           onClose={() => {
             if (!gameEndReason) setShowSummary(false);
           }}

@@ -260,7 +260,7 @@ test('the words for the choices cover every option and read well', () => {
 
   assert.equal(describeLimits(undefined), 'Không giới hạn');
   assert.equal(describeLimits({ excludedPositionFamilies: [], keepUnderwear: false }), 'Không giới hạn');
-  assert.equal(describeLimits({ excludedPositionFamilies: ['handjob', 'oral'], keepUnderwear: true }), 'Bỏ Oral cùng nhau, Hand · Giữ đồ lót');
+  assert.equal(describeLimits({ excludedPositionFamilies: ['handjob', 'oral'], keepUnderwear: true }), 'Bỏ Oral cùng lúc, Hand · Giữ đồ lót');
   assert.equal(describeLimits({ excludedPositionFamilies: [], keepUnderwear: true }), 'Giữ đồ lót');
 });
 

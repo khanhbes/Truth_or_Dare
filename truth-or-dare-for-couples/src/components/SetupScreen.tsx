@@ -1,8 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle, Hourglass, Lock, HeartHandshake } from 'lucide-react';
+import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle, Hourglass, Lock, HeartHandshake, Heart } from 'lucide-react';
 import { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, OutfitConfig, Player } from '../types';
 import {
+  CONSENT_TEXT,
+  CONSENT_TITLE,
   GAME_LENGTH_OPTIONS,
   HAVE_SEX_LOCKED_TEXT,
   KEEP_UNDERWEAR_TEXT,
@@ -14,7 +16,9 @@ import {
   getGameLengthOption,
   QUICK_HIDE_TEXT,
   QUICK_HIDE_TITLE,
+  SETUP_TERMS_TEXT,
 } from '../data/gameOptions';
+import { splitEmphasis } from '../data/rulesGuide';
 import { LEVEL_INFO } from '../data/cards';
 import { soundEngine } from '../utils/audio';
 import { OutfitConfigurator } from './OutfitConfigurator';
@@ -485,7 +489,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </div>
         <div className="col-span-3 text-center lg:col-span-1 lg:col-start-2 lg:row-start-1">
           <h2 className="serif-title text-2xl font-bold text-[#e3c05a] sm:text-3xl">Thiết lập trò chơi</h2>
-          <p className="mt-1.5 text-sm text-neutral-300">Bốn bước nhanh, đã có sẵn lựa chọn gợi ý. Chỉ cần xác nhận 18+ là vào ván.</p>
+          <p className="mt-1.5 text-sm text-neutral-300">Mọi thứ đã chọn sẵn cho lần đầu. Xem qua, xác nhận 18+ là vào ván.</p>
         </div>
       </header>
 
@@ -558,7 +562,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             id={SECTION_IDS.levels}
             headingId="setup-step-levels"
             step={2}
-            title="Mức độ lá bài"
+            title="Mức độ và giới hạn"
             description="Chỉ rút những lá thuộc mức đã chọn. Có thể chọn nhiều mức, ít nhất một."
             complete
             aside={<span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-xs font-semibold text-neutral-300">{selectedLevels.length}/3</span>}
@@ -597,6 +601,82 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               })}
             </div>
             <p className="sr-only" aria-live="polite">{levelNotice ? LEVEL_NOTICE : ''}</p>
+            <p data-field="setup-terms" className="mt-3 flex items-start gap-2 text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">
+              <Heart className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-rose-400/70 text-rose-300" aria-hidden="true" />
+              <span>
+                {splitEmphasis(SETUP_TERMS_TEXT).map((part, index) => (part.strong
+                  ? <strong key={index} className="font-semibold text-rose-100">{part.text}</strong>
+                  : <React.Fragment key={index}>{part.text}</React.Fragment>))}
+              </span>
+            </p>
+            <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-black/15">
+              <button
+                type="button"
+                aria-expanded={showLimits}
+                aria-controls="setup-limits"
+                data-action="toggle-limits"
+                onClick={() => setShowLimits((open) => !open)}
+                className={`flex min-h-12 w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-white/[0.03] ${FOCUS_RING} focus-visible:ring-offset-0`}
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
+                  <HeartHandshake className="h-4.5 w-4.5 text-rose-300" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-white">{LIMITS_TITLE}</span>
+                  <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">{describeLimits(limits)}</span>
+                </span>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-300 transition-transform ${showLimits ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {showLimits && (
+                <div id="setup-limits" className="border-t border-white/[0.06] p-3.5">
+                  <p id="setup-limits-families" className="text-sm font-medium text-white">Nhóm trong Bộ Tư thế</p>
+                  <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-neutral-300">Bỏ chọn nhóm hai bạn không muốn gặp.</p>
+                  <div role="group" aria-labelledby="setup-limits-families" className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                    {POSITION_FAMILY_CHOICES.map((choice) => {
+                      const included = !limits.excludedPositionFamilies.includes(choice.family);
+                      return (
+                        <label
+                          key={choice.family}
+                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${included ? 'border-rose-300/40 bg-rose-500/10' : 'border-white/10 bg-white/[0.02]'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={included}
+                            data-field={`limit-${choice.family}`}
+                            onChange={() => toggleFamily(choice.family)}
+                            className="h-4.5 w-4.5 shrink-0 accent-rose-500"
+                          />
+                          <span className="min-w-0">
+                            <span className={`block text-sm font-semibold ${included ? 'text-white' : 'text-neutral-300 line-through decoration-neutral-500'}`}>{choice.label}</span>
+                            <span className="block text-xs text-neutral-300">{choice.text}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-amber-200/25 bg-amber-200/[0.06] px-3 py-2">
+                      <Lock className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-white">Have Sex</span>
+                        <span className="block text-xs text-neutral-300">{HAVE_SEX_LOCKED_TEXT}</span>
+                      </span>
+                    </div>
+                  </div>
+                  {limits.excludedPositionFamilies.length === EXCLUDABLE_POSITION_FAMILIES.length && (
+                    <p className="mt-2 text-[0.8125rem] leading-relaxed text-amber-200">Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.</p>
+                  )}
+                  <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07]">
+                    <SwitchRow
+                      icon={<Shirt className="h-4.5 w-4.5 text-rose-300" />}
+                      title={KEEP_UNDERWEAR_TITLE}
+                      description={KEEP_UNDERWEAR_TEXT}
+                      checked={limits.keepUnderwear}
+                      onChange={(keepUnderwear) => setLimits((current) => ({ ...current, keepUnderwear }))}
+                      tone="bg-rose-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </SetupSection>
 
           {/* STEP 3: Outfits (collapsed to a summary by default) */}
@@ -767,74 +847,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               />
             </div>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-black/15">
-              <button
-                type="button"
-                aria-expanded={showLimits}
-                aria-controls="setup-limits"
-                data-action="toggle-limits"
-                onClick={() => setShowLimits((open) => !open)}
-                className={`flex min-h-12 w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-white/[0.03] ${FOCUS_RING} focus-visible:ring-offset-0`}
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
-                  <HeartHandshake className="h-4.5 w-4.5 text-rose-300" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-white">{LIMITS_TITLE}</span>
-                  <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">{describeLimits(limits)}</span>
-                </span>
-                <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-300 transition-transform ${showLimits ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
-              {showLimits && (
-                <div id="setup-limits" className="border-t border-white/[0.06] p-3.5">
-                  <p id="setup-limits-families" className="text-sm font-medium text-white">Nhóm trong Bộ Tư thế</p>
-                  <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-neutral-300">Bỏ chọn nhóm hai bạn không muốn gặp.</p>
-                  <div role="group" aria-labelledby="setup-limits-families" className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                    {POSITION_FAMILY_CHOICES.map((choice) => {
-                      const included = !limits.excludedPositionFamilies.includes(choice.family);
-                      return (
-                        <label
-                          key={choice.family}
-                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${included ? 'border-rose-300/40 bg-rose-500/10' : 'border-white/10 bg-white/[0.02]'}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={included}
-                            data-field={`limit-${choice.family}`}
-                            onChange={() => toggleFamily(choice.family)}
-                            className="h-4.5 w-4.5 shrink-0 accent-rose-500"
-                          />
-                          <span className="min-w-0">
-                            <span className={`block text-sm font-semibold ${included ? 'text-white' : 'text-neutral-300 line-through decoration-neutral-500'}`}>{choice.label}</span>
-                            <span className="block text-xs text-neutral-300">{choice.text}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-amber-200/25 bg-amber-200/[0.06] px-3 py-2">
-                      <Lock className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-white">Have Sex</span>
-                        <span className="block text-xs text-neutral-300">{HAVE_SEX_LOCKED_TEXT}</span>
-                      </span>
-                    </div>
-                  </div>
-                  {limits.excludedPositionFamilies.length === EXCLUDABLE_POSITION_FAMILIES.length && (
-                    <p className="mt-2 text-[0.8125rem] leading-relaxed text-amber-200">Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.</p>
-                  )}
-                  <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07]">
-                    <SwitchRow
-                      icon={<Shirt className="h-4.5 w-4.5 text-rose-300" />}
-                      title={KEEP_UNDERWEAR_TITLE}
-                      description={KEEP_UNDERWEAR_TEXT}
-                      checked={limits.keepUnderwear}
-                      onChange={(keepUnderwear) => setLimits((current) => ({ ...current, keepUnderwear }))}
-                      tone="bg-rose-500"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
           </SetupSection>
         </div>
 
@@ -879,20 +891,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 {editLink(SECTION_IDS.outfits, 'trang phục')}
               </div>
               <div className="flex items-start justify-between gap-3 py-2">
-                <dt className="w-20 shrink-0 text-[0.8125rem] text-neutral-300">Tuỳ chọn</dt>
-                <dd className="min-w-0 flex-1 space-y-0.5 text-[0.8125rem] leading-snug text-neutral-100">
-                  <span className="block">{privacyDefault ? 'Che nội dung lá bài' : 'Không che nội dung'}</span>
-                  <span className="block">{drawMode === 'random' ? 'Loại lá: ngẫu nhiên' : 'Loại lá: tự chọn'}</span>
-                  <span className="block">{penaltyClothingEnabled ? 'Bỏ lá: hỏi cởi 1 món' : 'Bỏ lá: không hỏi phạt'}</span>
-                  {quickHide && <span className="block">Có nút Ẩn nhanh</span>}
-                  <span className="block">Ván {getGameLengthOption(gameLength).label.toLocaleLowerCase('vi')} · {describeLimits(limits)}</span>
-                </dd>
-                {editLink(SECTION_IDS.options, 'tuỳ chọn')}
+                <dt className="w-20 shrink-0 text-[0.8125rem] text-neutral-300">Giới hạn</dt>
+                <dd data-field="summary-limits" className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-neutral-100">{describeLimits(limits)}</dd>
+                {editLink(SECTION_IDS.levels, 'giới hạn')}
               </div>
             </dl>
             <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-neutral-300">
               <Clock3 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               {describeGameLength(gameLength)} · dừng lúc nào cũng được
+              {editLink(SECTION_IDS.options, 'độ dài ván')}
             </p>
           </div>
 
@@ -917,10 +924,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
                 <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                Xác nhận 18+ và đồng thuận
+                {CONSENT_TITLE}
               </span>
               <span id="setup-consent-text" className="mt-1 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-200">
-                Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn cũng như từ dừng.
+                {CONSENT_TEXT}
               </span>
             </span>
           </label>

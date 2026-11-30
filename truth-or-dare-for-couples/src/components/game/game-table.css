@@ -1316,6 +1316,12 @@
   font-weight: 700;
 }
 
+.player-panel__wallet-label {
+  color: #d4d4d4;
+  font-size: .75rem;
+  font-weight: 500;
+}
+
 /* Narrow panels (tablets): one line per number instead of two cramped boxes. */
 @container (max-width: 9.5rem) {
   .player-panel--side .player-panel__count {
@@ -1561,4 +1567,29 @@ html[data-dialog-open] .game-header *::after {
   .player-panel.is-spotlit {
     transform: none;
   }
+}
+
+/* "Giữ để khép lại ván": fills while held, like the choice of the last card. */
+.table-actions__hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.table-actions__hold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, .22);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .15s ease-out;
+  pointer-events: none;
+}
+
+.table-actions__hold[data-holding]::after {
+  transform: scaleX(1);
+  transition: transform .6s linear;
 }

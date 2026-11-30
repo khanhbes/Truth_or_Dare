@@ -8,6 +8,7 @@ import {
   REROLL_STAR_COST,
 } from '../../utils/rewards';
 import { BUTTON_PRIMARY, BUTTON_PRIMARY_LUXURY, BUTTON_QUIET, BUTTON_SECONDARY, formatSeconds } from './tableStyles';
+import { useHoldToConfirm } from './useHoldToConfirm';
 
 interface IdleActions {
   state: 'idle';
@@ -58,6 +59,24 @@ type TableActionsProps =
   | PositionActions
   | { state: 'final'; onFinish: () => void }
   | { state: 'none' };
+
+/** Ends the game, so it is held a moment, like the choice of the last card: a stray tap does nothing. */
+const FinishButton: React.FC<{ onFinish: () => void }> = ({ onFinish }) => {
+  const { holding, holdProps } = useHoldToConfirm(onFinish);
+  return (
+    <button
+      type="button"
+      data-action="complete"
+      data-main-action
+      data-holding={holding || undefined}
+      aria-label="Giữ để khép lại ván chơi"
+      className={`${BUTTON_PRIMARY_LUXURY} table-actions__hold`}
+      {...holdProps}
+    >
+      {holding ? 'Giữ thêm chút…' : 'Giữ để khép lại ván'}
+    </button>
+  );
+};
 
 /**
  * Buttons under the card. Always the same place and height, so nothing jumps.
@@ -252,9 +271,7 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
       return (
         <div key="final" className="table-actions">
           <div className="table-actions__main">
-            <button type="button" data-action="complete" data-main-action onClick={props.onFinish} className={BUTTON_PRIMARY_LUXURY}>
-              Khép lại ván chơi
-            </button>
+            <FinishButton onFinish={props.onFinish} />
           </div>
           <div className="table-actions__more">
             <span className="text-xs text-neutral-200">Lá cuối chỉ là gợi ý, không bắt buộc.</span>

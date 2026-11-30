@@ -20,6 +20,7 @@ import {
 import { getRemovalTargetIndices, isCardEligibleForOutfits } from './cardSelection';
 import { chooseDirectedCard, getDirectorWeights, type CardDirectorState } from './cardDirector';
 import { getOutfitStage } from './wardrobe';
+import { AVOIDED_CARD_WEIGHT } from './cardFeedback';
 import { ClothingEventType, getCardClothingFamily, isClothingIntensityAllowed } from './clothingJourney';
 
 export const DIFFICULTY_STARS = [1, 2, 3, 4, 5] as const;
@@ -585,6 +586,8 @@ export interface SelectJourneyCardOptions {
   firstRemoval?: readonly [boolean, boolean];
   /** Optional set of card IDs previously unlocked in the couple account to reduce repeats. */
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>;
+  /** Cards the couple marked "not for us": within their tier they come up far less often. */
+  avoidedCardIds?: readonly string[];
   /** Optional session director. Omit it for legacy deterministic selection. */
   directorState?: CardDirectorState;
   /** The couple's pace after the check-in (getPaceBandShift). */
@@ -680,6 +683,7 @@ const computeJourneyWeighting = (
 ): JourneyWeighting => {
   const band = getProgressionBand(options.intimacyPercent, options.config, options.bandShift ?? 0);
   const preferredType = options.preferredType ?? null;
+  const avoided = new Set(options.avoidedCardIds ?? []);
   const rawTypes = Object.fromEntries(STANDARD_CARD_TYPES.map((type) => [
     type,
     candidates.some((card) => card.type === type) && (!preferredType || preferredType === type)
@@ -717,7 +721,9 @@ const computeJourneyWeighting = (
       if (!(tierWeight > 0)) continue;
       const tierCards = typeCards.filter((card) => deriveDifficultyStars(card) === star);
       const factors = tierCards.map((card) =>
-        Math.max(0.001, directorWeights?.get(card.id) ?? 1) * clothingPreferenceFactor(card, options));
+        Math.max(0.001, directorWeights?.get(card.id) ?? 1)
+        * clothingPreferenceFactor(card, options)
+        * (avoided.has(card.id) ? AVOIDED_CARD_WEIGHT : 1));
       const factorTotal = factors.reduce((sum, value) => sum + value, 0);
       tierCards.forEach((card, index) => {
         cardWeights.set(card.id, tierWeight * (factors[index] / factorTotal));
@@ -916,7 +922,10 @@ export const selectJourneyCard = (options: SelectJourneyCardOptions): JourneyCar
     };
   }
   const finalPool = typeCards.filter((card) => deriveDifficultyStars(card) === selectedStar);
-  const card = finalPool[Math.floor(safeRandom(random) * finalPool.length)];
+  const avoided = new Set(options.avoidedCardIds ?? []);
+  const card = finalPool.some((item) => avoided.has(item.id))
+    ? chooseDirectedCard(finalPool, new Map(finalPool.map((item) => [item.id, avoided.has(item.id) ? AVOIDED_CARD_WEIGHT : 1])), random) ?? finalPool[0]
+    : finalPool[Math.floor(safeRandom(random) * finalPool.length)];
 
   const poolIds = new Set(pool.map((item) => item.id));
   const nextUsedCardIds = didResetPool

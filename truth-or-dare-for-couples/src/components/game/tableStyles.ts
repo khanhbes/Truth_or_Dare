@@ -24,8 +24,8 @@ export const formatSeconds = (seconds: number): string =>
 export const POSITION_RECIPIENT_LABELS = { male: 'Lượt Nam', female: 'Lượt Nữ', both: 'Cả hai lượt' } as const;
 
 const POSITION_FAMILY_LABELS = {
-  oral: 'Oral cùng nhau',
-  blowjob: 'Oral',
+  oral: 'Oral cùng lúc',
+  blowjob: 'Oral một người',
   handjob: 'Hand',
   have_sex: 'Have Sex',
   other: 'Tư thế khác',

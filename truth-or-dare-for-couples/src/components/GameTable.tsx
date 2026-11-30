@@ -228,8 +228,11 @@ interface DrawnCard {
 
 /** Everything a finished turn changes, as it was before. */
 interface TurnCheckpoint {
+  /** 'spend': stars just spent (Tăng khó, Đổi lá); the table goes back to that moment. */
+  kind: 'turn' | 'spend';
   session: SessionCheckpoint;
-  card: CardItem;
+  /** null: nothing was on the table (Tăng khó before a draw). */
+  card: CardItem | null;
   wasRerolled: boolean;
   trigger: TableSnapshot['clothingTrigger'];
   usedCardIds: string[];
@@ -955,6 +958,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       setDrawError(`Cần ${DIFFICULTY_BOOST_STAR_COST}★ để tăng độ khó cho đối phương.`);
       return;
     }
+    const checkpoint = captureTurn('spend');
     const pending: PendingDifficultyBoost = {
       ownerPlayerIndex: currentPlayerIndex,
       targetPlayerIndex,
@@ -972,7 +976,9 @@ export const GameTable: React.FC<GameTableProps> = ({
     });
     setDrawError(null);
     soundEngine.play('spend');
-    setLiveMessage(`${currentPlayer.name} đã dùng ${DIFFICULTY_BOOST_STAR_COST} sao. Lượt rút kế tiếp của ${targetPlayerIndex === 0 ? player1.name : player2.name} sẽ khó hơn một bậc.`);
+    const targetName = targetPlayerIndex === 0 ? player1.name : player2.name;
+    setLiveMessage(`${currentPlayer.name} đã dùng ${DIFFICULTY_BOOST_STAR_COST} sao. Lượt rút kế tiếp của ${targetName} sẽ khó hơn một bậc.`);
+    offerSpendUndo(checkpoint, `−${DIFFICULTY_BOOST_STAR_COST}★ · Lượt kế của ${targetName} khó hơn`);
   };
 
   const handleReroll = () => {
@@ -993,6 +999,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       return;
     }
 
+    const checkpoint = captureTurn('spend');
     onPlayerRewardsChange(nextRewards);
     setCardDirectorState((current) => recordDirectorStarsSpent(current, REROLL_STAR_COST));
     onAddRewardEvent({
@@ -1005,6 +1012,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     });
     setLiveMessage(`${performingPlayer.name} đã dùng ${REROLL_STAR_COST} sao để đổi bài. Lá cũ không được mở khóa.`);
     replaceStandardCard({ card: selection.card, used: selection.nextUsedCardIds, probabilities: selection.probabilities }, true);
+    offerSpendUndo(checkpoint, `−${REROLL_STAR_COST}★ · Đã đổi lá`);
   };
 
   /** The free swap for an easier card, once per player and game. */
@@ -1058,10 +1066,35 @@ export const GameTable: React.FC<GameTableProps> = ({
     dealStandardCard(next.card, rerolled);
   };
 
+  /** Everything a turn or a star spend is about to change. */
+  const captureTurn = (kind: TurnCheckpoint['kind']): TurnCheckpoint => ({
+    kind,
+    session: onCheckpoint(),
+    card: activeCard,
+    wasRerolled: activeCardWasRerolled,
+    trigger: currentTriggerRef.current,
+    usedCardIds,
+    clothingJourney,
+    clothingScheduler: dynamicClothingScheduler,
+    waitedClothingTriggerId,
+    cardDirector: cardDirectorState,
+    events: gameEvents,
+    lighterUsed,
+    probabilities: drawProbabilitySnapshot,
+    timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
+  });
+
+  /** Stars were spent: a visible line with "Hoàn tác" for the same few seconds as a turn. */
+  const offerSpendUndo = (checkpoint: TurnCheckpoint, text: string) => {
+    openUndo(checkpoint, () => {});
+    setNotice({ tone: 'spend', text });
+  };
+
   /** Keeps what the finished turn is about to change; its card joins the collection once it is final. */
   const offerUndo = (unlockCardId: string | null) => {
     if (!activeCard) return;
     openUndo({
+      kind: 'turn',
       session: onCheckpoint(),
       card: activeCard,
       wasRerolled: activeCardWasRerolled,
@@ -1082,6 +1115,10 @@ export const GameTable: React.FC<GameTableProps> = ({
   const handleUndo = () => {
     const turn = takeUndo();
     if (!turn) return;
+    // A swapped card may still be flying in: it never lands.
+    drawTimeoutsRef.current.forEach(window.clearTimeout);
+    drawTimeoutsRef.current = [];
+    drawSequenceRef.current = null;
     soundEngine.play('undo');
     onRestoreCheckpoint(turn.session);
     currentTriggerRef.current = turn.trigger;
@@ -1100,16 +1137,16 @@ export const GameTable: React.FC<GameTableProps> = ({
     setActiveCard(turn.card);
     setActiveCardWasRerolled(turn.wasRerolled);
     setQuickFlip(false);
-    setCardFlipped(true);
-    setIsRevealed(true);
-    setDrawState('drawn');
+    setCardFlipped(turn.card !== null);
+    setIsRevealed(turn.card !== null);
+    setDrawState(turn.card ? 'drawn' : 'idle');
     setTimerSeconds(turn.timer.seconds);
     setTimerTotal(turn.timer.total);
     setHasTimerStarted(turn.timer.started);
     setIsTimerRunning(false);
     setNotice(null);
     setDrawError(null);
-    setLiveMessage('Đã hoàn tác. Lá vừa rồi đang mở lại.');
+    setLiveMessage(turn.kind === 'spend' ? 'Đã hoàn tác. Sao đã trả lại.' : 'Đã hoàn tác. Lá vừa rồi đang mở lại.');
   };
 
   /** A spark for every card; confetti only for a milestone, so it still means something. */
@@ -1748,12 +1785,14 @@ export const GameTable: React.FC<GameTableProps> = ({
       warn('Không còn lá khác phù hợp để đổi. Sao được giữ nguyên.');
       return;
     }
+    const checkpoint = captureTurn('spend');
     if (!payShared(POSITION_REROLL_STAR_COST, 'position_reroll', activeCard.id)) return;
     recordResolution(activeCard, 'rerolled');
     soundEngine.play('reroll');
     setCardExit('rerolled');
     setLiveMessage(`Ví chung đã dùng ${POSITION_REROLL_STAR_COST} sao để đổi lá.`);
     dealPositionCard(selection.card, selection.nextUsedCardIds, selection.probabilities, true);
+    offerSpendUndo(checkpoint, `−${POSITION_REROLL_STAR_COST}★ ví chung · Đã đổi lá`);
   };
 
   const handlePairChoose = (index: 0 | 1) => {
@@ -2164,6 +2203,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         journeyPhase={journeyPhase}
         intimacyPercent={intimacyPercent}
         luxuryPercent={luxuryIntimacyPercent}
+        garmentsLeft={countGarments(outfitStates)}
         heatLevel={heatLevel}
         oddsAreForOpenCard={drawProbabilitySnapshot !== null}
         drawProbabilities={drawProbabilities}

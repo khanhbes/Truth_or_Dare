@@ -14,6 +14,7 @@ import {
   Music,
   Pause,
   ShieldCheck,
+  Star,
   Vibrate,
   VibrateOff,
   Volume2,
@@ -30,6 +31,14 @@ import {
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
 import { FOCUS_RING } from './tableStyles';
 import { toggleDarkRoom, useDarkRoom } from '../../utils/darkRoom';
+import {
+  describeProgressHint,
+  HEAT_HELP_TEXT,
+  POSITION_HEAT_HELP_TEXT,
+  STAR_EARN_TEXT,
+  STAR_HELP_TITLE,
+  STAR_USES,
+} from '../../data/gameOptions';
 
 interface GameHeaderProps {
   player: Player;
@@ -39,6 +48,8 @@ interface GameHeaderProps {
   journeyPhase: JourneyPhase;
   intimacyPercent: number;
   luxuryPercent: number;
+  /** Garments both still wear: at 100% Tim Hồng, what is left before the Position deck. */
+  garmentsLeft: number;
   heatLevel: number;
   /** True while the odds belong to the card already on the table. */
   oddsAreForOpenCard: boolean;
@@ -72,10 +83,11 @@ interface MenuItem {
   label: string;
   icon: LucideIcon;
   tone: string;
-  /** Also there as a button on larger screens. */
-  phoneOnly?: boolean;
   /** Sound switches work while the cards are moving. */
   always?: boolean;
+  /** Set apart at the end of the menu. */
+  last?: boolean;
+  action: string;
   onSelect: () => void;
 }
 
@@ -115,6 +127,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   journeyPhase,
   intimacyPercent,
   luxuryPercent,
+  garmentsLeft,
   heatLevel,
   oddsAreForOpenCard,
   drawProbabilities,
@@ -164,27 +177,27 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     return () => window.clearTimeout(timeout);
   }, [percent, standard]);
 
-  const progressHint = !standard
-    ? percent >= 100 ? 'đã đầy, tới lá cuối' : 'đầy thì tới lá cuối'
-    : journeyPhase === 'position_consent'
-      ? 'đã đầy'
-      : percent >= 100 ? 'cởi nốt đồ để mở Bộ Tư thế' : 'đầy thì mở Bộ Tư thế';
+  const progressHint = describeProgressHint(
+    !standard ? 'position' : journeyPhase === 'position_consent' ? 'consent' : 'standard',
+    percent,
+    garmentsLeft,
+  );
   const finalChance = luxuryProbabilities?.finalCardChance ?? 0;
   const darkRoom = useDarkRoom();
+  // Everything but sound, Ẩn nhanh and pause lives here, with words, on every screen size.
   const menuItems: MenuItem[] = [
-    { label: 'Tạm dừng', icon: Pause, tone: 'text-sky-200', phoneOnly: true, onSelect: onPause },
-    { label: isMusicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền', icon: Music, tone: isMusicOn ? 'text-amber-200' : 'text-neutral-300', phoneOnly: true, always: true, onSelect: onToggleMusic },
+    { label: isMusicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền', icon: Music, tone: isMusicOn ? 'text-amber-200' : 'text-neutral-300', always: true, action: 'menu-music', onSelect: onToggleMusic },
     ...(hapticsOn === null
       ? []
-      : [{ label: hapticsOn ? 'Tắt rung' : 'Bật rung', icon: hapticsOn ? Vibrate : VibrateOff, tone: hapticsOn ? 'text-amber-200' : 'text-neutral-300', always: true, onSelect: onToggleHaptics }]),
-    { label: darkRoom ? 'Tắt phòng tối' : 'Phòng tối', icon: Moon, tone: darkRoom ? 'text-amber-200' : 'text-neutral-300', always: true, onSelect: toggleDarkRoom },
-    { label: 'Cách chơi', icon: HelpCircle, tone: 'text-rose-200', phoneOnly: true, onSelect: onOpenRules },
-    { label: 'Bộ sưu tập', icon: BookOpen, tone: 'text-amber-200', onSelect: onOpenCollection },
-    { label: 'Thống kê ván', icon: BarChart3, tone: 'text-rose-200', onSelect: onOpenSummary },
+      : [{ label: hapticsOn ? 'Tắt rung' : 'Bật rung', icon: hapticsOn ? Vibrate : VibrateOff, tone: hapticsOn ? 'text-amber-200' : 'text-neutral-300', always: true, action: 'menu-haptics', onSelect: onToggleHaptics }]),
+    { label: darkRoom ? 'Tắt phòng tối' : 'Phòng tối', icon: Moon, tone: darkRoom ? 'text-amber-200' : 'text-neutral-300', always: true, action: 'menu-dark-room', onSelect: toggleDarkRoom },
+    { label: 'Cách chơi', icon: HelpCircle, tone: 'text-rose-200', action: 'menu-rules', onSelect: onOpenRules },
+    { label: 'Bộ sưu tập', icon: BookOpen, tone: 'text-amber-200', action: 'menu-collection', onSelect: onOpenCollection },
+    { label: 'Thống kê ván', icon: BarChart3, tone: 'text-rose-200', action: 'menu-summary', onSelect: onOpenSummary },
     ...(onOpenAccount
-      ? [{ label: coupleName ? `Tài khoản · ${coupleName}` : 'Tài khoản', icon: ShieldCheck, tone: 'text-emerald-300', onSelect: onOpenAccount }]
+      ? [{ label: coupleName ? `Tài khoản · ${coupleName}` : 'Tài khoản', icon: ShieldCheck, tone: 'text-emerald-300', action: 'menu-account', onSelect: onOpenAccount }]
       : []),
-    { label: 'Kết thúc ván', icon: Flag, tone: 'text-neutral-200', phoneOnly: true, onSelect: onEnd },
+    { label: 'Kết thúc ván', icon: Flag, tone: 'text-neutral-200', last: true, action: 'menu-end', onSelect: onEnd },
   ];
 
   return (
@@ -210,7 +223,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               <Heart className={`h-5 w-5 ${standard ? 'fill-rose-500/80 text-rose-300' : 'fill-[#d7b1ff]/40 text-[#f0d7ff]'}`} />
             </span>
             <span className="shrink-0">{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</span>
-            <span className="hidden truncate text-xs font-normal text-neutral-300 xl:inline">
+            <span data-field="progress-hint" className="min-w-0 truncate text-xs font-normal text-neutral-300">
               {progressHint}
             </span>
           </p>
@@ -303,7 +316,9 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               transition={{ duration: DURATION.fast }}
               className="game-header__odds"
             >
-              <p className="text-sm font-semibold text-white">{oddsAreForOpenCard ? 'Tỉ lệ lúc rút lá này' : 'Tỉ lệ của lá kế tiếp'}</p>
+              <p className="text-sm font-semibold text-white">Độ nóng</p>
+              <p className="mt-1 text-pretty text-xs leading-relaxed text-neutral-300">{standard ? HEAT_HELP_TEXT : POSITION_HEAT_HELP_TEXT}</p>
+              <p className="mt-3 text-sm font-semibold text-white">{oddsAreForOpenCard ? 'Tỉ lệ lúc rút lá này' : 'Tỉ lệ của lá kế tiếp'}</p>
               {standardOdds && (
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-blue-500/10 py-2"><dt className="text-xs text-blue-200">Sự thật</dt><dd className="text-lg font-bold text-blue-100">{chance(drawProbabilities.types.truth)}</dd></div>
@@ -325,6 +340,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                     </div>
                   ))}
               </dl>
+              <div data-field="star-help" className="mt-3 border-t border-white/10 pt-3">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                  <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
+                  {STAR_HELP_TITLE}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-300">{STAR_EARN_TEXT}</p>
+                <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-neutral-200">
+                  {STAR_USES.map((use) => <li key={use} className="flex gap-1.5"><span className="text-amber-300" aria-hidden="true">·</span>{use}</li>)}
+                </ul>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -334,26 +359,6 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         <button type="button" onClick={onToggleMute} aria-label={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'} data-tip={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'} className={ICON_BUTTON}>
           {isMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4 text-amber-200" aria-hidden="true" />}
         </button>
-        <button type="button" onClick={onToggleMusic} aria-pressed={isMusicOn} aria-label="Nhạc nền" data-tip={isMusicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'} className={`${ICON_BUTTON} max-sm:hidden`}>
-          <Music className={`h-4 w-4 ${isMusicOn ? 'text-amber-200' : 'text-neutral-400'}`} aria-hidden="true" />
-        </button>
-        <button type="button" onClick={toggleDarkRoom} aria-pressed={darkRoom} aria-label="Phòng tối" data-tip={darkRoom ? 'Tắt phòng tối' : 'Phòng tối'} className={`${ICON_BUTTON} max-xl:hidden`}>
-          <Moon className={`h-4 w-4 ${darkRoom ? 'text-amber-200' : 'text-neutral-400'}`} aria-hidden="true" />
-        </button>
-        <button type="button" onClick={onOpenRules} disabled={locked} aria-label="Cách chơi và luật phạt" data-tip="Cách chơi" className={`${ICON_BUTTON} max-sm:hidden`}>
-          <HelpCircle className="h-4 w-4 text-rose-200" aria-hidden="true" />
-        </button>
-        <button type="button" onClick={onOpenCollection} disabled={locked} aria-label="Mở bộ sưu tập" data-tip="Bộ sưu tập" className={`${ICON_BUTTON} max-xl:hidden`}>
-          <BookOpen className="h-4 w-4 text-amber-200" aria-hidden="true" />
-        </button>
-        <button type="button" onClick={onOpenSummary} disabled={locked} aria-label="Mở thống kê ván" data-tip="Thống kê" className={`${ICON_BUTTON} max-xl:hidden`}>
-          <BarChart3 className="h-4 w-4 text-rose-200" aria-hidden="true" />
-        </button>
-        {onOpenAccount && (
-          <button type="button" onClick={onOpenAccount} disabled={locked} aria-label="Tài khoản và đồng bộ" data-tip={coupleName ? `Tài khoản: ${coupleName}` : 'Tài khoản'} className={`${ICON_BUTTON} max-xl:hidden`}>
-            <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-          </button>
-        )}
         <span className="mx-0.5 hidden h-6 w-px bg-white/12 sm:block" aria-hidden="true" />
         <span data-guide="safety" className="flex items-center gap-[.35rem]">
           {onHide && (
@@ -361,24 +366,21 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               <EyeOff className="h-4 w-4 text-emerald-200" aria-hidden="true" />
             </button>
           )}
-          <button type="button" onClick={onPause} disabled={locked} aria-label="Tạm dừng" data-tip="Tạm dừng · P" className={`${ICON_BUTTON} max-sm:hidden`}>
+          <button type="button" data-action="pause" onClick={onPause} disabled={locked} aria-label="Tạm dừng" data-tip="Tạm dừng · P" className={ICON_BUTTON}>
             <Pause className="h-4 w-4 text-sky-200" aria-hidden="true" />
           </button>
         </span>
-        <button type="button" onClick={onEnd} disabled={locked} aria-label="Kết thúc ván" data-tip="Kết thúc ván" data-tip-align="end" className={`${ICON_BUTTON} max-sm:hidden hover:border-rose-400/50 hover:bg-rose-500/10`}>
-          <Flag className="h-4 w-4" aria-hidden="true" />
-        </button>
-
-        <div ref={menuRef} className="relative xl:hidden">
+        <div ref={menuRef} className="relative">
           <button
             type="button"
             onClick={() => setShowMenu((open) => !open)}
             aria-expanded={showMenu}
             aria-haspopup="menu"
-            aria-label="Thêm"
-            className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm font-semibold text-neutral-100 sm:w-11 sm:px-0 lg:h-10 lg:w-10 ${FOCUS_RING}`}
+            aria-label="Thêm: nhạc, phòng tối, luật chơi, thống kê, kết thúc ván"
+            data-action="menu"
+            className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/30 hover:bg-white/[0.08] lg:h-10 ${FOCUS_RING}`}
           >
-            <Ellipsis className="h-4 w-4" aria-hidden="true" /> <span className="sm:hidden">Thêm</span>
+            <Ellipsis className="h-4 w-4" aria-hidden="true" /> <span>Thêm</span>
           </button>
           <AnimatePresence>
             {showMenu && (
@@ -394,15 +396,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                   const Icon = item.icon;
                   return (
                     <button
-                      key={item.label}
+                      key={item.action}
                       type="button"
                       role="menuitem"
+                      data-action={item.action}
                       disabled={locked && !item.always}
                       onClick={() => {
                         setShowMenu(false);
                         item.onSelect();
                       }}
-                      className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-neutral-100 hover:bg-white/[0.06] disabled:opacity-40 ${item.phoneOnly ? 'sm:hidden' : ''} ${FOCUS_RING}`}
+                      className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-neutral-100 hover:bg-white/[0.06] disabled:opacity-40 ${item.last ? 'mt-1 border-t border-white/10 pt-1 hover:bg-rose-500/10' : ''} ${FOCUS_RING}`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${item.tone}`} aria-hidden="true" />
                       <span className="truncate">{item.label}</span>

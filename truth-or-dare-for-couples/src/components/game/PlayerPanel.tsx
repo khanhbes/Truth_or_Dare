@@ -119,7 +119,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
           {count > 0 && <>{' '}<span className="player-panel__count">{count} món</span></>}
         </div>
         {mobile ? (
-          <div className="player-panel__wallet"><StarBalance value={rewardState.starBalance} /></div>
+          <div className="player-panel__wallet"><span className="player-panel__wallet-label">Ví sao</span> <StarBalance value={rewardState.starBalance} /></div>
         ) : (
           <dl className="player-panel__stats">
             <div>
