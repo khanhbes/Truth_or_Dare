@@ -177,6 +177,10 @@ const APP_OWNED = {
   'components/OutfitFigure.tsx': ['components/OutfitFigure.tsx'],
   'components/GameTable.tsx': ['screens/GameTable.tsx'],
   'components/RulesModal.tsx': ['components/RulesModal.tsx'],
+  // The moving pictures of the rules, redone in Reanimated with the same timing.
+  'components/rules/ruleIllustrations.tsx': ['components/rules/RuleArt.tsx'],
+  'components/rules/rules.css': ['components/rules/RuleArt.tsx'],
+  'components/rules/RuleBlocks.tsx': ['components/rules/RuleBlocks.tsx'],
   'components/ClosingRitual.tsx': ['components/ClosingRitual.tsx'],
   'components/JournalModal.tsx': ['components/JournalModal.tsx'],
   'components/ConfirmDialog.tsx': ['components/game/ConfirmDialog.tsx'],

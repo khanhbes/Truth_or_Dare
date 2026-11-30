@@ -1,0 +1,260 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import {
+  Check,
+  Heart,
+  HeartHandshake,
+  MessageCircle,
+  Repeat2,
+  RotateCcw,
+  Shirt,
+  Sparkles,
+  Star,
+  Wallet,
+  Zap,
+} from 'lucide-react';
+import { CardBack, type DeckKind } from '../game/CardBack';
+import { OutfitFigure } from '../OutfitFigure';
+import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '../../utils/wardrobe';
+import { RULES_GUIDE_TEXT, RULES_SCENE_TEXT, type GuideScene } from '../../data/rulesGuide';
+import './rules.css';
+
+/**
+ * The small moving pictures of "Cách chơi & luật phạt", built from the table's own pieces:
+ * card backs, the two figures, Tim Hồng, the stars. Each plays once when it comes into view
+ * and rests on its last frame, which shows the whole step; a tap plays it again. With
+ * reduced motion only the last frame is shown. The pictures are decoration: the sentence
+ * next to each one says the same, so screen readers skip them.
+ */
+
+/** How long each picture plays, as in rules.css. */
+const SCENE_MS: Record<GuideScene, number> = {
+  draw: 3400,
+  fill: 3200,
+  heat: 3000,
+  undress: 3000,
+  events: 3600,
+  unlock: 3200,
+  finale: 3000,
+  skip: 3400,
+  stars: 3000,
+};
+
+const MiniBack: React.FC<{ kind?: DeckKind; className?: string; children?: React.ReactNode }> = ({ kind = 'standard', className = '', children }) => (
+  <span className={`rule-mini-card ${className}`}>
+    <CardBack kind={kind} label="" footer={false} />
+    {children}
+  </span>
+);
+
+const Face: React.FC<{ kind: 'truth' | 'dare' }> = ({ kind }) => (
+  <span className={`rule-face rule-face--${kind}`}>
+    {kind === 'truth' ? <MessageCircle /> : <Zap />}
+    <span>{kind === 'truth' ? RULES_SCENE_TEXT.truth : RULES_SCENE_TEXT.dare}</span>
+  </span>
+);
+
+const DoneCard: React.FC<{ className: string }> = ({ className }) => (
+  <span className={`rule-mini-card ${className}`}>
+    <span className="rule-face rule-face--done"><Check /><span>3★</span></span>
+  </span>
+);
+
+const Meter: React.FC<{ className: string; fillClassName?: string; marks?: readonly number[] }> = ({ className, fillClassName = '', marks = [] }) => (
+  <span className={`rule-meter ${className}`}>
+    <Heart className="rule-meter__heart" />
+    <span className="rule-meter__track">
+      <span className={`rule-meter__fill ${fillClassName}`} />
+      {marks.map((mark) => <span key={mark} className="rule-meter__mark" style={{ left: `${mark}%` }} />)}
+    </span>
+  </span>
+);
+
+/** The wallet: the count changes from `before` to `after` stars while the picture plays. */
+const WalletCount: React.FC<{ className: string; prefix: 'rf' | 'rr'; before: number; after: number }> = ({ className, prefix, before, after }) => (
+  <span className={`rule-wallet ra ${className}`}>
+    <Wallet />
+    <span className="rule-count">
+      <span className={`ra ${prefix}-count-before`}>{before}★</span>
+      <span className={`ra ${prefix}-count-after`}>{after}★</span>
+    </span>
+  </span>
+);
+
+const FIGURES_DRESSED = [createOutfitState(DEFAULT_OUTFITS[0], 0), createOutfitState(DEFAULT_OUTFITS[1], 1)] as const;
+const FIGURES_LESS = [removeGarment(FIGURES_DRESSED[0], 'shirt'), removeGarment(FIGURES_DRESSED[1], 'shirt')] as const;
+const UNDRESS_MOOD = [0.15, 0.4, 0.65] as const;
+
+/** Stage 0: both dressed; 1: his shirt is off; 2: hers too. The figure plays the game's own animation. */
+const UndressPicture: React.FC<{ playing: boolean; still: boolean }> = ({ playing, still }) => {
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  useEffect(() => {
+    if (!playing || still) return undefined;
+    const timers = [window.setTimeout(() => setStage(1), 650), window.setTimeout(() => setStage(2), 1650)];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [playing, still]);
+  const shown = still ? 2 : stage;
+  return (
+    <>
+      <div className="ru-pair">
+        <div className="ru-figure">
+          <OutfitFigure outfit={DEFAULT_OUTFITS[0]} state={shown >= 1 ? FIGURES_LESS[0] : FIGURES_DRESSED[0]} mood={UNDRESS_MOOD[shown]} />
+        </div>
+        <div className="ru-figure">
+          <OutfitFigure outfit={DEFAULT_OUTFITS[1]} state={shown >= 2 ? FIGURES_LESS[1] : FIGURES_DRESSED[1]} mood={UNDRESS_MOOD[shown]} />
+        </div>
+      </div>
+      <Heart className="ru-heart ra" />
+      <Heart className="ru-heart ru-heart--late ra" />
+    </>
+  );
+};
+
+const ScenePicture: React.FC<{ scene: GuideScene; playing: boolean; still: boolean }> = ({ scene, playing, still }) => {
+  switch (scene) {
+    case 'draw':
+      return (
+        <>
+          <span className="rd-deck">
+            <MiniBack className="rd-deck__under" />
+            <MiniBack />
+          </span>
+          {(['truth', 'dare'] as const).map((kind) => (
+            <span key={kind} className={`rd-flip rd-flip--${kind} ra`}>
+              <span className="rd-turn ra">
+                <span className="rd-side"><CardBack kind="standard" label="" footer={false} /></span>
+                <span className="rd-side rd-side--front"><Face kind={kind} /></span>
+              </span>
+            </span>
+          ))}
+        </>
+      );
+    case 'fill':
+      return (
+        <>
+          <DoneCard className="rf-card" />
+          <Meter className="rf-meter" fillClassName="rf-fill ra" />
+          <span className="rule-pop rf-plus ra">+5%</span>
+          <WalletCount className="rf-wallet" prefix="rf" before={2} after={5} />
+        </>
+      );
+    case 'heat':
+      return (
+        <>
+          {['🌸', '🔥', '💋'].map((emoji, index) => (
+            <span key={emoji} className={`rh-dot rh-dot--${index + 1} ra`}>{emoji}</span>
+          ))}
+          <span className="rh-strip" />
+          <span className="rh-marker ra" />
+        </>
+      );
+    case 'undress':
+      return <UndressPicture playing={playing} still={still} />;
+    case 'events':
+      return (
+        <>
+          <span className="re-pops">
+            <span className="re-pop re-pop--1 ra"><HeartHandshake /></span>
+            <span className="re-pop re-pop--2 ra"><Repeat2 /></span>
+            <span className="re-pop re-pop--3 ra"><Sparkles /></span>
+          </span>
+          <Meter className="re-meter" fillClassName="re-fill ra" marks={[25, 50, 75]} />
+        </>
+      );
+    case 'unlock':
+      return (
+        <>
+          <span className="rk-checks">
+            {[Heart, Shirt, HeartHandshake].map((Icon, index) => (
+              <span key={index} className="rk-check">
+                <Icon />
+                <span className={`rk-tick rk-tick--${index + 1} ra`}><Check /></span>
+              </span>
+            ))}
+          </span>
+          <MiniBack kind="position" className="rk-card ra">
+            <span className="rk-glow ra" />
+          </MiniBack>
+        </>
+      );
+    case 'finale':
+      return (
+        <>
+          <MiniBack kind="position" className="rz-card rz-card--1" />
+          <MiniBack kind="position" className="rz-card rz-card--3" />
+          <MiniBack kind="position" className="rz-card rz-card--2 ra">
+            <span className="rz-shine"><span className="rz-shine__bar ra" /></span>
+          </MiniBack>
+          <Sparkles className="rz-spark ra" />
+        </>
+      );
+    case 'skip':
+      return (
+        <>
+          <Meter className="rs-meter" marks={[20]} />
+          <span className="rule-mini-card rs-card ra"><Face kind="dare" /></span>
+          <span className="rule-pop rs-choice rs-choice--free ra"><Check />{RULES_SCENE_TEXT.noPenalty}</span>
+          <span className="rule-pop rs-choice rs-choice--off ra"><Shirt />{RULES_SCENE_TEXT.takeOff}</span>
+        </>
+      );
+    case 'stars':
+      return (
+        <>
+          <DoneCard className="rr-card" />
+          {[1, 2, 3].map((index) => <Star key={index} className={`rr-fly rr-fly--${index} ra`} />)}
+          <WalletCount className="rr-wallet" prefix="rr" before={2} after={5} />
+          <span className="rule-pop rr-plus ra">+3★</span>
+        </>
+      );
+    default:
+      return null;
+  }
+};
+
+/** One picture: plays once when mostly in view, again on a tap; still with reduced motion. */
+export const RuleArt: React.FC<{ scene: GuideScene }> = ({ scene }) => {
+  const still = Boolean(useReducedMotion());
+  const ref = useRef<HTMLDivElement>(null);
+  const canWatch = typeof IntersectionObserver !== 'undefined';
+  /** 0 while waiting to come into view; each play (the first one and every tap) adds one. */
+  const [run, setRun] = useState(canWatch ? 0 : 1);
+  const [restedRun, setRestedRun] = useState(-1);
+
+  useEffect(() => {
+    if (still || run > 0) return undefined;
+    const node = ref.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setRun(1);
+        observer.disconnect();
+      }
+    }, { threshold: 0.6 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [still, run]);
+
+  useEffect(() => {
+    if (still || run === 0) return undefined;
+    const timer = window.setTimeout(() => setRestedRun(run), SCENE_MS[scene]);
+    return () => window.clearTimeout(timer);
+  }, [still, run, scene]);
+
+  const playing = !still && run > 0;
+  return (
+    <div
+      ref={ref}
+      className={`rule-art rule-art--${scene} ${playing ? 'is-playing' : ''} ${still ? 'rule-art--still' : 'rule-art--replay'} ${restedRun === run ? 'is-rested' : ''}`}
+      data-scene={scene}
+      aria-hidden="true"
+      title={still ? undefined : RULES_GUIDE_TEXT.replay}
+      onClick={still ? undefined : () => setRun((count) => count + 1)}
+    >
+      {/* A new key starts every animation inside from the beginning (the first play only unpauses them). */}
+      <div key={Math.max(1, run)} className="rule-art__picture">
+        <ScenePicture scene={scene} playing={playing} still={still} />
+      </div>
+      {!still && <span className="rule-art__again"><RotateCcw /></span>}
+    </div>
+  );
+};

@@ -32,7 +32,7 @@
       "app": [
         "components/RulesModal.tsx"
       ],
-      "webHash": "9d7971ca73b52149"
+      "webHash": "553d43d48082470b"
     },
     "components/ClosingRitual.tsx": {
       "app": [
@@ -267,6 +267,24 @@
         "components/game/PartnerCardsWriter.tsx"
       ],
       "webHash": "b9208a5b5b19be18"
+    },
+    "components/rules/ruleIllustrations.tsx": {
+      "app": [
+        "components/rules/RuleArt.tsx"
+      ],
+      "webHash": "23db99b1d5835cc9"
+    },
+    "components/rules/rules.css": {
+      "app": [
+        "components/rules/RuleArt.tsx"
+      ],
+      "webHash": "21a162a49b6da485"
+    },
+    "components/rules/RuleBlocks.tsx": {
+      "app": [
+        "components/rules/RuleBlocks.tsx"
+      ],
+      "webHash": "c553f1d241b99936"
     }
   }
 }

@@ -8,7 +8,7 @@ import type { GuideContext, GuideFeature } from '@/shared/data/rulesGuide';
 // Everything the web table has, except keyboard shortcuts (a phone has no keyboard).
 export const APP_FEATURES: readonly GuideFeature[] = [
   'events', 'reroll', 'boost', 'lighter', 'pair', 'family', 'finalChoice',
-  'pause', 'undo', 'quickHide', 'darkRoom', 'gameOptions', 'closing', 'tableGuide',
+  'pause', 'undo', 'quickHide', 'darkRoom', 'gameOptions', 'closing', 'tableGuide', 'remix',
 ];
 
 export const APP_GUIDE_CONTEXT: GuideContext = { platform: 'app', features: new Set(APP_FEATURES) };
