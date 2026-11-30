@@ -11,7 +11,6 @@ import {
   Pressable,
   FlatList,
   StyleSheet,
-  Modal,
   Dimensions,
 } from 'react-native';
 import {
@@ -26,6 +25,7 @@ import {
 import type { CardItem, CardLevel, CardType } from '@/shared/types';
 import { LEVEL_INFO } from '@/shared/data/cards';
 import { GameCard } from '@/components/GameCard';
+import { AppModal } from '@/components/AppModal';
 import { compareCollectionCards } from '@/shared/utils/cardOrdering';
 import { COLORS, FONTS, FONT_SIZES } from '@/theme';
 
@@ -206,35 +206,26 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
 
       {/* Detail Preview Modal */}
       {selectedCard && (
-        <Modal
+        <AppModal
           visible={Boolean(selectedCard)}
-          transparent
-          animationType="fade"
           onRequestClose={() => setSelectedCard(null)}
+          dismissOnBackdrop
         >
-          <Pressable
-            style={styles.previewBackdrop}
-            onPress={() => setSelectedCard(null)}
-          >
-            <View
-              style={styles.previewCardBox}
-              onStartShouldSetResponder={() => true}
+          <View style={styles.previewCardBox}>
+            <GameCard
+              card={selectedCard}
+              size="lg"
+              isFavorited={favorites.includes(selectedCard.id)}
+              onToggleFavorite={onToggleFavorite}
+            />
+            <Pressable
+              onPress={() => setSelectedCard(null)}
+              style={styles.closePreviewBtn}
             >
-              <GameCard
-                card={selectedCard}
-                size="lg"
-                isFavorited={favorites.includes(selectedCard.id)}
-                onToggleFavorite={onToggleFavorite}
-              />
-              <Pressable
-                onPress={() => setSelectedCard(null)}
-                style={styles.closePreviewBtn}
-              >
-                <Text style={styles.closePreviewText}>Đóng xem trước</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Modal>
+              <Text style={styles.closePreviewText}>Đóng xem trước</Text>
+            </Pressable>
+          </View>
+        </AppModal>
       )}
     </View>
   );
@@ -381,13 +372,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.neutral400,
     marginTop: 4,
-  },
-  previewBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
   },
   previewCardBox: {
     width: '100%',

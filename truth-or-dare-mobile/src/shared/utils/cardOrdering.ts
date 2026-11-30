@@ -1,3 +1,5 @@
+// Synced from truth-or-dare-for-couples/src/utils/cardOrdering.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
 import type { CardItem, CardLevel, CardType, PositionFamily, TurnAudience } from '../types';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck, getCardTurnAudience } from './progression';
 

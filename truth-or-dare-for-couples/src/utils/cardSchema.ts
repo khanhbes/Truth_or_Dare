@@ -155,13 +155,20 @@ const isWeight = (value: unknown): value is number =>
 export const isProgressionConfigValue = (value: unknown): value is ProgressionConfig => {
   if (!isRecord(value) || !Array.isArray(value.bands) || value.bands.length !== 5 ||
       !isRecord(value.starGains) || !isWeight(value.cardRemovalBonus)) return false;
-  const gains = [1, 2, 3, 4, 5].map((star) => value.starGains[String(star)]);
+  // Narrowed values go into constants: TypeScript 6 (the Expo app) does not carry
+  // a property's narrowing into the callbacks below.
+  const starGains = value.starGains;
+  const gains = [1, 2, 3, 4, 5].map((star) => starGains[String(star)]);
   if (!gains.every(isWeight) || !gains.some((gain) => gain > 0)) return false;
-  return value.bands.every((band) => isRecord(band) && isRecord(band.typeWeights) &&
-    isRecord(band.starWeights) && isWeight(band.typeWeights.truth) && isWeight(band.typeWeights.dare) &&
-    band.typeWeights.truth + band.typeWeights.dare > 0 &&
-    [1, 2, 3, 4, 5].every((star) => isWeight(band.starWeights[String(star)])) &&
-    [1, 2, 3, 4, 5].some((star) => Number(band.starWeights[String(star)]) > 0));
+  return value.bands.every((band) => {
+    if (!isRecord(band) || !isRecord(band.typeWeights) || !isRecord(band.starWeights)) return false;
+    const typeWeights = band.typeWeights;
+    const starWeights = band.starWeights;
+    return isWeight(typeWeights.truth) && isWeight(typeWeights.dare) &&
+      typeWeights.truth + typeWeights.dare > 0 &&
+      [1, 2, 3, 4, 5].every((star) => isWeight(starWeights[String(star)])) &&
+      [1, 2, 3, 4, 5].some((star) => Number(starWeights[String(star)]) > 0);
+  });
 };
 
 export const migrateLegacyLuxuryConfig = (value: unknown): unknown => {
@@ -206,11 +213,15 @@ export const isLuxuryProgressionConfigValue = (value: unknown): value is LuxuryP
       !isRecord(migrated.starGains) ||
       (migrated.finalCardChance !== undefined && !isWeight(migrated.finalCardChance))) return false;
   const stars = [6, 7, 8, 9, 10];
-  const gains = stars.map((star) => migrated.starGains[String(star)]);
+  const starGains = migrated.starGains;
+  const gains = stars.map((star) => starGains[String(star)]);
   if (!gains.every(isWeight) || !gains.slice(0, 4).some((gain) => gain > 0)) return false;
-  return migrated.bands.every((band) => isRecord(band) && isRecord(band.starWeights) &&
-    stars.every((star) => isWeight(band.starWeights[String(star)])) &&
-    stars.some((star) => Number(band.starWeights[String(star)]) > 0));
+  return migrated.bands.every((band) => {
+    if (!isRecord(band) || !isRecord(band.starWeights)) return false;
+    const starWeights = band.starWeights;
+    return stars.every((star) => isWeight(starWeights[String(star)])) &&
+      stars.some((star) => Number(starWeights[String(star)]) > 0);
+  });
 };
 
 export interface CatalogPayload {

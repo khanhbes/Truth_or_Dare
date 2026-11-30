@@ -47,7 +47,8 @@ const introText = (event: DueGameEvent, player: string, partner: string): string
   return `Lá hoàn thành kế tiếp cho gấp ${DOUBLE_MULTIPLIER === 2 ? 'đôi' : DOUBLE_MULTIPLIER} % Tim Hồng.`;
 };
 
-const Panel: React.FC<{ labelledBy: string; reduceMotion: boolean; children: React.ReactNode }> = ({ labelledBy, reduceMotion, children }) => (
+/** The panel event turns (and the pace check-in) sit in, in the middle of the table. */
+export const EventPanel: React.FC<{ labelledBy: string; reduceMotion: boolean; children: React.ReactNode }> = ({ labelledBy, reduceMotion, children }) => (
   <motion.section
     className="table-panel table-panel--event"
     aria-labelledby={labelledBy}
@@ -102,7 +103,7 @@ const MatchTurn: React.FC<{
 
   if (stage.step === 'result') {
     return (
-      <Panel key="result" labelledBy="match-title" reduceMotion={reduceMotion}>
+      <EventPanel key="result" labelledBy="match-title" reduceMotion={reduceMotion}>
         <p className="text-sm font-semibold text-amber-200">Đoán ý nhau</p>
         <h2 ref={titleRef} tabIndex={-1} id="match-title" className="mt-1 font-serif-romantic text-2xl font-bold text-white focus:outline-none">
           {matches === questions.length ? 'Đúng là hiểu nhau!' : matches > 0 ? `Trùng ${matches}/${questions.length} câu` : 'Lần này mỗi người một ý'}
@@ -136,7 +137,7 @@ const MatchTurn: React.FC<{
         <button type="button" data-action="event-done" data-main-action onClick={guarded(() => onDone(matches))} className={`${BUTTON_PRIMARY} mt-4 w-full`}>
           Chơi tiếp
         </button>
-      </Panel>
+      </EventPanel>
     );
   }
 
@@ -144,7 +145,7 @@ const MatchTurn: React.FC<{
   const other = names[stage.who === 0 ? 1 : 0];
   if (stage.step === 'gate') {
     return (
-      <Panel key={`gate-${stage.who}`} labelledBy="match-title" reduceMotion={reduceMotion}>
+      <EventPanel key={`gate-${stage.who}`} labelledBy="match-title" reduceMotion={reduceMotion}>
         <span className="table-panel__seal" aria-hidden="true"><EyeOff className="h-6 w-6" /></span>
         <h2 ref={titleRef} tabIndex={-1} id="match-title" className="mt-3 font-serif-romantic text-2xl font-bold text-white focus:outline-none">
           {stage.who === 0 ? `${name} trả lời trước` : `Đưa máy cho ${name}`}
@@ -163,13 +164,13 @@ const MatchTurn: React.FC<{
         >
           {name} sẵn sàng
         </button>
-      </Panel>
+      </EventPanel>
     );
   }
 
   const question = questions[Math.min(questionIndex, questions.length - 1)];
   return (
-    <Panel key={`question-${stage.who}-${question.id}`} labelledBy="match-title" reduceMotion={reduceMotion}>
+    <EventPanel key={`question-${stage.who}-${question.id}`} labelledBy="match-title" reduceMotion={reduceMotion}>
       <p className="text-sm font-semibold text-amber-200">{name} · câu {questionIndex + 1}/{questions.length}</p>
       <h2 ref={titleRef} tabIndex={-1} id="match-title" className="mt-1.5 text-balance font-serif-romantic text-2xl font-bold text-white focus:outline-none">
         {fillNames(question.text, seatNames)}
@@ -187,7 +188,7 @@ const MatchTurn: React.FC<{
           </button>
         ))}
       </div>
-    </Panel>
+    </EventPanel>
   );
 };
 
@@ -230,7 +231,7 @@ export const EventTurn: React.FC<EventTurnProps> = ({
   const intro = INTRO[event.kind];
   const Icon = intro.icon;
   return (
-    <Panel key="intro" labelledBy="event-title" reduceMotion={reduceMotion}>
+    <EventPanel key="intro" labelledBy="event-title" reduceMotion={reduceMotion}>
       <span className="table-panel__seal" aria-hidden="true"><Icon className="h-6 w-6" /></span>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-amber-200">
         <Heart className="h-4 w-4 fill-rose-400/70 text-rose-300" aria-hidden="true" /> Lượt sự kiện · Tim Hồng {event.milestone}%
@@ -242,6 +243,6 @@ export const EventTurn: React.FC<EventTurnProps> = ({
         <button type="button" data-action="event-start" data-main-action onClick={onAccept} className={BUTTON_PRIMARY}>{intro.action}</button>
       </div>
       <p className="mt-3 text-xs text-neutral-300">Bỏ qua sự kiện không bị phạt, ván vẫn tiếp tục như thường.</p>
-    </Panel>
+    </EventPanel>
   );
 };

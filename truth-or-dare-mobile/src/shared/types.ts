@@ -1,8 +1,11 @@
+// Synced from truth-or-dare-for-couples/src/types.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
 export type CardLevel = 'gentle' | 'intimate' | 'passionate';
 export type CardType = 'truth' | 'dare';
 export type PlayerIndex = 0 | 1;
 export type CardDeck = 'standard' | 'position';
 export type DifficultyStars = 1 | 2 | 3 | 4 | 5;
+/** Runtime Position stars are 6–10; 1–5 remain in this type only for legacy save migration. */
 export type PositionDifficultyStars = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type TurnAudience = 'male' | 'female' | 'both';
 /** @deprecated Hydrated for old backups only. New writes use TurnAudience. */
@@ -14,10 +17,26 @@ export type PositionRarity = 'luxury' | 'mythic';
 export type PlayerPresentation = 'male' | 'female';
 export type GarmentSlot = 'shirt' | 'pants' | 'bra' | 'underwear';
 export type OutfitStage = 'dressed' | 'underwear_only' | 'empty';
-/** `choice` asks the couple to select one eligible target after the card is completed. */
-export type StandardRemovalTarget = 'self' | 'opponent' | 'both' | 'choice';
+export type StandardRemovalTarget = 'self' | 'opponent';
 export type PositionRemovalTarget = 'male' | 'female' | 'both';
+export type ClothingFamily = 'self' | 'opponent' | 'both' | 'choice' | 'challenge' | 'catch_up' | 'special';
+export type ClothingIntensity = 'C1' | 'C2' | 'C3' | 'C4' | 'C5';
+export type CardPhaseTag = 'gentle' | 'intimate' | 'passionate';
 export type GameEndReason = 'pink_complete' | 'have_sex' | 'no_cards' | 'manual';
+/** How long a game runs: Tim Hồng and the Position deck fill faster in a short one (progression.getGainScale). */
+export type GameLength = 'standard' | 'short';
+/** The couple's answer when Tim Hồng reaches half way (progression.PACE_CHECK_PERCENT). */
+export type GamePace = 'slower' | 'steady' | 'hotter';
+/** A Position family the couple can rule out. Have Sex is the last card of the game and always stays. */
+export type ExcludablePositionFamily = Exclude<PositionFamily, 'have_sex'>;
+
+/** What the couple rules out before the game (Setup, "Giới hạn của hai bạn"). */
+export interface GameLimits {
+  /** Position families that are never drawn. */
+  excludedPositionFamilies: ExcludablePositionFamily[];
+  /** Underwear stays on: no card, penalty or step before the Position deck asks for it. */
+  keepUnderwear: boolean;
+}
 
 export interface GarmentConfig {
   styleId: string;
@@ -41,6 +60,11 @@ export interface OutfitState {
   equippedGarments: EquippedGarment[];
   /** Derived compatibility field. Runtime logic uses equippedGarments. */
   remainingSlots: GarmentSlot[];
+  /**
+   * Underwear kept on by the couple's limit (GameLimits.keepUnderwear). Drawn on the figure, but
+   * outside the game: never counted, removed or swapped, and not part of `initial`.
+   */
+  keptGarments?: EquippedGarment[];
 }
 
 export type ClothingEffect =
@@ -57,8 +81,14 @@ export interface CardProgressionMetadata {
   intimacyGain?: number;
   actorStages?: OutfitStage[];
   partnerStages?: OutfitStage[];
-  /** Cooldown group used by the adaptive selector to avoid repetitive turns. */
-  actionFamily?: string;
+  /** Explicit clothing metadata; legacy cards may omit it and use a safe derived fallback. */
+  clothingFamily?: ClothingFamily;
+  clothingIntensity?: ClothingIntensity;
+  clothingCooldownFamily?: ClothingFamily;
+  /** Content heat is independent from difficulty stars (1 = gentle, 10 = hottest). */
+  heat?: number;
+  /** Director pacing phase; can intentionally differ from the display level. */
+  phaseTag?: CardPhaseTag;
 }
 
 export interface PositionMetadata {
@@ -138,7 +168,16 @@ export interface PendingDifficultyBoost {
 }
 
 export interface RewardEvent {
-  kind: 'earned_stars' | 'rerolled_card' | 'queued_difficulty_boost' | 'refunded_difficulty_boost';
+  kind:
+    | 'earned_stars'
+    | 'rerolled_card'
+    | 'queued_difficulty_boost'
+    | 'refunded_difficulty_boost'
+    | 'final_card_flips'
+    | 'position_reroll'
+    | 'position_pair'
+    | 'position_family'
+    | 'event_stars';
   playerIndex: PlayerIndex;
   amount: number;
   round: number;
@@ -208,6 +247,9 @@ export interface CardItem {
   gameplayEffect?: CardGameplayEffect | null;
   /** Missing means a legacy/custom standard card. */
   deck?: CardDeck;
+  /** Director metadata is stored on the card so every deck can participate. */
+  heat?: number;
+  phaseTag?: CardPhaseTag;
   progression?: CardProgressionMetadata | null;
   position?: PositionMetadata | null;
 }
@@ -228,13 +270,12 @@ export interface GameSettings {
   drawMode: 'random' | 'choose'; // Allow player to pick Truth or Dare first or complete random
   outfits: [OutfitConfig, OutfitConfig];
   penaltyClothingEnabled: boolean;
-  // Timer settings (optional, aligned with CardTimerSettings)
-  enableTimer?: boolean;
-  timerDuration?: number;
-  truthTimerEnabled?: boolean;
-  truthTimerDuration?: number;
-  dareTimerEnabled?: boolean;
-  dareTimerDuration?: number;
+  /** Missing in settings saved before it existed: 'standard'. */
+  gameLength?: GameLength;
+  /** Missing in settings saved before they existed: nothing ruled out. */
+  limits?: GameLimits;
+  /** The "Ẩn nhanh" button (and the H key): off unless the couple turns it on in Setup. */
+  quickHide?: boolean;
 }
 
 export interface GameState {

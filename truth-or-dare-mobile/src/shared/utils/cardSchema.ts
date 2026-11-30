@@ -1,4 +1,7 @@
+// Synced from truth-or-dare-for-couples/src/utils/cardSchema.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
 import type { CardItem, LuxuryProgressionConfig, ProgressionConfig } from '../types';
+import { migratePositionCard } from './positionStarMigration';
 
 const CARD_LEVELS = new Set(['gentle', 'intimate', 'passionate']);
 const CARD_TYPES = new Set(['truth', 'dare']);
@@ -29,6 +32,11 @@ export const isStoredCard = (value: unknown): value is CardItem => {
   const hasValidTimer = value.timerSeconds === undefined || value.timerSeconds === null || (
     typeof value.timerSeconds === 'number' && Number.isFinite(value.timerSeconds)
   );
+  const hasValidDirectorMetadata = (value.heat === undefined || (
+    typeof value.heat === 'number' && Number.isInteger(value.heat) && value.heat >= 1 && value.heat <= 10
+  )) && (value.phaseTag === undefined || (
+    typeof value.phaseTag === 'string' && CARD_LEVELS.has(value.phaseTag)
+  ));
   const validStages = (stages: unknown) => stages === undefined || (
     Array.isArray(stages) && stages.every((stage) =>
       typeof stage === 'string' && OUTFIT_STAGES.has(stage))
@@ -39,7 +47,13 @@ export const isStoredCard = (value: unknown): value is CardItem => {
     typeof progression.difficultyStars === 'number' &&
     Number.isInteger(progression.difficultyStars) &&
     progression.difficultyStars >= 1 && progression.difficultyStars <= 5 &&
-    typeof progression.audience === 'string' && CARD_AUDIENCES.has(progression.audience) &&
+    (progression.turnAudience === undefined || (
+      typeof progression.turnAudience === 'string' && POSITION_RECIPIENTS.has(progression.turnAudience)
+    )) &&
+    (progression.audience === undefined || (
+      typeof progression.audience === 'string' && CARD_AUDIENCES.has(progression.audience)
+    )) &&
+    (progression.turnAudience !== undefined || progression.audience !== undefined) &&
     (progression.intimacyGain === undefined || (
       typeof progression.intimacyGain === 'number' &&
       Number.isFinite(progression.intimacyGain) &&
@@ -51,13 +65,19 @@ export const isStoredCard = (value: unknown): value is CardItem => {
     isRecord(position) &&
     typeof position.family === 'string' && POSITION_FAMILIES.has(position.family) &&
     isOptionalString(position.customLabel) &&
-    typeof position.recipient === 'string' && POSITION_RECIPIENTS.has(position.recipient) &&
+    (position.turnAudience === undefined || (
+      typeof position.turnAudience === 'string' && POSITION_RECIPIENTS.has(position.turnAudience)
+    )) &&
+    (position.recipient === undefined || (
+      typeof position.recipient === 'string' && POSITION_RECIPIENTS.has(position.recipient)
+    )) &&
+    (position.turnAudience !== undefined || position.recipient !== undefined) &&
     typeof position.orderGroup === 'number' && [1, 2, 3, 4].includes(position.orderGroup) &&
     (position.rarity === 'luxury' || position.rarity === 'mythic') &&
     (position.difficultyStars === undefined || (
       typeof position.difficultyStars === 'number' &&
       Number.isInteger(position.difficultyStars) &&
-      position.difficultyStars >= 1 && position.difficultyStars <= 10
+      position.difficultyStars >= 6 && position.difficultyStars <= 10
     )) &&
     (position.luxuryGain === undefined || (
       typeof position.luxuryGain === 'number' && Number.isFinite(position.luxuryGain) &&
@@ -86,14 +106,18 @@ export const isStoredCard = (value: unknown): value is CardItem => {
     typeof value.type === 'string' && CARD_TYPES.has(value.type) &&
     typeof value.level === 'string' && CARD_LEVELS.has(value.level) &&
     typeof value.content === 'string' && isOptionalString(value.hint) &&
-    hasValidTimer &&
+    hasValidTimer && hasValidDirectorMetadata &&
     (value.deck === undefined || (typeof value.deck === 'string' && CARD_DECKS.has(value.deck))) &&
     hasValidProgression && hasValidPosition &&
     (value.isCustom === undefined || typeof value.isCustom === 'boolean') &&
     isOptionalString(value.icon) && isOptionalString(value.customImage) &&
     isOptionalString(value.customImageId) &&
     (value.illustrationOverride === undefined || typeof value.illustrationOverride === 'boolean') &&
-    hasValidAppearance && hasValidEffect
+    hasValidAppearance && hasValidEffect && (
+      value.gameplayEffect === undefined || value.gameplayEffect === null || (
+        isRecord(value.gameplayEffect) && value.gameplayEffect.kind === 'pass_turn'
+      )
+    )
   );
 };
 
@@ -107,6 +131,7 @@ export const normalizeStoredCard = (card: CardItem): CardItem => {
   }
   if (normalized.deck === 'position' && normalized.position?.family === 'have_sex') {
     delete normalized.clothingEffect;
+    delete normalized.gameplayEffect;
   }
   return normalized;
 };
@@ -114,7 +139,12 @@ export const normalizeStoredCard = (card: CardItem): CardItem => {
 export const parseStoredCards = (value: unknown): CardItem[] => {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
-  return value.filter(isStoredCard).map(normalizeStoredCard).filter((card) => {
+  return value.map((entry) => {
+    if (isRecord(entry) && entry.deck === 'position' && isRecord(entry.position)) {
+      try { return migratePositionCard(entry as unknown as CardItem); } catch { return entry; }
+    }
+    return entry;
+  }).filter(isStoredCard).map(normalizeStoredCard).filter((card) => {
     if (seen.has(card.id)) return false;
     seen.add(card.id);
     return true;
@@ -127,17 +157,19 @@ const isWeight = (value: unknown): value is number =>
 export const isProgressionConfigValue = (value: unknown): value is ProgressionConfig => {
   if (!isRecord(value) || !Array.isArray(value.bands) || value.bands.length !== 5 ||
       !isRecord(value.starGains) || !isWeight(value.cardRemovalBonus)) return false;
-  const starGains = value.starGains as Record<string, unknown>;
+  // Narrowed values go into constants: TypeScript 6 (the Expo app) does not carry
+  // a property's narrowing into the callbacks below.
+  const starGains = value.starGains;
   const gains = [1, 2, 3, 4, 5].map((star) => starGains[String(star)]);
   if (!gains.every(isWeight) || !gains.some((gain) => gain > 0)) return false;
   return value.bands.every((band) => {
     if (!isRecord(band) || !isRecord(band.typeWeights) || !isRecord(band.starWeights)) return false;
-    const tw = band.typeWeights as Record<string, unknown>;
-    const sw = band.starWeights as Record<string, unknown>;
-    return isWeight(tw.truth) && isWeight(tw.dare) &&
-      (Number(tw.truth) + Number(tw.dare)) > 0 &&
-      [1, 2, 3, 4, 5].every((star) => isWeight(sw[String(star)])) &&
-      [1, 2, 3, 4, 5].some((star) => Number(sw[String(star)]) > 0);
+    const typeWeights = band.typeWeights;
+    const starWeights = band.starWeights;
+    return isWeight(typeWeights.truth) && isWeight(typeWeights.dare) &&
+      typeWeights.truth + typeWeights.dare > 0 &&
+      [1, 2, 3, 4, 5].every((star) => isWeight(starWeights[String(star)])) &&
+      [1, 2, 3, 4, 5].some((star) => Number(starWeights[String(star)]) > 0);
   });
 };
 
@@ -182,14 +214,15 @@ export const isLuxuryProgressionConfigValue = (value: unknown): value is LuxuryP
   if (!isRecord(migrated) || !Array.isArray(migrated.bands) || migrated.bands.length !== 5 ||
       !isRecord(migrated.starGains) ||
       (migrated.finalCardChance !== undefined && !isWeight(migrated.finalCardChance))) return false;
-  const stars = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const gains = stars.map((star) => migrated.starGains[String(star)]);
-  if (!gains.every(isWeight) || !gains.slice(0, 9).some((gain) => gain > 0)) return false;
+  const stars = [6, 7, 8, 9, 10];
+  const starGains = migrated.starGains;
+  const gains = stars.map((star) => starGains[String(star)]);
+  if (!gains.every(isWeight) || !gains.slice(0, 4).some((gain) => gain > 0)) return false;
   return migrated.bands.every((band) => {
     if (!isRecord(band) || !isRecord(band.starWeights)) return false;
-    const sw = band.starWeights as Record<string, unknown>;
-    return stars.every((star) => isWeight(sw[String(star)])) &&
-      stars.some((star) => Number(sw[String(star)]) > 0);
+    const starWeights = band.starWeights;
+    return stars.every((star) => isWeight(starWeights[String(star)])) &&
+      stars.some((star) => Number(starWeights[String(star)]) > 0);
   });
 };
 

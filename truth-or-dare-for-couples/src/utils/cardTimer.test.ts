@@ -7,6 +7,7 @@ import {
   DEFAULT_CARD_TIMER_SECONDS,
   POSITION_TIMER_SECONDS,
   extendTimer,
+  getTimerPhase,
   normalizeCardTimerSeconds,
   requiresTimerStartBeforeCompletion,
   resolveCardTimerSeconds,
@@ -64,4 +65,22 @@ test('extra time never passes the longest countdown', () => {
   assert.equal(extendTimer(0, 30), 30);
   assert.equal(extendTimer(CARD_TIMER_MAX_SECONDS - 5, 30), CARD_TIMER_MAX_SECONDS);
   assert.equal(extendTimer(-4, 15), 15);
+});
+
+test('the last seconds glow, then turn urgent; short timers glow only in their last third', () => {
+  assert.equal(getTimerPhase(60, 60), 'calm');
+  assert.equal(getTimerPhase(11, 60), 'calm');
+  assert.equal(getTimerPhase(10, 60), 'glow');
+  assert.equal(getTimerPhase(6, 60), 'glow');
+  assert.equal(getTimerPhase(5, 60), 'urgent');
+  assert.equal(getTimerPhase(1, 60), 'urgent');
+  assert.equal(getTimerPhase(0, 60), 'done');
+  // 30 s and longer: the full ten seconds.
+  assert.equal(getTimerPhase(10, 30), 'glow');
+  // 21 s: a third is 7 s.
+  assert.equal(getTimerPhase(8, 21), 'calm');
+  assert.equal(getTimerPhase(7, 21), 'glow');
+  // 15 s: a third is 5 s, so it goes straight from calm to urgent.
+  assert.equal(getTimerPhase(6, 15), 'calm');
+  assert.equal(getTimerPhase(5, 15), 'urgent');
 });

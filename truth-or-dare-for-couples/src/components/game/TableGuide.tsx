@@ -36,10 +36,17 @@ const STEPS: readonly GuideStep[] = [
   },
   {
     anchors: ['[data-guide="safety"]', '.game-header__tools'],
-    title: 'Nghỉ hoặc ẩn lúc nào cũng được',
-    text: 'Tạm dừng làm đồng hồ đứng lại. Ẩn nhanh che cả màn hình trong một chạm. Bấm nhầm thì có 5 giây để hoàn tác.',
+    title: 'Nghỉ lúc nào cũng được',
+    text: 'Tạm dừng làm đồng hồ đứng lại. Bấm nhầm thì có 5 giây để hoàn tác.',
   },
 ];
+
+/** The last step for a couple that turned the Ẩn nhanh button on at Setup. */
+const SAFETY_WITH_HIDE: GuideStep = {
+  anchors: ['[data-guide="safety"]', '.game-header__tools'],
+  title: 'Nghỉ hoặc ẩn lúc nào cũng được',
+  text: 'Tạm dừng làm đồng hồ đứng lại. Ẩn nhanh che cả màn hình trong một chạm. Bấm nhầm thì có 5 giây để hoàn tác.',
+};
 
 interface Box { top: number; left: number; width: number; height: number }
 
@@ -56,7 +63,8 @@ const findAnchor = (step: GuideStep): HTMLElement | null => {
 };
 
 /** Three short steps on the table itself, the first time a couple plays. */
-export const TableGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const TableGuide: React.FC<{ onClose: () => void; quickHide?: boolean }> = ({ onClose, quickHide = false }) => {
+  const steps = quickHide ? [...STEPS.slice(0, -1), SAFETY_WITH_HIDE] : STEPS;
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -68,8 +76,8 @@ export const TableGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
   const panelRef = useDialogFocus<HTMLDivElement>({ onEscape: finish, initialFocusRef: nextRef });
   const guarded = useActionGuard(index);
-  const step = STEPS[index];
-  const last = index === STEPS.length - 1;
+  const step = steps[index];
+  const last = index === steps.length - 1;
 
   useLayoutEffect(() => {
     const anchor = findAnchor(step);
@@ -117,7 +125,7 @@ export const TableGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         className="table-guide__panel"
         style={panelStyle}
       >
-        <p className="text-xs font-semibold tabular-nums text-amber-200">Hướng dẫn · {index + 1}/{STEPS.length}</p>
+        <p className="text-xs font-semibold tabular-nums text-amber-200">Hướng dẫn · {index + 1}/{steps.length}</p>
         <h2 id={titleId} className="mt-1 font-serif-romantic text-xl font-bold text-white">{step.title}</h2>
         <p id={textId} className="mt-1.5 text-sm leading-relaxed text-neutral-100" aria-live="polite">{step.text}</p>
         <div className="mt-4 flex items-center gap-2">

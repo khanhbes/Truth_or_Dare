@@ -1093,6 +1093,27 @@
       "heat": 2
     },
     {
+      "id": "g-d-14",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Thẻ này sẽ đổi lượt cho đối phương",
+      "icon": "gift",
+      "timerSeconds": null,
+      "gameplayEffect": {
+        "kind": "pass_turn"
+      },
+      "progression": {
+        "difficultyStars": 2,
+        "phaseTag": "gentle",
+        "heat": 2,
+        "turnAudience": "both"
+      },
+      "deck": "standard",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "illustrationOverride": true
+    },
+    {
       "id": "g-d-15",
       "type": "dare",
       "level": "gentle",
@@ -1105,27 +1126,6 @@
       "deck": "standard",
       "phaseTag": "gentle",
       "heat": 2
-    },
-    {
-      "id": "g-d-14",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Thẻ này sẽ đổi lượt cho đối phương",
-      "icon": "gift",
-      "timerSeconds": null,
-      "gameplayEffect": {
-        "kind": "pass_turn"
-      },
-      "progression": {
-        "difficultyStars": 2,
-        "audience": "male",
-        "phaseTag": "gentle",
-        "heat": 2
-      },
-      "deck": "standard",
-      "phaseTag": "gentle",
-      "heat": 2,
-      "illustrationOverride": true
     },
     {
       "id": "custom-1787451886048",

@@ -357,7 +357,7 @@ export const HandTouchIcon: React.FC<IconProps> = ({ className }) => (
 // ===== BLINDFOLD / MASK =====
 export const BlindfoldIcon: React.FC<IconProps> = ({ className }) => (
   <svg className={className} viewBox="0 0 80 50" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 12C8 12 20 5 40 5C60 5 72 12 72 12V35C72 35 60 42 40 42C20 42 8 35 8 35V12Z" rx="8" />
+    <path d="M8 12C8 12 20 5 40 5C60 5 72 12 72 12V35C72 35 60 42 40 42C20 42 8 35 8 35V12Z" />
     <circle cx="28" cy="23" r="9" fill="black" opacity="0.2" />
     <circle cx="52" cy="23" r="9" fill="black" opacity="0.2" />
     <path d="M62 10L76 5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />

@@ -5,13 +5,16 @@
  * browserCardImageStore are replaced with AsyncStorage (catalogCache adapter)
  * and expo-file-system (fileSystemImageStore adapter).
  *
- * Set EXPO_PUBLIC_API_URL in your .env file.
+ * Set EXPO_PUBLIC_API_URL in your .env file. Server paths go through apiUrl(): the full address
+ * on a phone, the plain path on the web build (same address as the page).
+ *
+ * The web version's later changes are for the Admin pages only (an expired Cloudflare Access
+ * session); the app has no Admin pages, so they are not ported.
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { CardItem, LuxuryProgressionConfig, ProgressionConfig } from '../types';
 import { parseCatalogPayload, type CatalogPayload } from './cardSchema';
-
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
+import { API_BASE, apiUrl } from '@/platform/apiFetch';
 
 export type CatalogSyncMode = 'loading' | 'cloud' | 'offline' | 'local' | 'draft' | 'error';
 
@@ -55,7 +58,7 @@ const apiError = async (response: Response): Promise<Error> => {
 };
 
 export const fetchCloudCatalog = async (): Promise<CatalogPayload> => {
-  const response = await fetch(`${API_BASE}/api/catalog`, {
+  const response = await fetch(apiUrl('/api/catalog'), {
     headers: { accept: 'application/json' },
   });
   if (!response.ok) throw await apiError(response);
@@ -70,7 +73,7 @@ export const fetchCloudCatalog = async (): Promise<CatalogPayload> => {
 export const fetchCloudCatalogIfChanged = async (
   currentRevision: number,
 ): Promise<CatalogPayload | null> => {
-  const response = await fetch(`${API_BASE}/api/catalog`, {
+  const response = await fetch(apiUrl('/api/catalog'), {
     headers: {
       accept: 'application/json',
       'if-none-match': `"catalog-${currentRevision}"`,
@@ -146,7 +149,7 @@ const sha256 = async (bytes: Uint8Array): Promise<string> => Array.from(
 ).map((value) => value.toString(16).padStart(2, '0')).join('');
 
 const adminJson = async <T>(url: string, init: RequestInit): Promise<T> => {
-  const response = await fetch(`${API_BASE}${url}`, {
+  const response = await fetch(apiUrl(url), {
     ...init,
     headers: { accept: 'application/json', 'content-type': 'application/json', ...init.headers },
   });
@@ -168,7 +171,7 @@ export const saveCloudCard = async (
     const byteChars = atob(base64Data);
     const byteArray = new Uint8Array(byteChars.length);
     for (let i = 0; i < byteChars.length; i++) byteArray[i] = byteChars.charCodeAt(i);
-    const response = await fetch(`${API_BASE}/api/admin/assets`, {
+    const response = await fetch(apiUrl('/api/admin/assets'), {
       method: 'POST',
       headers: {
         'content-type': mimeType,

@@ -280,3 +280,10 @@ test('invalid persisted settings fall back to safe defaults', () => {
   assert.equal(settings.outfits[0].presentation, 'male');
   assert.equal(settings.outfits[1].presentation, 'female');
 });
+
+test('the Ẩn nhanh button is off unless the couple turned it on', () => {
+  assert.equal(hydrateGameSettings(undefined).quickHide, false);
+  assert.equal(hydrateGameSettings({ penaltyClothingEnabled: true }).quickHide, false);
+  assert.equal(hydrateGameSettings({ quickHide: 'yes' }).quickHide, false);
+  assert.equal(hydrateGameSettings({ quickHide: true }).quickHide, true);
+});

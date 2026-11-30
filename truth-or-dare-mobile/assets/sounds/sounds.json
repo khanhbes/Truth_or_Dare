@@ -1,0 +1,86 @@
+{
+  "bank": "b5e8242e17212dfe",
+  "sampleRate": 22050,
+  "files": {
+    "milestone": {
+      "seconds": 1.68,
+      "bytes": 74132,
+      "peak": 0.289
+    },
+    "skip": {
+      "seconds": 0.42,
+      "bytes": 18566,
+      "peak": 0.099
+    },
+    "reroll": {
+      "seconds": 0.43,
+      "bytes": 19008,
+      "peak": 0.098
+    },
+    "spend": {
+      "seconds": 0.41,
+      "bytes": 18126,
+      "peak": 0.099
+    },
+    "event": {
+      "seconds": 1.95,
+      "bytes": 86040,
+      "peak": 0.157
+    },
+    "match": {
+      "seconds": 0.97,
+      "bytes": 42822,
+      "peak": 0.217
+    },
+    "deck": {
+      "seconds": 2.83,
+      "bytes": 124848,
+      "peak": 0.322
+    },
+    "final": {
+      "seconds": 3.49,
+      "bytes": 153954,
+      "peak": 0.345
+    },
+    "undo": {
+      "seconds": 0.25,
+      "bytes": 11070,
+      "peak": 0.119
+    },
+    "closing": {
+      "seconds": 3.33,
+      "bytes": 146898,
+      "peak": 0.135
+    },
+    "flip": {
+      "seconds": 0.38,
+      "bytes": 16802,
+      "peak": 0.199
+    },
+    "shuffle": {
+      "seconds": 0.28,
+      "bytes": 12394,
+      "peak": 0.064
+    },
+    "garment": {
+      "seconds": 1.19,
+      "bytes": 52524,
+      "peak": 0.127
+    },
+    "complete": {
+      "seconds": 0.81,
+      "bytes": 35766,
+      "peak": 0.337
+    },
+    "tick": {
+      "seconds": 0.08,
+      "bytes": 3572,
+      "peak": 0.079
+    },
+    "alarm": {
+      "seconds": 3.05,
+      "bytes": 134550,
+      "peak": 0.246
+    }
+  }
+}

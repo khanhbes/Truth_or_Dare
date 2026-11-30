@@ -2,6 +2,7 @@ import type {
   CardItem,
   CardResolutionEvent,
   ClothingRemovalEvent,
+  GamePace,
   GameSettings,
   IntimacyEvent,
   JourneyPhase,
@@ -18,6 +19,7 @@ import { isRecord, isStoredCard, normalizeStoredCard } from './cardSchema';
 import { createClothingJourney, type ClothingJourneyState } from './clothingJourney';
 import {
   createDynamicClothingSchedule,
+  getClothingTiming,
   type DynamicClothingSchedulerState,
 } from './dynamicClothingScheduler';
 import { hydrateGameEvents, type GameEventsState } from './gameEvents';
@@ -72,6 +74,8 @@ export interface TableSnapshot {
   /** Whether each player has already swapped a card for a lighter one. */
   lighterUsed: [boolean, boolean];
   pair: PairSnapshot | null;
+  /** The couple's answer at the pace check-in; null before it (and in older saves). */
+  pace: GamePace | null;
 }
 
 export interface GameSessionState {
@@ -173,13 +177,14 @@ const hydrateJourney = (value: unknown): ClothingJourneyState => {
 const hydrateScheduler = (
   value: unknown,
   outfits: readonly [OutfitState, OutfitState],
+  settings: GameSettings,
 ): DynamicClothingSchedulerState => {
   if (!isRecord(value) || !Array.isArray(value.items)
     || !value.items.every((item) => isRecord(item) && typeof item.id === 'string'
       && isPlayerIndex(item.targetPlayerIndex) && typeof item.triggerIntimacyPercent === 'number'
       && typeof item.status === 'string')
     || !Array.isArray(value.targetGarmentCounts) || !Array.isArray(value.completedRemovals)) {
-    return createDynamicClothingSchedule(outfits);
+    return createDynamicClothingSchedule(outfits, Math.random, getClothingTiming(settings.gameLength));
   }
   return value as unknown as DynamicClothingSchedulerState;
 };
@@ -236,9 +241,10 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
   if (!JOURNEY_PHASES.includes(value.journeyPhase as JourneyPhase)) return null;
 
   const settings = hydrateGameSettings(value.settings);
+  const limits = { keepUnderwear: settings.limits?.keepUnderwear === true };
   const outfitStates: [OutfitState, OutfitState] = [
-    hydrateOutfitState(value.outfitStates[0], settings.outfits[0], 0),
-    hydrateOutfitState(value.outfitStates[1], settings.outfits[1], 1),
+    hydrateOutfitState(value.outfitStates[0], settings.outfits[0], 0, limits),
+    hydrateOutfitState(value.outfitStates[1], settings.outfits[1], 1, limits),
   ];
   const rewards = Array.isArray(value.playerRewards) ? value.playerRewards : [];
   const { table } = value;
@@ -280,7 +286,7 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
     table: {
       usedCardIds: strings(table.usedCardIds),
       clothingJourney: hydrateJourney(table.clothingJourney),
-      clothingScheduler: hydrateScheduler(table.clothingScheduler, outfitStates),
+      clothingScheduler: hydrateScheduler(table.clothingScheduler, outfitStates, settings),
       waitedClothingTriggerId: typeof table.waitedClothingTriggerId === 'string' ? table.waitedClothingTriggerId : null,
       cardDirector: hydrateDirector(table.cardDirector),
       activeCard,
@@ -293,6 +299,7 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
       lighterUsed: [lighterUsed[0] === true, lighterUsed[1] === true],
       // A card on the table means the pair was already decided.
       pair: activeCard || finalChoice ? null : hydratePair(table.pair),
+      pace: table.pace === 'slower' || table.pace === 'steady' || table.pace === 'hotter' ? table.pace : null,
     },
   };
 };

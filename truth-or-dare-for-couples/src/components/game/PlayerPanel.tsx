@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Star } from 'lucide-react';
 import type { OutfitState, Player, PlayerRewardState } from '../../types';
 import { getOutfitStage, getPresentGarmentSlots } from '../../utils/wardrobe';
+import { KEEP_UNDERWEAR_TITLE } from '../../data/gameOptions';
 import { EASE_OUT } from '../../utils/motionTokens';
 import { OutfitFigure } from '../OutfitFigure';
 
@@ -88,13 +89,16 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
 }) => {
   const stage = getOutfitStage(outfitState);
   const count = getPresentGarmentSlots(outfitState).length;
-  const stageTone = stage === 'empty' ? 'text-neutral-300' : stage === 'underwear_only' ? 'text-amber-200' : 'text-rose-200';
+  // Underwear the couple chose to keep on stays on: "Giữ đồ lót", not "Hết đồ".
+  const keptOn = stage === 'empty' && Boolean(outfitState.keptGarments?.length);
+  const stageCopy = keptOn ? KEEP_UNDERWEAR_TITLE : OUTFIT_STAGE_COPY[stage];
+  const stageTone = keptOn || stage === 'underwear_only' ? 'text-amber-200' : stage === 'empty' ? 'text-neutral-300' : 'text-rose-200';
 
   return (
     <aside
       className={`player-panel ${mobile ? 'player-panel--mobile' : 'player-panel--side'} ${spotlit ? 'is-spotlit' : ''}`}
       data-active={active || undefined}
-      aria-label={`${player.name}: ${OUTFIT_STAGE_COPY[stage]}, còn ${count} món, ví ${rewardState.starBalance} sao, hoàn thành ${player.completedCount} lá${active ? ', đang tới lượt' : ''}${hasPendingDifficultyBoost ? ', đang bị tăng khó' : ''}`}
+      aria-label={`${player.name}: ${stageCopy}, còn ${count} món, ví ${rewardState.starBalance} sao, hoàn thành ${player.completedCount} lá${active ? ', đang tới lượt' : ''}${hasPendingDifficultyBoost ? ', đang bị tăng khó' : ''}`}
     >
       {hasPendingDifficultyBoost && <span className="player-panel__boost">Tăng khó</span>}
       <OutfitFigure
@@ -111,7 +115,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
           <span className="truncate">{player.name}</span>
         </div>
         <div className={`player-panel__stage ${stageTone}`}>
-          {OUTFIT_STAGE_COPY[stage]}
+          {stageCopy}
           {count > 0 && <>{' '}<span className="player-panel__count">{count} món</span></>}
         </div>
         {mobile ? (

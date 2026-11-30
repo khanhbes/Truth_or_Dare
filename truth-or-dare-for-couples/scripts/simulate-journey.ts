@@ -10,6 +10,10 @@
  *     [--skip=0.08] [--penalty=0.5] [--posskip=0.05]
  *     [--events=0.85] [--match=0.45] [--lighter=0.5] [--spend=0.5]
  *     [--sessions=10 --couples=200]   (multi-session novelty mode)
+ *     [--length=standard|short] [--pace=slower|steady|hotter] [--keep-underwear] [--exclude=oral,blowjob,handjob,other]
+ *
+ * --length, --pace, --keep-underwear and --exclude are the couple's Setup choices and their answer at
+ * the 50% check-in (the pace applies from there on).
  *
  * --live=FILE reads a saved copy of GET /api/catalog instead of the snapshot in data/catalog.
  * --events=0 --lighter=0 --spend=0 plays without event turns, lighter cards and Position purchases.
@@ -20,7 +24,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CardItem, OutfitState, PlayerIndex, PlayerRewardState } from '../src/types';
+import type { CardItem, ExcludablePositionFamily, GameLength, GamePace, OutfitState, PlayerIndex, PlayerRewardState } from '../src/types';
 import { EXPANSION_CARDS, EXPANSION_CLOTHING_CARDS } from '../src/data/expansionCards';
 import { INITIAL_CARDS } from '../src/data/cards';
 import { createCardDirectorState, recordDirectedCard, recordDirectorStarsSpent } from '../src/utils/cardDirector';
@@ -41,6 +45,10 @@ import {
   calculateCompletedCardIntimacy,
   calculateCompletedPositionLuxury,
   deriveDifficultyStars,
+  getGainScale,
+  getPaceBandShift,
+  isPaceCheckDue,
+  withoutExcludedPositionFamilies,
   getCardTurnAudience,
   getPositionFamilyOptions,
   hydrateLuxuryProgressionConfig,
@@ -55,6 +63,7 @@ import {
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
+  getClothingTiming,
   injectClothingDirective,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
@@ -104,6 +113,10 @@ const lighterRate = Number(arg('lighter', '0.5'));
 const spendRate = Number(arg('spend', '0.5'));
 const sessions = Number(arg('sessions', '0'));
 const couples = Number(arg('couples', '200'));
+const gameLength: GameLength = arg('length', 'standard') === 'short' ? 'short' : 'standard';
+const paceAnswer: GamePace = (['slower', 'steady', 'hotter'] as const).find((pace) => pace === arg('pace', 'steady')) ?? 'steady';
+const keepUnderwear = process.argv.includes('--keep-underwear');
+const excludedFamilies = arg('exclude', '').split(',').filter(Boolean) as ExcludablePositionFamily[];
 
 const root = path.resolve(import.meta.dirname, '..');
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -124,7 +137,7 @@ const loadDeck = (): CardItem[] => {
     ...parseStoredCards(live.customCards),
   ]);
 };
-const cards: CardItem[] = loadDeck().map((card) => normalizeCardClothingEffect(card));
+const cards: CardItem[] = [...withoutExcludedPositionFamilies(loadDeck().map((card) => normalizeCardClothingEffect(card)), excludedFamilies)];
 const stored = liveFile ? readJson(path.resolve(liveFile)) : readJson(path.join(root, 'data/catalog/seed-bundle.json'));
 const useStored = liveFile ? configMode !== 'default' || !process.argv.some((item) => item.startsWith('--config=')) : configMode === 'staging';
 const progressionConfig = useStored ? hydrateProgressionConfig(stored.progressionConfig) : DEFAULT_PROGRESSION_CONFIG;
@@ -152,6 +165,8 @@ const REMOVAL_SECONDS = 25;
 const SKIP_SECONDS = 30;
 const PENALTY_SECONDS = 20;
 const PASS_SECONDS = 20;
+/** The pace check-in at 50% Tim Hồng. */
+const PACE_SECONDS = 20;
 const FINAL_SECONDS = 60;
 const MATCH_SECONDS = 150;
 const SWAP_SECONDS = 45;
@@ -201,11 +216,18 @@ interface SessionResult {
   standardSeconds: number;
   /** Position deck: at the couple's own pace, and exactly by the suggested time. */
   positionSeconds: { free: number; hint: number };
+  /** Tim Hồng when the couple answered the pace check-in. */
+  paceCheckAt: number | null;
 }
 
 const simulateSession = (unlocked: Set<string>): SessionResult => {
-  let outfits: [OutfitState, OutfitState] = [createOutfitState(DEFAULT_OUTFITS[0], 0), createOutfitState(DEFAULT_OUTFITS[1], 1)];
-  let scheduler = createDynamicClothingSchedule(outfits);
+  let outfits: [OutfitState, OutfitState] = [
+    createOutfitState(DEFAULT_OUTFITS[0], 0, { keepUnderwear }),
+    createOutfitState(DEFAULT_OUTFITS[1], 1, { keepUnderwear }),
+  ];
+  let pace: GamePace | null = null;
+  let timing = getClothingTiming(gameLength, getGainScale(gameLength));
+  let scheduler = createDynamicClothingSchedule(outfits, random, timing);
   let journey = createClothingJourney();
   let director = createCardDirectorState([...unlocked]);
   let rewards: [PlayerRewardState, PlayerRewardState] = createRewardStates();
@@ -225,7 +247,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     performed: [0, 0], starsEarned: [0, 0], eventsOffered: 0, eventsPlayed: 0, eventStars: 0, lighterUsed: 0,
     positionStart: 0, spent: { pair: 0, family: 0, reroll: 0, flips: 0 }, starsLeft: 0,
     positionDraws: 0, positionNew: 0, families: {}, finalId: null, finalNew: null, reachedPosition: false, stuck: false,
-    standardSeconds: 0, positionSeconds: { free: 0, hint: 0 },
+    standardSeconds: 0, positionSeconds: { free: 0, hint: 0 }, paceCheckAt: null,
   };
   const markRemoval = (source: keyof SessionResult['removals']) => {
     result.removals[source] += 1;
@@ -250,15 +272,16 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
 
   // ---------------- Standard (Tim Hồng) ----------------
   for (let turn = 0; turn < 400; turn += 1) {
-    const due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits);
+    let due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing);
     const opportunity = getActiveOpportunity(journey, intimacy);
-    const options = {
+    let options = {
       cards, actorIndex: actor, outfits, usedCardIds: used, levels: LEVELS, intimacyPercent: intimacy,
       config: progressionConfig, difficultyBoost: false, accountUnlockedCardIds: unlocked,
       preferredClothingFamily: opportunity?.eventType === 'catch_up' ? 'opponent' as const : opportunity?.eventType ?? null,
       clothingHistory: journey.history, firstRemoval: journey.firstRemoval, directorState: director,
+      bandShift: getPaceBandShift(pace),
     };
-    const force = shouldForceClothingDare(due, waitedId, intimacy);
+    let force = shouldForceClothingDare(due, waitedId, intimacy, timing);
 
     // An event comes before the draw that follows its milestone.
     const event = eventRate > 0 ? getDueEvent(events, intimacy) : null;
@@ -286,6 +309,16 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       }
     }
 
+    // The check-in, once: past half way, after that milestone's event turn, before the next draw.
+    if (!drawn && isPaceCheckDue(pace, intimacy, eventRate > 0 && getDueEvent(events, intimacy) !== null)) {
+      pace = paceAnswer;
+      result.paceCheckAt = intimacy;
+      result.standardSeconds += PACE_SECONDS;
+      timing = getClothingTiming(gameLength, getGainScale(gameLength, pace));
+      options = { ...options, bandShift: getPaceBandShift(pace) };
+      due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing);
+      force = shouldForceClothingDare(due, waitedId, intimacy, timing);
+    }
     if (!drawn) {
       let selection = force ? selectJourneyCard({ ...options, preferredType: 'dare' }) : null;
       if (!selection?.card) selection = selectJourneyCard({ ...options, preferredType: null });
@@ -367,7 +400,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       }
       const multiplier = events.doubleNext ? DOUBLE_MULTIPLIER : 1;
       if (events.doubleNext) events = { ...events, doubleNext: false };
-      const gain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier);
+      const gain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier, getGainScale(gameLength, pace));
       unlocked.add(card.id);
       result.standardCompleted += 1;
       result.performed[actor] += 1;
@@ -476,7 +509,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       continue;
     }
     unlocked.add(card.id);
-    luxury = calculateCompletedPositionLuxury(luxury, card, luxuryConfig).nextPercent;
+    luxury = calculateCompletedPositionLuxury(luxury, card, luxuryConfig, getGainScale(gameLength, pace, 'position')).nextPercent;
     result.positionSeconds.free += POSITION_OVERHEAD + (normalizeCardTimerSeconds(card.timerSeconds) ?? POSITION_FREE_SECONDS);
     result.positionSeconds.hint += POSITION_OVERHEAD + (resolveCardTimerSeconds(card) ?? POSITION_FREE_SECONDS);
     advance();
@@ -520,6 +553,7 @@ if (sessions > 0) {
   const mean = (value: (outcome: SessionResult) => number) => round(avg(reached.map(value)));
   console.log(JSON.stringify({
     runs, deck: liveFile || 'data/catalog', cards: cards.length, config: useStored ? 'stored' : 'default',
+    couple: { length: gameLength, pace: paceAnswer, keepUnderwear, excluded: excludedFamilies },
     playStyle: { skipRate, penaltyRate, positionSkipRate, eventRate, matchRate, lighterRate, spendRate },
     reachedPosition: `${round((reached.length / runs) * 100)}%`,
     minutes: {
@@ -533,6 +567,9 @@ if (sessions > 0) {
       draws: stat(outcomes.map((outcome) => outcome.standardDraws)),
       completed: stat(outcomes.map((outcome) => outcome.standardCompleted)),
       extensionDrawsAt100: stat(outcomes.map((outcome) => outcome.extensionDraws)),
+      /** Every garment in play came off by card before Tim Hồng reached 100%. */
+      emptyBy100: `${round((reached.filter((outcome) => outcome.extensionDraws === 0).length / Math.max(1, reached.length)) * 100)}%`,
+      paceCheckAt: stat(outcomes.map((outcome) => outcome.paceCheckAt).filter((value): value is number => value !== null)),
       repeatedCards: mean((outcome) => outcome.repeats),
       firstRemovalAt: stat(outcomes.map((outcome) => outcome.firstRemovalAt).filter((value): value is number => value !== null)),
       bothUnderwearAt: stat(outcomes.map((outcome) => outcome.bothUnderwearAt).filter((value): value is number => value !== null)),
@@ -558,6 +595,8 @@ if (sessions > 0) {
     },
     position: {
       draws: stat(reached.map((outcome) => outcome.positionDraws)),
+      /** Games that ended on the three-card Have Sex choice. */
+      haveSexChosen: `${round((reached.filter((outcome) => outcome.finalId !== null).length / Math.max(1, reached.length)) * 100)}%`,
       familyShare: Object.fromEntries(Object.entries(families).sort().map(([key, value]) => [key, `${round((value / familyTotal) * 100)}%`])),
     },
     stuck: outcomes.filter((outcome) => outcome.stuck).length,

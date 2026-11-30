@@ -6,7 +6,7 @@ import type {
   OutfitState,
   PlayerPresentation,
 } from '../types';
-import { GARMENT_LABELS, getDisplayGarment, getEquippedGarmentMap } from '../utils/wardrobe';
+import { GARMENT_LABELS, getDisplayGarment, getWornGarmentMap } from '../utils/wardrobe';
 import { drawGarment } from './outfitGarments';
 import './outfit.css';
 
@@ -353,7 +353,7 @@ export const OutfitFigure: React.FC<OutfitFigureProps> = ({
   const shadeH = `outfit-fabric-h-${generatedId}`;
   const shadeV = `outfit-fabric-v-${generatedId}`;
   const veilId = `outfit-veil-${generatedId}`;
-  const runtimeGarments = state ? getEquippedGarmentMap(state) : null;
+  const runtimeGarments = state ? getWornGarmentMap(state) : null;
   const visibleSlots = new Set(
     remainingSlots ?? (runtimeGarments ? Object.keys(runtimeGarments) : Object.keys(outfit.garments)) as GarmentSlot[],
   );

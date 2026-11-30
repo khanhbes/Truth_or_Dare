@@ -2,6 +2,7 @@ import {
   CardItem,
   CardType,
   ClothingEffect,
+  GameLength,
   OutfitState,
   PlayerIndex,
 } from '../types';
@@ -35,6 +36,44 @@ export const INNER_LAYER_WINDOW: readonly [number, number] = [60, 92];
 export const CLOTHING_CATCH_UP_PERCENT = 88;
 /** A skipped removal comes back after roughly one more completed card. */
 export const SKIPPED_REMOVAL_DELAY_PERCENT = 5;
+
+/** A short game has about a third fewer Tim Hồng cards: removals start sooner and end sooner. */
+export const SHORT_OUTER_LAYER_WINDOW: readonly [number, number] = [15, 52];
+export const SHORT_INNER_LAYER_WINDOW: readonly [number, number] = [48, 86];
+
+/** When the removals of a game come, and how hard they push. */
+export interface ClothingTiming {
+  /** No removal is asked for below this Tim Hồng level. */
+  startPercent: number;
+  outer: readonly [number, number];
+  inner: readonly [number, number];
+  /** From here every due removal forces a Dare, and any garment left may be asked for. */
+  catchUpPercent: number;
+  /** A due removal makes the next draw a Dare at once instead of letting one draw pass. */
+  forceAtOnce: boolean;
+}
+
+/**
+ * The timing for this game's length and gain scale (getGainScale for Tim Hồng). A game that fills
+ * faster has fewer cards left at the end, so its catch-up starts about as many cards before 100%
+ * as in a standard game and no due removal waits a draw. A slower game keeps the standard timing.
+ */
+export const getClothingTiming = (length: GameLength = 'standard', scale = 1): ClothingTiming => {
+  const short = length === 'short';
+  const faster = scale > 1;
+  return {
+    startPercent: short ? SHORT_OUTER_LAYER_WINDOW[0] : CLOTHING_SCHEDULE_START_PERCENT,
+    outer: short ? SHORT_OUTER_LAYER_WINDOW : OUTER_LAYER_WINDOW,
+    inner: short ? SHORT_INNER_LAYER_WINDOW : INNER_LAYER_WINDOW,
+    catchUpPercent: faster
+      ? Math.round(100 - (100 - CLOTHING_CATCH_UP_PERCENT) * scale)
+      : CLOTHING_CATCH_UP_PERCENT,
+    forceAtOnce: faster,
+  };
+};
+
+/** The standard game at its own pace: what every caller gets without a timing. */
+export const STANDARD_CLOTHING_TIMING: Readonly<ClothingTiming> = getClothingTiming();
 
 const OUTER_SLOTS = new Set(['shirt', 'pants']);
 
@@ -77,6 +116,7 @@ const stratifiedPercents = (
 export const createDynamicClothingSchedule = (
   outfits: readonly [OutfitState, OutfitState],
   random: () => number = Math.random,
+  timing: Pick<ClothingTiming, 'outer' | 'inner'> = STANDARD_CLOTHING_TIMING,
 ): DynamicClothingSchedulerState => {
   const slots = outfits.map(getPresentGarmentSlots);
   const count0 = slots[0].length;
@@ -96,8 +136,8 @@ export const createDynamicClothingSchedule = (
   const innerCounts = slots.map((list, index) => list.length - outerCounts[index]);
   const outerTargets = interleaveTargets(outerCounts[0], outerCounts[1], random);
   const innerTargets = interleaveTargets(innerCounts[0], innerCounts[1], random);
-  const outerPercents = stratifiedPercents(outerTargets.length, OUTER_LAYER_WINDOW, random);
-  const innerPercents = stratifiedPercents(innerTargets.length, INNER_LAYER_WINDOW, random);
+  const outerPercents = stratifiedPercents(outerTargets.length, timing.outer, random);
+  const innerPercents = stratifiedPercents(innerTargets.length, timing.inner, random);
 
   const items: DynamicClothingScheduleItem[] = [
     ...outerTargets.map((targetIndex, index) => ({ targetIndex, percent: outerPercents[index] })),
@@ -127,6 +167,7 @@ export const getActiveClothingRemovalTarget = (
   state: DynamicClothingSchedulerState,
   intimacyPercent: number,
   outfits: readonly [OutfitState, OutfitState],
+  timing: Pick<ClothingTiming, 'startPercent' | 'catchUpPercent'> = STANDARD_CLOTHING_TIMING,
 ): { targetIndex: PlayerIndex; itemId: string } | null => {
   const p0Removable = getRemovableGarments(outfits[0]).length > 0;
   const p1Removable = getRemovableGarments(outfits[1]).length > 0;
@@ -134,10 +175,10 @@ export const getActiveClothingRemovalTarget = (
   if (!p0Removable && !p1Removable) {
     return null; // Both players already have 0 clothes left!
   }
-  if (intimacyPercent < CLOTHING_SCHEDULE_START_PERCENT) return null;
+  if (intimacyPercent < timing.startPercent) return null;
 
   // 1. Late catch-up: any garment still on near the end of Level 1 is offered immediately.
-  if (intimacyPercent >= CLOTHING_CATCH_UP_PERCENT) {
+  if (intimacyPercent >= timing.catchUpPercent) {
     if (p0Removable && p1Removable) {
       // Pick player with more garments remaining
       const g0 = getPresentGarmentSlots(outfits[0]).length;
@@ -193,15 +234,16 @@ export const getActiveClothingRemovalTarget = (
  * still come up in between; the draw after that is forced to a Dare. From the
  * catch-up level (and for emergency strips) every due removal forces a Dare, so
  * everything is off before Tim Hồng reaches 100%. `waitedItemId` is the trigger
- * that already let one draw pass.
+ * that already let one draw pass. A faster game (ClothingTiming.forceAtOnce) never waits.
  */
 export const shouldForceClothingDare = (
   trigger: { itemId: string } | null,
   waitedItemId: string | null,
   intimacyPercent: number,
+  timing: Pick<ClothingTiming, 'catchUpPercent' | 'forceAtOnce'> = STANDARD_CLOTHING_TIMING,
 ): boolean =>
   trigger !== null
-  && (trigger.itemId === waitedItemId || intimacyPercent >= CLOTHING_CATCH_UP_PERCENT);
+  && (timing.forceAtOnce || trigger.itemId === waitedItemId || intimacyPercent >= timing.catchUpPercent);
 
 /**
  * Why Truth cannot be picked in "choose" mode, or null when it can.

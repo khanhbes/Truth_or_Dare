@@ -1,12 +1,25 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle } from 'lucide-react';
-import { CardLevel, GameSettings, OutfitConfig, Player } from '../types';
+import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle, Hourglass, Lock, HeartHandshake } from 'lucide-react';
+import { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, OutfitConfig, Player } from '../types';
+import {
+  GAME_LENGTH_OPTIONS,
+  HAVE_SEX_LOCKED_TEXT,
+  KEEP_UNDERWEAR_TEXT,
+  KEEP_UNDERWEAR_TITLE,
+  LIMITS_TITLE,
+  POSITION_FAMILY_CHOICES,
+  describeGameLength,
+  describeLimits,
+  getGameLengthOption,
+  QUICK_HIDE_TEXT,
+  QUICK_HIDE_TITLE,
+} from '../data/gameOptions';
 import { LEVEL_INFO } from '../data/cards';
 import { soundEngine } from '../utils/audio';
 import { OutfitConfigurator } from './OutfitConfigurator';
 import { OutfitFigure } from './OutfitFigure';
-import { GARMENT_CATALOG, GARMENT_DISPLAY_ORDER, GARMENT_LABELS } from '../utils/wardrobe';
+import { EXCLUDABLE_POSITION_FAMILIES, GARMENT_CATALOG, GARMENT_DISPLAY_ORDER, GARMENT_LABELS, hydrateGameLimits } from '../utils/wardrobe';
 
 interface SetupScreenProps {
   initialPlayer1: Player;
@@ -274,6 +287,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   ]);
   const [activeOutfitTab, setActiveOutfitTab] = useState<0 | 1>(0);
   const [penaltyClothingEnabled, setPenaltyClothingEnabled] = useState(initialSettings.penaltyClothingEnabled);
+  const [quickHide, setQuickHide] = useState(initialSettings.quickHide === true);
+  const [gameLength, setGameLength] = useState<GameLength>(initialSettings.gameLength ?? 'standard');
+  const [limits, setLimits] = useState<GameLimits>(() => hydrateGameLimits(initialSettings.limits));
+  const [showLimits, setShowLimits] = useState(false);
+  const toggleFamily = (family: ExcludablePositionFamily) => setLimits((current) => ({
+    ...current,
+    excludedPositionFamilies: EXCLUDABLE_POSITION_FAMILIES.filter((candidate) =>
+      candidate === family ? !current.excludedPositionFamilies.includes(candidate) : current.excludedPositionFamilies.includes(candidate)),
+  }));
   const [consentConfirmed, setConsentConfirmed] = useState(false);
   const [showOutfitEditor, setShowOutfitEditor] = useState(false);
 
@@ -375,6 +397,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       drawMode,
       outfits,
       penaltyClothingEnabled,
+      gameLength,
+      limits,
+      quickHide,
     };
     onStartGame(p1, p2, settings);
   };
@@ -665,6 +690,32 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             optional
           >
             <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-black/15">
+              <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
+                    <Hourglass className="h-4.5 w-4.5 text-amber-300" />
+                  </span>
+                  <span className="min-w-0">
+                    <span id="setup-game-length" className="block text-sm font-medium text-white">Độ dài ván</span>
+                    <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">{getGameLengthOption(gameLength).text}</span>
+                  </span>
+                </span>
+                <div role="radiogroup" aria-labelledby="setup-game-length" className="grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 sm:w-64">
+                  {GAME_LENGTH_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={gameLength === option.value}
+                      data-field={`length-${option.value}`}
+                      onClick={() => setGameLength(option.value)}
+                      className={`min-h-10 rounded-lg px-2 text-[0.8125rem] font-semibold transition-colors ${FOCUS_RING} focus-visible:ring-offset-0 ${gameLength === option.value ? 'bg-rose-500/25 text-white ring-1 ring-rose-400/60' : 'text-neutral-300 hover:text-white'}`}
+                    >
+                      {option.label} ~{option.minutes} phút
+                    </button>
+                  ))}
+                </div>
+              </div>
               <SwitchRow
                 icon={<EyeOff className="h-4.5 w-4.5 text-amber-300" />}
                 title="Che nội dung lá bài"
@@ -706,6 +757,83 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 onChange={setPenaltyClothingEnabled}
                 tone="bg-rose-500"
               />
+              <SwitchRow
+                icon={<EyeOff className="h-4.5 w-4.5 text-emerald-300" />}
+                title={QUICK_HIDE_TITLE}
+                description={QUICK_HIDE_TEXT}
+                checked={quickHide}
+                onChange={setQuickHide}
+                tone="bg-emerald-500"
+              />
+            </div>
+
+            <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-black/15">
+              <button
+                type="button"
+                aria-expanded={showLimits}
+                aria-controls="setup-limits"
+                data-action="toggle-limits"
+                onClick={() => setShowLimits((open) => !open)}
+                className={`flex min-h-12 w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-white/[0.03] ${FOCUS_RING} focus-visible:ring-offset-0`}
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
+                  <HeartHandshake className="h-4.5 w-4.5 text-rose-300" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-white">{LIMITS_TITLE}</span>
+                  <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">{describeLimits(limits)}</span>
+                </span>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-300 transition-transform ${showLimits ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {showLimits && (
+                <div id="setup-limits" className="border-t border-white/[0.06] p-3.5">
+                  <p id="setup-limits-families" className="text-sm font-medium text-white">Nhóm trong Bộ Tư thế</p>
+                  <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-neutral-300">Bỏ chọn nhóm hai bạn không muốn gặp.</p>
+                  <div role="group" aria-labelledby="setup-limits-families" className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                    {POSITION_FAMILY_CHOICES.map((choice) => {
+                      const included = !limits.excludedPositionFamilies.includes(choice.family);
+                      return (
+                        <label
+                          key={choice.family}
+                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${included ? 'border-rose-300/40 bg-rose-500/10' : 'border-white/10 bg-white/[0.02]'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={included}
+                            data-field={`limit-${choice.family}`}
+                            onChange={() => toggleFamily(choice.family)}
+                            className="h-4.5 w-4.5 shrink-0 accent-rose-500"
+                          />
+                          <span className="min-w-0">
+                            <span className={`block text-sm font-semibold ${included ? 'text-white' : 'text-neutral-300 line-through decoration-neutral-500'}`}>{choice.label}</span>
+                            <span className="block text-xs text-neutral-300">{choice.text}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-amber-200/25 bg-amber-200/[0.06] px-3 py-2">
+                      <Lock className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-white">Have Sex</span>
+                        <span className="block text-xs text-neutral-300">{HAVE_SEX_LOCKED_TEXT}</span>
+                      </span>
+                    </div>
+                  </div>
+                  {limits.excludedPositionFamilies.length === EXCLUDABLE_POSITION_FAMILIES.length && (
+                    <p className="mt-2 text-[0.8125rem] leading-relaxed text-amber-200">Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.</p>
+                  )}
+                  <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.07]">
+                    <SwitchRow
+                      icon={<Shirt className="h-4.5 w-4.5 text-rose-300" />}
+                      title={KEEP_UNDERWEAR_TITLE}
+                      description={KEEP_UNDERWEAR_TEXT}
+                      checked={limits.keepUnderwear}
+                      onChange={(keepUnderwear) => setLimits((current) => ({ ...current, keepUnderwear }))}
+                      tone="bg-rose-500"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </SetupSection>
         </div>
@@ -756,13 +884,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   <span className="block">{privacyDefault ? 'Che nội dung lá bài' : 'Không che nội dung'}</span>
                   <span className="block">{drawMode === 'random' ? 'Loại lá: ngẫu nhiên' : 'Loại lá: tự chọn'}</span>
                   <span className="block">{penaltyClothingEnabled ? 'Bỏ lá: hỏi cởi 1 món' : 'Bỏ lá: không hỏi phạt'}</span>
+                  {quickHide && <span className="block">Có nút Ẩn nhanh</span>}
+                  <span className="block">Ván {getGameLengthOption(gameLength).label.toLocaleLowerCase('vi')} · {describeLimits(limits)}</span>
                 </dd>
                 {editLink(SECTION_IDS.options, 'tuỳ chọn')}
               </div>
             </dl>
             <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-neutral-300">
               <Clock3 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-              Khoảng 70 phút · dừng lúc nào cũng được
+              {describeGameLength(gameLength)} · dừng lúc nào cũng được
             </p>
           </div>
 

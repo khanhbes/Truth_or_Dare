@@ -7,6 +7,7 @@ import {
   CardType,
   ClothingRemovalEvent,
   GameEndReason,
+  GamePace,
   GarmentSlot,
   GameSettings,
   IntimacyEvent,
@@ -32,6 +33,7 @@ import { DualGarmentRemovalDialog } from './DualGarmentRemovalDialog';
 import { CardSpark } from './game/CardSpark';
 import { ChooseType } from './game/ChooseType';
 import { EventTurn } from './game/EventTurn';
+import { PaceCheck } from './game/PaceCheck';
 import { FamilyPicker } from './game/FamilyPicker';
 import { FinalChoice } from './game/FinalChoice';
 import { GameHeader } from './game/GameHeader';
@@ -64,7 +66,8 @@ import {
   swapGarments,
 } from '../utils/wardrobe';
 import type { MatchQuestion } from '../data/eventQuestions';
-import { extendTimer, requiresTimerStartBeforeCompletion, resolveCardTimerSeconds } from '../utils/cardTimer';
+import { PACE_NOTICE } from '../data/gameOptions';
+import { extendTimer, getTimerPhase, requiresTimerStartBeforeCompletion, resolveCardTimerSeconds } from '../utils/cardTimer';
 import {
   DOUBLE_MULTIPLIER,
   MATCH_STAR_REWARD,
@@ -86,6 +89,7 @@ import {
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
+  getClothingTiming,
   injectClothingDirective,
   getTruthLockReason,
   shouldForceClothingDare,
@@ -119,16 +123,20 @@ import {
   deriveDifficultyStars,
   derivePositionDifficultyStars,
   getCardDeck,
+  getGainScale,
+  getPaceBandShift,
   getStandardCardPerformerIndex,
   getJourneyDrawAnalysis,
   getLuxuryDrawProbabilities,
   getPositionFamilyOptions,
+  isPaceCheckDue,
   selectJourneyCard,
   selectJourneyPair,
   selectLighterJourneyCard,
   POSITION_DIFFICULTY_STARS,
   selectLuxuryPositionCard,
   selectPositionPair,
+  withoutExcludedPositionFamilies,
   type JourneyDrawProbabilities,
   type LuxuryDrawProbabilities,
   type PositionFamilyOption,
@@ -188,7 +196,8 @@ interface GameTableProps {
   onRestoreCheckpoint: (checkpoint: SessionCheckpoint) => void;
   /** Quick hide, or the tab is in the background: nothing stays readable. */
   concealed?: boolean;
-  onQuickHide: () => void;
+  /** Missing when the couple did not turn the Ẩn nhanh button on. */
+  onQuickHide?: () => void;
   /** Changes when the rules ask to show the table guide again. */
   guideRequestId?: number;
 }
@@ -321,7 +330,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     initialSnapshot?.clothingJourney ?? createClothingJourney(),
   );
   const [dynamicClothingScheduler, setDynamicClothingScheduler] = useState(() =>
-    initialSnapshot?.clothingScheduler ?? createDynamicClothingSchedule(outfitStates),
+    initialSnapshot?.clothingScheduler ?? createDynamicClothingSchedule(outfitStates, Math.random, getClothingTiming(settings.gameLength)),
   );
   const currentTriggerRef = useRef<{ itemId: string; targetIndex: PlayerIndex } | null>(
     initialSnapshot?.clothingTrigger ?? null,
@@ -347,6 +356,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [matchQuestions, setMatchQuestions] = useState<MatchQuestion[] | null>(null);
   const [lighterUsed, setLighterUsed] = useState<[boolean, boolean]>(initialSnapshot?.lighterUsed ?? [false, false]);
   const [pair, setPair] = useState<PairSnapshot | null>(initialSnapshot?.pair ?? null);
+  /** The answer at the pace check-in half way through Tim Hồng; null before it. */
+  const [pace, setPace] = useState<GamePace | null>(initialSnapshot?.pace ?? null);
   const [pairOpen, setPairOpen] = useState(false);
   const [familyOptions, setFamilyOptions] = useState<PositionFamilyOption[] | null>(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
@@ -409,10 +420,23 @@ export const GameTable: React.FC<GameTableProps> = ({
     ) as [boolean, boolean],
     [outfitStates],
   );
+  // The Position families the couple left out never reach the table (Have Sex always stays).
+  const excludedFamilies = settings.limits?.excludedPositionFamilies;
+  const deck = useMemo(
+    () => withoutExcludedPositionFamilies(availableCards, excludedFamilies),
+    [availableCards, excludedFamilies],
+  );
+  // How much each card fills, and when the removals come, for this game's length and pace.
+  const standardGainScale = getGainScale(settings.gameLength, pace);
+  const positionGainScale = getGainScale(settings.gameLength, pace, 'position');
+  const clothingTiming = useMemo(
+    () => getClothingTiming(settings.gameLength, standardGainScale),
+    [settings.gameLength, standardGainScale],
+  );
   // The SAME options feed the on-screen odds and the real draw, so the
   // displayed percentages are exactly the ones the selector uses.
   const journeySelectionOptions = useMemo(() => ({
-    cards: availableCards,
+    cards: deck,
     actorIndex: currentPlayerIndex,
     outfits: outfitStates,
     usedCardIds,
@@ -425,21 +449,22 @@ export const GameTable: React.FC<GameTableProps> = ({
     clothingHistory: clothingJourney.history,
     firstRemoval,
     directorState: cardDirectorState,
+    bandShift: getPaceBandShift(pace),
   }), [
-    availableCards, currentPlayerIndex, outfitStates, usedCardIds,
+    deck, currentPlayerIndex, outfitStates, usedCardIds,
     settings.levels, intimacyPercent, progressionConfig, activeDifficultyBoost,
-    unlockedCardIds, preferredClothingFamily, clothingJourney, firstRemoval, cardDirectorState,
+    unlockedCardIds, preferredClothingFamily, clothingJourney, firstRemoval, cardDirectorState, pace,
   ]);
   const dueClothingTrigger = useMemo(
-    () => getActiveClothingRemovalTarget(dynamicClothingScheduler, intimacyPercent, outfitStates),
-    [dynamicClothingScheduler, intimacyPercent, outfitStates],
+    () => getActiveClothingRemovalTarget(dynamicClothingScheduler, intimacyPercent, outfitStates, clothingTiming),
+    [dynamicClothingScheduler, intimacyPercent, outfitStates, clothingTiming],
   );
   // A due removal lets one draw pass (a Truth may still come up) before the next
   // one is forced to a Dare, so the undressing does not bunch up at the end.
   const [waitedClothingTriggerId, setWaitedClothingTriggerId] = useState<string | null>(
     initialSnapshot?.waitedClothingTriggerId ?? null,
   );
-  const forceClothingDare = shouldForceClothingDare(dueClothingTrigger, waitedClothingTriggerId, intimacyPercent);
+  const forceClothingDare = shouldForceClothingDare(dueClothingTrigger, waitedClothingTriggerId, intimacyPercent, clothingTiming);
   const drawAnalysis = useMemo(
     () => getJourneyDrawAnalysis(journeySelectionOptions),
     [journeySelectionOptions],
@@ -464,7 +489,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     () =>
       journeyPhase === 'position' || journeyPhase === 'position_consent'
         ? getLuxuryDrawProbabilities({
-            cards: availableCards,
+            cards: deck,
             actorIndex: currentPlayerIndex,
             outfits: outfitStates,
             usedCardIds: sessionPositionCardIds,
@@ -472,7 +497,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             config: luxuryProgressionConfig,
           })
         : null,
-    [journeyPhase, availableCards, currentPlayerIndex, outfitStates, sessionPositionCardIds, luxuryIntimacyPercent, luxuryProgressionConfig],
+    [journeyPhase, deck, currentPlayerIndex, outfitStates, sessionPositionCardIds, luxuryIntimacyPercent, luxuryProgressionConfig],
   );
   const luxuryDrawProbabilities = drawProbabilitySnapshot?.deck === 'position'
     ? drawProbabilitySnapshot.probabilities
@@ -508,11 +533,12 @@ export const GameTable: React.FC<GameTableProps> = ({
       events: gameEvents,
       lighterUsed,
       pair,
+      pace,
     });
   }, [
     onSnapshot, navigationLocked, usedCardIds, clothingJourney, dynamicClothingScheduler,
     waitedClothingTriggerId, cardDirectorState, drawState, activeCard, activeCardWasRerolled, finalChoice,
-    gameEvents, lighterUsed, pair,
+    gameEvents, lighterUsed, pair, pace,
   ]);
 
   // Illustrations are not stored with a saved game; they return once the catalog has loaded.
@@ -590,15 +616,22 @@ export const GameTable: React.FC<GameTableProps> = ({
 
     const currentSeconds = timerSeconds;
     const timeout = window.setTimeout(() => {
-      // Heard with 5, 4, 3, 2 and 1 on the card; the bell takes over at 0.
-      if (currentSeconds <= 6 && currentSeconds > 1) soundEngine.playTick();
+      // Felt from 10 seconds before the end (a light tap each second), heard with 5, 4, 3, 2 and 1
+      // on the card; the bell takes over at 0.
+      const phase = getTimerPhase(currentSeconds - 1, timerTotal);
+      if (phase === 'urgent') {
+        soundEngine.playTick();
+        soundEngine.haptic(20);
+      } else if (phase === 'glow') {
+        soundEngine.haptic(10);
+      }
       setTimerSeconds((latestSeconds) =>
         latestSeconds === currentSeconds ? Math.max(0, currentSeconds - 1) : latestSeconds,
       );
     }, 1000);
 
     return () => window.clearTimeout(timeout);
-  }, [isPaused, isTimerRunning, timerSeconds]);
+  }, [isPaused, isTimerRunning, timerSeconds, timerTotal]);
 
   useEffect(() => {
     if (isPaused || timerSeconds !== 0 || didPlayTimerAlarmRef.current) return;
@@ -1133,6 +1166,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       progressionConfig,
       includeCardRemovalBonus,
       multiplier,
+      standardGainScale,
     );
     if (gameEvents.doubleNext) setGameEvents((current) => ({ ...current, doubleNext: false }));
     const nextIntimacy = gain.nextPercent;
@@ -1256,6 +1290,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       luxuryIntimacyPercent,
       activeCard,
       luxuryProgressionConfig,
+      positionGainScale,
     );
     celebrate(crossesMilestone(luxuryIntimacyPercent, gain.nextPercent));
     onLuxuryIntimacyPercentChange(gain.nextPercent);
@@ -1548,7 +1583,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   };
 
   const positionOptions = {
-    cards: availableCards,
+    cards: deck,
     actorIndex: currentPlayerIndex,
     outfits: outfitStates,
     usedCardIds: sessionPositionCardIds,
@@ -1741,6 +1776,19 @@ export const GameTable: React.FC<GameTableProps> = ({
   const dueEvent = journeyPhase === 'standard' && drawState === 'idle' && !activeCard && !pair
     ? getDueEvent(gameEvents, intimacyPercent)
     : null;
+
+  const paceCheckDue = journeyPhase === 'standard' && drawState === 'idle' && !activeCard && !pair
+    && isPaceCheckDue(pace, intimacyPercent, dueEvent !== null);
+
+  const handlePaceChoose = (choice: GamePace) => {
+    if (!paceCheckDue || scene) return;
+    closeUndo();
+    setDrawError(null);
+    soundEngine.playTick();
+    setPace(choice);
+    setNotice({ tone: choice === 'steady' ? 'calm' : 'gain', text: PACE_NOTICE[choice] });
+    setLiveMessage(PACE_NOTICE[choice]);
+  };
 
   const handleEventAccept = () => {
     if (!dueEvent || scene) return;
@@ -1946,7 +1994,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             : pair
               ? 'pair'
               : !activeCard
-                ? dueEvent ? 'event' : 'idle'
+                ? dueEvent ? 'event' : paceCheckDue ? 'pace' : 'idle'
                 : !isRevealed
                   ? 'hidden'
                   : isFinalPositionCard
@@ -2220,6 +2268,10 @@ export const GameTable: React.FC<GameTableProps> = ({
                 onChoose={(index) => guarded(() => handlePairChoose(index))()}
               />
             </div>
+          ) : tableState === 'pace' ? (
+            <div className="table-span">
+              <PaceCheck reduceMotion={reduceMotion} onChoose={(choice) => guarded(() => handlePaceChoose(choice))()} />
+            </div>
           ) : tableState === 'event' && dueEvent ? (
             <div className="table-span">
               <EventTurn
@@ -2370,7 +2422,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           onClose={() => setFamilyOptions(null)}
         />
       )}
-      {showGuide && <TableGuide onClose={() => setGuideWanted(false)} />}
+      {showGuide && <TableGuide quickHide={Boolean(onQuickHide)} onClose={() => setGuideWanted(false)} />}
     </div>
   );
 };

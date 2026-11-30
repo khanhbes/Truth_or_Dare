@@ -1,6 +1,21 @@
 // Web Audio synthesizer: short sounds for what happens on the table, and a quiet
 // background score that warms up with the game. Nothing is downloaded.
 
+import {
+  CARD_FLIP,
+  COMPLETE,
+  GARMENT,
+  SHUFFLE,
+  SOUNDS,
+  TICK,
+  TIMER_ALARM,
+  alarmStrikeTimes,
+  type NoiseSweep,
+  type Note,
+  type SoundName,
+} from '../data/soundBank';
+import { DARK_ROOM_VOLUME, isDarkRoom, subscribeDarkRoom } from './darkRoom';
+
 const MUTE_KEY = 'tod_couples_muted';
 const HAPTICS_KEY = 'tod_couples_haptics';
 
@@ -17,63 +32,7 @@ const writeFlag = (key: string, on: boolean) => {
 const MASTER_VOLUME = 0.4;
 const MUSIC_VOLUME = 0.5;
 
-/** One note of a sound: pitch in Hz, start and length in seconds. */
-interface Note {
-  freq: number;
-  /** Slides to this pitch. */
-  to?: number;
-  at?: number;
-  length: number;
-  volume: number;
-  type?: OscillatorType;
-  attack?: number;
-}
-
-/** Every event has its own voice, so a couple can follow the game without looking. */
-const SOUNDS = {
-  milestone: [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].map((freq, index): Note => ({
-    freq, at: index * 0.07, length: index === 5 ? 1.3 : 0.7, volume: 0.16, type: 'triangle',
-  })),
-  skip: [
-    { freq: 493.88, to: 466.16, length: 0.16, volume: 0.1 },
-    { freq: 369.99, to: 349.23, at: 0.11, length: 0.28, volume: 0.1 },
-  ],
-  reroll: [
-    { freq: 329.63, to: 440, length: 0.1, volume: 0.1, type: 'triangle' },
-    { freq: 440, to: 587.33, at: 0.09, length: 0.1, volume: 0.1, type: 'triangle' },
-    { freq: 587.33, to: 783.99, at: 0.18, length: 0.22, volume: 0.1, type: 'triangle' },
-  ],
-  spend: [
-    { freq: 1174.66, length: 0.12, volume: 0.1, type: 'triangle' },
-    { freq: 1567.98, at: 0.08, length: 0.3, volume: 0.11, type: 'triangle' },
-  ],
-  event: [
-    { freq: 440, length: 1.1, volume: 0.11, attack: 0.05 },
-    { freq: 659.25, at: 0.16, length: 1.2, volume: 0.1, attack: 0.05 },
-    { freq: 987.77, at: 0.32, length: 1.6, volume: 0.09, attack: 0.05 },
-  ],
-  match: [
-    { freq: 783.99, length: 0.5, volume: 0.13, type: 'triangle' },
-    { freq: 987.77, length: 0.5, volume: 0.11, type: 'triangle' },
-    { freq: 1318.5, at: 0.14, length: 0.8, volume: 0.11, type: 'triangle' },
-  ],
-  deck: [220, 277.18, 329.63, 415.3, 554.37].map((freq, index): Note => ({
-    freq, at: index * 0.1, length: 2.4, volume: 0.1, type: index < 2 ? 'triangle' : 'sine', attack: 0.22,
-  })),
-  final: [
-    { freq: 110, length: 3.4, volume: 0.2, type: 'triangle', attack: 0.08 },
-    ...[220, 329.63, 415.3, 554.37].map((freq, index): Note => ({ freq, at: 0.1 + index * 0.12, length: 3, volume: 0.1, attack: 0.12 })),
-    ...[1108.7, 1318.5, 1661.2].map((freq, index): Note => ({ freq, at: 0.75 + index * 0.16, length: 1.6, volume: 0.07, type: 'triangle' })),
-  ],
-  undo: [{ freq: 880, to: 440, length: 0.22, volume: 0.12 }],
-  closing: [
-    { freq: 329.63, length: 2.2, volume: 0.1, attack: 0.3 },
-    { freq: 415.3, at: 0.35, length: 2.2, volume: 0.09, attack: 0.3 },
-    { freq: 493.88, at: 0.7, length: 2.6, volume: 0.08, attack: 0.3 },
-  ],
-} satisfies Record<string, Note[]>;
-
-export type SoundName = keyof typeof SOUNDS;
+export type { SoundName } from '../data/soundBank';
 
 /**
  * The score: slow chords that follow each other without a seam. `heat` (0–1) picks the
@@ -128,6 +87,13 @@ class SoundEngine {
   private timerAlarmGain: GainNode | null = null;
   private timerAlarmCleanupTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  constructor() {
+    // The dark room switch changes the volume of what is already playing too.
+    subscribeDarkRoom(() => {
+      if (this.masterGain) this.masterGain.gain.value = this.volume();
+    });
+  }
+
   private initCtx() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -149,9 +115,12 @@ class SoundEngine {
     }
   }
 
+  /** Half as loud in the dark room (darkRoom.ts). */
   private volume(): number {
-    return this.isMuted || this.isSilenced ? 0 : MASTER_VOLUME;
+    if (this.isMuted || this.isSilenced) return 0;
+    return MASTER_VOLUME * (isDarkRoom() ? DARK_ROOM_VOLUME : 1);
   }
+
 
   /** Ready to play, or null when nothing should be heard or the device has no sound. */
   private open(): { ctx: AudioContext; out: GainNode } | null {
@@ -250,7 +219,7 @@ class SoundEngine {
     }
   }
 
-  private playNoise({ from, to, length, volume, q = 2 }: { from: number; to: number; length: number; volume: number; q?: number }) {
+  private playNoise({ from, to, length, volume, q = 2 }: NoiseSweep) {
     const audio = this.open();
     if (!audio) return;
     try {
@@ -287,33 +256,28 @@ class SoundEngine {
 
   // Card Flip Chime
   public playCardFlip() {
-    this.playNotes([{ freq: 440, to: 880, length: 0.35, volume: 0.2, attack: 0.03 }]);
+    this.playNotes(CARD_FLIP);
   }
 
   // Shuffle card deck sound effect (soft noise sweep)
   public playShuffle() {
-    this.playNoise({ from: 1200, to: 1100, length: 0.25, volume: 0.12 });
+    this.playNoise(SHUFFLE);
   }
 
   /** Fabric sliding off: a falling breath and a warm low note. */
   public playGarment() {
-    this.playNoise({ from: 2600, to: 420, length: 0.5, volume: 0.11, q: 1.1 });
-    this.playNotes([
-      { freq: 246.94, to: 220, at: 0.12, length: 0.9, volume: 0.12, attack: 0.08 },
-      { freq: 329.63, at: 0.26, length: 0.9, volume: 0.07, attack: 0.1 },
-    ]);
+    this.playNoise(GARMENT.noise);
+    this.playNotes(GARMENT.notes);
   }
 
   // Complete Challenge Confetti Sparkle Sound: C5, E5, G5, C6 harp chord
   public playCompleteSound() {
-    this.playNotes([523.25, 659.25, 783.99, 1046.5].map((freq, index): Note => ({
-      freq, at: index * 0.06, length: 0.6, volume: 0.2, type: 'triangle',
-    })));
+    this.playNotes(COMPLETE);
   }
 
   // Timer Tick Sound
   public playTick() {
-    this.playNotes([{ freq: 800, length: 0.05, volume: 0.08, attack: 0.002 }]);
+    this.playNotes(TICK);
   }
 
   /**
@@ -332,43 +296,25 @@ class SoundEngine {
       const durationSeconds = Math.min(5, Math.max(0.8, durationMs / 1000));
       const now = ctx.currentTime;
       const alarmGain = ctx.createGain();
-      alarmGain.gain.setValueAtTime(0.72, now);
+      alarmGain.gain.setValueAtTime(TIMER_ALARM.volume, now);
       alarmGain.connect(out);
       this.timerAlarmGain = alarmGain;
 
-      // Four paired strikes over three seconds gives a recognisable
-      // "reng-reng ... reng-reng" cadence without a looping timer.
-      const pairSpacing = 0.2;
-      const pairInterval = 0.74;
-      const strikeDuration = 0.48;
-      const strikeTimes: number[] = [];
-
-      for (
-        let pairStart = 0;
-        pairStart < durationSeconds - strikeDuration;
-        pairStart += pairInterval
-      ) {
-        strikeTimes.push(pairStart);
-        if (pairStart + pairSpacing < durationSeconds - strikeDuration / 2) {
-          strikeTimes.push(pairStart + pairSpacing);
-        }
-      }
+      // Paired strikes ("reng-reng ... reng-reng") scheduled up front, without a looping timer.
+      const strikeDuration = TIMER_ALARM.strikeLength;
+      const strikeTimes = alarmStrikeTimes(durationSeconds);
 
       strikeTimes.forEach((offset, strikeIndex) => {
         const startAt = now + offset;
-        const alternatingPitch = strikeIndex % 2 === 0 ? 1174.66 : 1318.51;
+        const alternatingPitch = TIMER_ALARM.pitches[strikeIndex % 2];
 
-        [
-          { ratio: 1, volume: 0.25, type: 'triangle' as OscillatorType },
-          { ratio: 2.01, volume: 0.1, type: 'sine' as OscillatorType },
-          { ratio: 3.04, volume: 0.045, type: 'sine' as OscillatorType },
-        ].forEach(({ ratio, volume, type }) => {
+        TIMER_ALARM.partials.forEach(({ ratio, volume, type }) => {
           const oscillator = ctx.createOscillator();
           const strikeGain = ctx.createGain();
 
           oscillator.type = type;
           oscillator.frequency.setValueAtTime(alternatingPitch * ratio, startAt);
-          oscillator.detune.setValueAtTime(strikeIndex % 2 === 0 ? -4 : 4, startAt);
+          oscillator.detune.setValueAtTime(TIMER_ALARM.detuneCents[strikeIndex % 2], startAt);
 
           strikeGain.gain.setValueAtTime(0.0001, startAt);
           strikeGain.gain.exponentialRampToValueAtTime(volume, startAt + 0.012);

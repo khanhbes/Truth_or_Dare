@@ -12,6 +12,7 @@
     "expo-asset": "~57.0.13",
     "expo-audio": "~57.0.4",
     "expo-blur": "^57.0.2",
+    "expo-brightness": "~57.0.2",
     "expo-constants": "~57.0.13",
     "expo-device": "~57.0.1",
     "expo-file-system": "^57.0.5",
@@ -19,10 +20,12 @@
     "expo-glass-effect": "~57.0.1",
     "expo-haptics": "^57.0.1",
     "expo-image": "~57.0.3",
+    "expo-keep-awake": "~57.0.2",
     "expo-linking": "~57.0.7",
     "expo-router": "~57.0.15",
     "expo-screen-orientation": "^57.0.1",
     "expo-splash-screen": "~57.0.7",
+    "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.2",
@@ -57,7 +60,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "sync:shared": "node scripts/sync-shared.mjs",
+    "check:shared": "node scripts/sync-shared.mjs --check",
+    "render:sounds": "node scripts/render-sounds.mjs"
   },
   "private": true
 }

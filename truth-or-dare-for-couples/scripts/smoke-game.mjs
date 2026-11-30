@@ -213,6 +213,9 @@ const ACT = (roll, skipRate) => `(() => {
     const button = action(name);
     if (button && chance(salt) < rate) return press(button, name);
   }
+  // The pace check at 50%: any of the three answers.
+  const paces = ['pace-slower', 'pace-steady', 'pace-hotter'].map(action).filter(Boolean);
+  if (paces.length) return press(paces[Math.floor(chance(709) * paces.length)], 'pace');
   for (const name of [
     'pair-open', 'pair-choose', 'event-start', 'match-ready', 'match-answer', 'event-done',
     'reveal', 'start-timer', 'complete', 'choose-dare', 'choose-truth', 'agree', 'draw',
@@ -305,6 +308,22 @@ const runGame = async (browser, width, height, gameNumber) => {
     await clickText('Chơi ngay, không cần tài khoản', 'Chơi ngay');
     if (!(await waitFor('Bắt đầu chơi', 15_000))) return false;
     await sleep(900);
+    // The welcome cards of a new device: skip them half the time, read them through otherwise.
+    const skipWelcome = random() < 0.5;
+    for (let step = 0; step < 6; step += 1) {
+      const pressed = await evaluate(`(() => {
+        const pick = (name) => document.querySelector('[data-action="' + name + '"]');
+        const button = (${skipWelcome} && pick('welcome-skip')) || pick('welcome-next') || pick('welcome-start');
+        if (!button) return null;
+        button.click();
+        return button.dataset.action;
+      })()`);
+      if (!pressed) break;
+      report.log.push(`welcome: ${pressed}`);
+      await sleep(450);
+      // Closed: its buttons stay in the page while it fades out.
+      if (pressed !== 'welcome-next') break;
+    }
     await clickText('Bắt đầu chơi');
     if (!(await waitFor('Xác nhận 18+', 15_000))) return false;
     await sleep(900);

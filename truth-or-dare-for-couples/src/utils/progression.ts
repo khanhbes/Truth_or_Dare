@@ -4,12 +4,15 @@ import {
   CardLevel,
   CardType,
   DifficultyStars,
+  GameLength,
+  GamePace,
   LuxuryProgressionBand,
   LuxuryProgressionConfig,
   OutfitStage,
   OutfitState,
   PlayerIndex,
   PositionDifficultyStars,
+  PositionFamily,
   ProgressionBand,
   ProgressionConfig,
   TurnAudience,
@@ -145,6 +148,53 @@ export const DEFAULT_LUXURY_PROGRESSION_CONFIG: Readonly<LuxuryProgressionConfig
 
 /** Number of face-down Have Sex cards offered at the end of a session. */
 export const FINAL_CHOICE_CARD_COUNT = 3;
+
+// ----- Game length and pace -----
+
+/** Tim Hồng at which the couple is asked how the game should go on. */
+export const PACE_CHECK_PERCENT = 50;
+/**
+ * How much faster a short game fills each bar ("Ngắn ~40 phút"). Tim Hồng keeps enough cards for
+ * every garment to come off one card at a time; the Position deck is where most of the time goes.
+ */
+export const GAME_LENGTH_GAIN_SCALE: Readonly<Record<GameLength, Readonly<Record<'standard' | 'position', number>>>> = {
+  standard: { standard: 1, position: 1 },
+  short: { standard: 1.35, position: 2.5 },
+};
+/**
+ * After the check-in, "Chậm lại" fills both bars more slowly. "Nóng hơn" leaves Tim Hồng to its
+ * hotter cards (they already fill more) so every garment still comes off in time, and makes the
+ * Position deck shorter…
+ */
+export const PACE_GAIN_SCALE: Readonly<Record<GamePace, Readonly<Record<'standard' | 'position', number>>>> = {
+  slower: { standard: 0.85, position: 0.85 },
+  steady: { standard: 1, position: 1 },
+  hotter: { standard: 1, position: 1.25 },
+};
+/** …and the stars come from the Tim Hồng band before or after the current one. */
+export const PACE_BAND_SHIFT: Readonly<Record<GamePace, -1 | 0 | 1>> = { slower: -1, steady: 0, hotter: 1 };
+
+/** How much each completed card fills, for this game's length, the couple's pace and the deck. */
+export const getGainScale = (
+  length?: GameLength | null,
+  pace?: GamePace | null,
+  deck: 'standard' | 'position' = 'standard',
+): number => GAME_LENGTH_GAIN_SCALE[length ?? 'standard'][deck] * PACE_GAIN_SCALE[pace ?? 'steady'][deck];
+
+export const getPaceBandShift = (pace?: GamePace | null): -1 | 0 | 1 => PACE_BAND_SHIFT[pace ?? 'steady'];
+
+/**
+ * The check-in comes once, past half way, after the event turn of that milestone (if one is
+ * waiting) and before the next draw. Not at 100%: the game is about to leave Tim Hồng.
+ */
+export const isPaceCheckDue = (
+  pace: GamePace | null | undefined,
+  intimacyPercent: number,
+  eventWaiting: boolean,
+): boolean => !pace && !eventWaiting && intimacyPercent >= PACE_CHECK_PERCENT && intimacyPercent < 100;
+
+/** A gain scaled for the game's length and pace; whole points, as the bar shows them. */
+const scaleGain = (value: number, scale: number): number => (scale === 1 ? value : Math.round(value * scale));
 /** Within-tier multiplier for a clothing card matching the active clothing opportunity. */
 export const CLOTHING_PREFERENCE_MULTIPLIER = 1.5;
 /** Within-tier multiplier for a clothing family not yet seen this session. */
@@ -258,6 +308,21 @@ export const hydrateLuxuryProgressionConfig = (value: unknown): LuxuryProgressio
 export const getCardDeck = (card: CardItem): 'standard' | 'position' =>
   card.deck === 'position' ? 'position' : 'standard';
 
+/**
+ * The deck without the Position families the couple ruled out (GameLimits). Have Sex is the last
+ * card of the game and always stays. The same array comes back when nothing is ruled out, so a
+ * memo that depends on it does not change.
+ */
+export const withoutExcludedPositionFamilies = <T extends CardItem>(
+  cards: readonly T[],
+  excluded?: readonly PositionFamily[] | null,
+): readonly T[] => {
+  const ruledOut = new Set<PositionFamily>((excluded ?? []).filter((family) => family !== 'have_sex'));
+  if (ruledOut.size === 0) return cards;
+  return cards.filter((card) =>
+    !(getCardDeck(card) === 'position' && card.position && ruledOut.has(card.position.family)));
+};
+
 export const deriveDifficultyStars = (card: CardItem): DifficultyStars => {
   const explicit = card.progression?.difficultyStars;
   if (explicit && DIFFICULTY_STARS.includes(explicit)) return explicit;
@@ -298,9 +363,11 @@ export const calculateCompletedPositionLuxury = (
   currentPercent: number,
   card: CardItem,
   config: LuxuryProgressionConfig,
+  /** Game length and pace (getGainScale). */
+  scale = 1,
 ): IntimacyGainResult => {
   const current = Math.max(0, Math.min(100, currentPercent));
-  const base = getPositionLuxuryGain(card, config);
+  const base = scaleGain(getPositionLuxuryGain(card, config), scale);
   const nextPercent = Math.min(100, current + base);
   const totalApplied = nextPercent - current;
   return { nextPercent, baseApplied: totalApplied, removalApplied: 0, totalApplied };
@@ -345,10 +412,12 @@ export const calculateCompletedCardIntimacy = (
   includeCardRemovalBonus: boolean,
   /** 2 for the card after a "Nhân đôi" event turn. */
   multiplier = 1,
+  /** Game length and pace (getGainScale). */
+  scale = 1,
 ): IntimacyGainResult => {
   const current = Math.max(0, Math.min(100, currentPercent));
-  const base = getCardIntimacyGain(card, config) * multiplier;
-  const removal = (includeCardRemovalBonus ? config.cardRemovalBonus : 0) * multiplier;
+  const base = scaleGain(getCardIntimacyGain(card, config), scale) * multiplier;
+  const removal = (includeCardRemovalBonus ? scaleGain(config.cardRemovalBonus, scale) : 0) * multiplier;
   const nextPercent = Math.min(100, current + base + removal);
   const totalApplied = nextPercent - current;
   const baseApplied = Math.min(base, totalApplied);
@@ -363,11 +432,17 @@ export const calculateCompletedCardIntimacy = (
 export const getProgressionBand = (
   intimacyPercent: number,
   config: ProgressionConfig,
+  /** The couple's pace (PACE_BAND_SHIFT): the band before or after the current one. */
+  shift = 0,
 ): ProgressionBand => {
   const percent = Math.max(0, Math.min(99, intimacyPercent));
-  return config.bands.find(
-    (band) => percent >= band.minPercent && percent <= band.maxPercent,
+  const band = config.bands.find(
+    (candidate) => percent >= candidate.minPercent && percent <= candidate.maxPercent,
   ) ?? config.bands[config.bands.length - 1];
+  if (!shift) return band;
+  const ordered = [...config.bands].sort((a, b) => a.minPercent - b.minPercent);
+  const index = ordered.indexOf(band);
+  return ordered[Math.max(0, Math.min(ordered.length - 1, index + shift))];
 };
 
 export const isProgressionConfigPlayable = (config: ProgressionConfig): boolean =>
@@ -512,6 +587,8 @@ export interface SelectJourneyCardOptions {
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>;
   /** Optional session director. Omit it for legacy deterministic selection. */
   directorState?: CardDirectorState;
+  /** The couple's pace after the check-in (getPaceBandShift). */
+  bandShift?: -1 | 0 | 1;
   random?: () => number;
 }
 
@@ -601,7 +678,7 @@ const computeJourneyWeighting = (
   candidates: readonly CardItem[],
   options: SelectJourneyCardOptions,
 ): JourneyWeighting => {
-  const band = getProgressionBand(options.intimacyPercent, options.config);
+  const band = getProgressionBand(options.intimacyPercent, options.config, options.bandShift ?? 0);
   const preferredType = options.preferredType ?? null;
   const rawTypes = Object.fromEntries(STANDARD_CARD_TYPES.map((type) => [
     type,
@@ -671,8 +748,9 @@ const probabilitiesForCandidates = (
   preferredType: CardType | null,
   outfits: readonly [OutfitState, OutfitState],
   difficultyBoost = false,
+  bandShift = 0,
 ): JourneyDrawProbabilities => {
-  const band = getProgressionBand(intimacyPercent, config);
+  const band = getProgressionBand(intimacyPercent, config, bandShift);
   const availableTypes = STANDARD_CARD_TYPES.filter((type) =>
     candidates.some((card) => card.type === type),
   );
@@ -720,6 +798,7 @@ export const getJourneyDrawAnalysis = (
       options.preferredType ?? null,
       options.outfits,
       options.difficultyBoost ?? false,
+      options.bandShift ?? 0,
     );
   const availableTypes = STANDARD_CARD_TYPES.filter((type) =>
     probabilities.types[type] > 0 && candidates.some((card) => card.type === type),
@@ -750,6 +829,7 @@ export const selectJourneyCard = (options: SelectJourneyCardOptions): JourneyCar
     options.preferredType ?? null,
     options.outfits,
     options.difficultyBoost ?? false,
+    options.bandShift ?? 0,
   );
   const availableTypes = STANDARD_CARD_TYPES.filter((type) =>
     probabilities.types[type] > 0 && candidates.some((card) => card.type === type),
@@ -816,7 +896,7 @@ export const selectJourneyCard = (options: SelectJourneyCardOptions): JourneyCar
   const availableStars = DIFFICULTY_STARS.filter((star) =>
     typeCards.some((card) => deriveDifficultyStars(card) === star),
   );
-  const band = getProgressionBand(options.intimacyPercent, options.config);
+  const band = getProgressionBand(options.intimacyPercent, options.config, options.bandShift ?? 0);
   const conditionalStars = starWeightsForAvailable(
     availableStars,
     band,
@@ -1147,6 +1227,13 @@ export const selectLuxuryPositionCard = (
   };
   if (options.luxuryPercent >= 100) {
     return offerFinal(luxuryProbabilitiesForCandidates([], finals, 100, options.config));
+  }
+  // Nothing but Have Sex left in the deck (the couple left every other family out): the last card
+  // comes at once instead of an empty deck on every turn.
+  const onlyFinalsLeft = !options.cards.some((card) =>
+    getCardDeck(card) === 'position' && card.position && card.position.family !== 'have_sex');
+  if (onlyFinalsLeft && !options.skipFinal && !options.familyKey) {
+    return offerFinal(luxuryProbabilitiesForCandidates([], finals, options.luxuryPercent, options.config));
   }
   const used = new Set(options.usedCardIds);
   let candidates = nonFinalEligible.filter((card) => !used.has(card.id));

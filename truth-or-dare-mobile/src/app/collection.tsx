@@ -1,29 +1,23 @@
 /**
- * Collection route — exposes CardCollectionScreen via expo-router.
+ * Collection route — the cards players can meet, opened ones face up.
  */
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'expo-router';
 import { AppShell } from '@/components/AppShell';
 import { CardCollectionScreen } from '@/screens/CardCollectionScreen';
-import { INITIAL_CARDS } from '@/shared/data/cards';
+import { useAppData } from '@/state/AppData';
 
 export default function CollectionRoute() {
   const router = useRouter();
-  const [favorites, setFavorites] = useState<string[]>([]);
-
-  const handleToggleFavorite = (cardId: string) => {
-    setFavorites((prev) =>
-      prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [...prev, cardId],
-    );
-  };
+  const { playerCards, favorites, toggleFavorite } = useAppData();
 
   return (
     <AppShell>
       <CardCollectionScreen
-        cards={INITIAL_CARDS}
+        cards={playerCards}
         favorites={favorites}
-        mode="developer" // shows all cards in standalone collection route
-        onToggleFavorite={handleToggleFavorite}
+        mode="developer" // every card shows until the collection follows the web (Bước 4)
+        onToggleFavorite={toggleFavorite}
         onBack={() => router.back()}
       />
     </AppShell>

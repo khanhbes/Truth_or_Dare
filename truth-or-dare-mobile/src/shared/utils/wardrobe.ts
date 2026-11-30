@@ -1,4 +1,8 @@
+// Synced from truth-or-dare-for-couples/src/utils/wardrobe.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
 import {
+  ExcludablePositionFamily,
+  GameLimits,
   GameSettings,
   EquippedGarment,
   GarmentConfig,
@@ -134,8 +138,18 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   privacyDefault: true,
   drawMode: 'random',
   outfits: [cloneOutfit(MALE_DEFAULT), cloneOutfit(FEMALE_DEFAULT)],
-  penaltyClothingEnabled: false,
+  penaltyClothingEnabled: true,
+  quickHide: false,
 };
+
+/** Underwear the couple may keep on (GameLimits.keepUnderwear). */
+export const UNDERWEAR_SLOTS: readonly GarmentSlot[] = ['bra', 'underwear'];
+
+/** Position families the couple can rule out, in the order Setup lists them. */
+export const EXCLUDABLE_POSITION_FAMILIES: readonly ExcludablePositionFamily[] = ['oral', 'blowjob', 'handjob', 'other'];
+
+/** Nothing ruled out: the game as it always was. */
+export const NO_LIMITS: Readonly<GameLimits> = { excludedPositionFamilies: [], keepUnderwear: false };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -187,7 +201,17 @@ const positiveInteger = (value: unknown, fallback: number): number =>
     ? Math.round(value)
     : fallback;
 
-/** Migrates older localStorage/AsyncStorage values and discards malformed setting fields. */
+/** The couple's limits from saved settings; anything unknown is dropped. */
+export const hydrateGameLimits = (value: unknown): GameLimits => {
+  if (!isRecord(value)) return { excludedPositionFamilies: [], keepUnderwear: false };
+  const saved = Array.isArray(value.excludedPositionFamilies) ? value.excludedPositionFamilies : [];
+  return {
+    excludedPositionFamilies: EXCLUDABLE_POSITION_FAMILIES.filter((family) => saved.includes(family)),
+    keepUnderwear: value.keepUnderwear === true,
+  };
+};
+
+/** Migrates older localStorage values and discards malformed setting fields. */
 export const hydrateGameSettings = (value: unknown): GameSettings => {
   if (!isRecord(value)) {
     return {
@@ -221,6 +245,10 @@ export const hydrateGameSettings = (value: unknown): GameSettings => {
       typeof value.penaltyClothingEnabled === 'boolean'
         ? value.penaltyClothingEnabled
         : DEFAULT_GAME_SETTINGS.penaltyClothingEnabled,
+    gameLength: value.gameLength === 'short' ? 'short' : 'standard',
+    limits: hydrateGameLimits(value.limits),
+    // Off unless turned on: settings saved before the switch existed get it off.
+    quickHide: value.quickHide === true,
   };
 };
 
@@ -231,9 +259,13 @@ const syncOutfitState = (state: Omit<OutfitState, 'remainingSlots'>): OutfitStat
   ),
 });
 
-export const createOutfitState = (config: OutfitConfig, ownerIndex?: 0 | 1): OutfitState => {
+export const createOutfitState = (
+  config: OutfitConfig,
+  ownerIndex?: 0 | 1,
+  options: { keepUnderwear?: boolean } = {},
+): OutfitState => {
   const initial = hydrateOutfitConfig(config, config.presentation);
-  const equippedGarments = GARMENT_SLOT_ORDER[initial.presentation].flatMap((slot) => {
+  const worn = GARMENT_SLOT_ORDER[initial.presentation].flatMap((slot) => {
     const garment = initial.garments[slot];
     return garment ? [{
       ...garment,
@@ -243,9 +275,66 @@ export const createOutfitState = (config: OutfitConfig, ownerIndex?: 0 | 1): Out
       originalOwnerIndex: ownerIndex,
     } satisfies EquippedGarment] : [];
   });
+  if (!options.keepUnderwear) return syncOutfitState({ initial, equippedGarments: worn });
+  // Kept underwear leaves the game: out of `initial` and the worn list, only drawn on the figure.
+  const keptGarments = worn.filter((garment) => UNDERWEAR_SLOTS.includes(garment.slot));
+  const garments = { ...initial.garments };
+  for (const garment of keptGarments) delete garments[garment.slot];
   return syncOutfitState({
-    initial,
+    initial: { ...initial, garments },
+    equippedGarments: worn.filter((garment) => !UNDERWEAR_SLOTS.includes(garment.slot)),
+    ...(keptGarments.length ? { keptGarments } : {}),
+  });
+};
+
+/** Both players' outfits at the start of a game, with the couple's limits applied. */
+export const createGameOutfits = (settings: Pick<GameSettings, 'outfits' | 'limits'>): [OutfitState, OutfitState] => {
+  const keepUnderwear = settings.limits?.keepUnderwear === true;
+  return [
+    createOutfitState(settings.outfits[0], 0, { keepUnderwear }),
+    createOutfitState(settings.outfits[1], 1, { keepUnderwear }),
+  ];
+};
+
+/** Rebuilds a saved in-game outfit; anything malformed falls back to the full starting outfit. */
+export const hydrateOutfitState = (
+  value: unknown,
+  fallback: OutfitConfig,
+  ownerIndex: 0 | 1,
+  /** The couple's limits, for the starting outfit a damaged save falls back to. */
+  options: { keepUnderwear?: boolean } = {},
+): OutfitState => {
+  if (!isRecord(value) || !Array.isArray(value.equippedGarments)) {
+    return createOutfitState(fallback, ownerIndex, options);
+  }
+  const worn = new Set<GarmentSlot>();
+  const readGarments = (list: unknown, slots: Set<GarmentSlot>) => (Array.isArray(list) ? list : []).flatMap((item): EquippedGarment[] => {
+    if (!isRecord(item)) return [];
+    const slot = item.slot as GarmentSlot;
+    const origin = item.originPresentation;
+    if (!GARMENT_DISPLAY_ORDER.includes(slot) || slots.has(slot)) return [];
+    if (origin !== 'male' && origin !== 'female') return [];
+    if (typeof item.id !== 'string' || !hasStyle(origin, slot, item.styleId) || !isHexColor(item.color)) return [];
+    slots.add(slot);
+    return [{
+      id: item.id,
+      slot,
+      styleId: item.styleId,
+      color: item.color,
+      originPresentation: origin,
+      ...(item.originalOwnerIndex === 0 || item.originalOwnerIndex === 1
+        ? { originalOwnerIndex: item.originalOwnerIndex }
+        : {}),
+    }];
+  });
+  const equippedGarments = readGarments(value.equippedGarments, worn);
+  // Kept underwear never shares a slot with something still in the game.
+  const keptGarments = readGarments(value.keptGarments, new Set(worn))
+    .filter((garment) => UNDERWEAR_SLOTS.includes(garment.slot));
+  return syncOutfitState({
+    initial: hydrateOutfitConfig(value.initial, fallback.presentation),
     equippedGarments,
+    ...(keptGarments.length ? { keptGarments } : {}),
   });
 };
 
@@ -264,6 +353,14 @@ export const getEquippedGarmentMap = (
 ): Partial<Record<GarmentSlot, EquippedGarment>> => Object.fromEntries(
   state.equippedGarments.map((garment) => [garment.slot, garment]),
 ) as Partial<Record<GarmentSlot, EquippedGarment>>;
+
+/** What the figure wears: the garments still in the game and any underwear kept on (GameLimits). */
+export const getWornGarmentMap = (
+  state: OutfitState,
+): Partial<Record<GarmentSlot, EquippedGarment>> => ({
+  ...Object.fromEntries((state.keptGarments ?? []).map((garment) => [garment.slot, garment])),
+  ...getEquippedGarmentMap(state),
+});
 
 export const getDisplayGarment = (
   garment: EquippedGarment,
@@ -287,37 +384,6 @@ export const getOutfitStage = (state: OutfitState): OutfitStage => {
     : 'underwear_only';
 };
 
-/**
- * Normalized clothing progress for gameplay decisions. Outer garments account
- * for half of an outfit for both presentations, so removing shirt + pants is
- * comparable for players starting with three or four layers.
- */
-export const getWardrobeProgress = (state: OutfitState): number => {
-  const initialSlots = GARMENT_SLOT_ORDER[state.initial.presentation].filter(
-    (slot) => state.initial.garments[slot],
-  );
-  if (initialSlots.length === 0) return 100;
-  const weights: Partial<Record<GarmentSlot, number>> = state.initial.presentation === 'male'
-    ? { shirt: 0.25, pants: 0.25, underwear: 0.5 }
-    : { shirt: 0.25, pants: 0.25, bra: 0.25, underwear: 0.25 };
-  const total = initialSlots.reduce((sum, slot) => sum + (weights[slot] ?? 0), 0);
-  const present = new Set(getPresentGarmentSlots(state));
-  const remaining = initialSlots.reduce(
-    (sum, slot) => sum + (present.has(slot) ? weights[slot] ?? 0 : 0),
-    0,
-  );
-  return Math.round(Math.max(0, Math.min(100, (1 - remaining / total) * 100)));
-};
-
-export const getWardrobeProgressPair = (
-  outfits: readonly [OutfitState, OutfitState],
-): [number, number] => [getWardrobeProgress(outfits[0]), getWardrobeProgress(outfits[1])];
-
-/** Position becomes available once neither player is still in outer clothes. */
-export const areOutfitsReadyForPosition = (
-  outfits: readonly [OutfitState, OutfitState],
-): boolean => outfits.every((outfit) => getOutfitStage(outfit) !== 'dressed');
-
 export const getRemovableGarmentSlots = (state: OutfitState): GarmentSlot[] => {
   const present = getPresentGarmentSlots(state);
   const presentSet = new Set(present);
@@ -337,7 +403,7 @@ export const isGarmentRemovable = (state: OutfitState, slot: GarmentSlot): boole
 export const removeGarment = (state: OutfitState, slot: GarmentSlot): OutfitState => {
   if (!isGarmentRemovable(state, slot)) return state;
   return syncOutfitState({
-    initial: state.initial,
+    ...state,
     equippedGarments: state.equippedGarments.filter((garment) => garment.slot !== slot),
   });
 };
@@ -393,8 +459,8 @@ export const swapGarments = (
 
   return {
     outfits: [
-      syncOutfitState({ initial: outfits[0].initial, equippedGarments: [...nextFirst, second] }),
-      syncOutfitState({ initial: outfits[1].initial, equippedGarments: [...nextSecond, first] }),
+      syncOutfitState({ ...outfits[0], equippedGarments: [...nextFirst, second] }),
+      syncOutfitState({ ...outfits[1], equippedGarments: [...nextSecond, first] }),
     ],
     transferred: [first, second],
     replaced: [replacedFirst, replacedSecond],

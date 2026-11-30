@@ -823,6 +823,38 @@
   stroke: #fb7185;
 }
 
+/* The last ten seconds: the ring glows and a soft pulse runs round it with each second. */
+.table-card__ring[data-glow] {
+  filter: drop-shadow(0 0 5px rgba(252, 211, 77, .45));
+}
+
+.table-card__ring[data-glow][data-urgent] {
+  filter: drop-shadow(0 0 6px rgba(251, 113, 133, .55));
+}
+
+.table-card__ring .table-card__ring-beat {
+  stroke: #ffd58a;
+  stroke-dasharray: none;
+  stroke-width: 10px;
+  opacity: 0;
+  animation: timer-ring-beat .9s cubic-bezier(.22, 1, .36, 1);
+}
+
+.table-card__ring[data-urgent] .table-card__ring-beat {
+  stroke: #fb7185;
+}
+
+@keyframes timer-ring-beat {
+  from { opacity: .7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-card__ring .table-card__ring-beat {
+    opacity: .3;
+    animation: none;
+  }
+}
+
 /* One beat for each of the last seconds. */
 .table-card__beat {
   display: inline-block;

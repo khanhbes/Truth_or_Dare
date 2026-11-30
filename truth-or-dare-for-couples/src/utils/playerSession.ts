@@ -55,5 +55,14 @@ export const logoutPlayer = async (): Promise<void> => {
   await fetch('/api/player/logout', { method: 'POST', credentials: 'same-origin' });
 };
 
-export const fetchAdminPlayerStats = async (): Promise<AdminPlayerStats> =>
-  readJson(await fetch('/api/admin/players', { credentials: 'same-origin', cache: 'no-store' }));
+export const fetchAdminPlayerStats = async (): Promise<AdminPlayerStats> => {
+  const response = await fetch('/api/admin/players', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'manual',
+  });
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    throw new Error('Phiên đăng nhập Cloudflare Access đã hết hạn. Vui lòng tải lại trang (F5) để đăng nhập lại.');
+  }
+  return readJson(response);
+};

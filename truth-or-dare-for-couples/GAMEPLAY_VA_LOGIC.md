@@ -39,6 +39,9 @@
 | Riêng tư (`privacyDefault`) | `true` | Che mờ nội dung thẻ cho tới khi người rút chạm để xem |
 | Kiểu rút (`drawMode`) | `'random'` | `'random'` (hệ thống chọn Truth/Dare) hoặc `'choose'` (người chơi tự chọn Truth hoặc Dare nếu còn bài hợp lệ) |
 | Luật phạt trang phục (`penaltyClothingEnabled`) | `true` | Từ **20% Tim Hồng**, khi chọn **Bỏ qua**, đề xuất cởi 1 món đồ hợp lệ (luôn tùy chọn, có thể từ chối). Trước 20% bỏ qua không bị phạt |
+| Độ dài ván (`gameLength`) | `'standard'` | `'standard'` (Vừa, khoảng 70 phút) hoặc `'short'` (Ngắn, khoảng 40 phút). Xem 4.2c |
+| Giới hạn (`limits`) | không giới hạn | Bỏ nhóm tư thế (Oral cùng nhau, Oral, Hand, Tư thế khác; Have Sex luôn có) và **Giữ đồ lót**. Xem 4.2c |
+| Nút Ẩn nhanh (`quickHide`) | `false` | Bật thì có nút con mắt trên bàn và phím `H` (xem 3.2d). Cài đặt lưu trước đây không có trường này: tắt |
 | Trang phục (`outfits`) | `[MALE_DEFAULT, FEMALE_DEFAULT]` | Tùy chỉnh từng món đồ (kiểu dáng + màu trong 8 màu chuẩn) |
 
 ### 2.2. Đối tượng lượt (`TurnAudience`)
@@ -83,7 +86,7 @@ Trò chơi gồm 4 trạng thái hành trình:
    - **Dare**: không khai báo → mặc định **60 giây**. **Truth**: chỉ có đồng hồ khi lá khai báo `timerSeconds`.
    - **Tư thế**: lá không khai báo vẫn có **giờ gợi ý theo sao** (`suggestPositionSeconds`): 6★ 90s · 7★ 100s · 8★ 110s · 9★ 120s. Lá Have Sex không có. Đồng hồ là **tùy chọn** (nút "Đếm giờ"), không chặn nút hoàn thành.
    - Lá Standard có timer: phải bấm **"Bắt đầu · 60s"** trước khi xác nhận hoàn thành; vẫn **bỏ qua được trước khi bấm đếm giờ**.
-   - Khi đang đếm: **vòng giờ quanh lá** (nhìn được từ xa), nút **+15s / +30s** (tối đa 3600s, dùng được cả sau khi hết giờ), 5 giây cuối đổi màu và có tiếng tích, **giữ sáng màn hình** (`useWakeLock`, tự nhả sau 10 phút không chạm).
+   - Khi đang đếm: **vòng giờ quanh lá** (nhìn được từ xa), nút **+15s / +30s** (tối đa 3600s, dùng được cả sau khi hết giờ), 10 giây cuối vòng giờ sáng lên và đập theo từng giây, máy rung nhẹ mỗi giây (lá ngắn hơn 30 giây: từ 1/3 thời gian cuối; `getTimerPhase`), 5 giây cuối đổi đỏ, có tiếng tích và rung mạnh hơn, **giữ sáng màn hình** (`useWakeLock`, tự nhả sau 10 phút không chạm).
    - Đồng hồ **tạm dừng** khi mở bất kỳ hộp thoại nào (Luật, Bộ sưu tập, Thống kê, Tài khoản, Tạm dừng, Kết thúc ván) và khi ẩn nhanh hoặc rời tab.
 3. **Xử lý kết quả (`CardResolutionEvent`)**:
    - Mỗi lần kết thúc lá bài sinh một event chống ghi trùng (idempotent) với trạng thái: `'completed' | 'skipped' | 'rerolled' | 'passed' | 'final_viewed'`.
@@ -121,9 +124,11 @@ Trò chơi gồm 4 trạng thái hành trình:
 `Space`/`Enter` làm nút chính (rút, mở, bắt đầu, hoàn thành) · `S` bỏ qua · `R` đổi lá · `Z` hoàn tác · `P` tạm dừng · `H` ẩn nhanh · `Esc` đóng hộp thoại. Nút chính tự nhận con trỏ ở mỗi trạng thái, nên chơi trọn ván chỉ bằng Space.
 
 ### 3.2d. Riêng tư, hướng dẫn và âm thanh
-- **Ẩn nhanh** (nút con mắt hoặc phím `H`, kể cả khi đang mở hộp thoại): cả màn hình thành một trang "Ghi chú", tên và biểu tượng tab đổi theo, âm thanh tắt ngay, đồng hồ dừng, lá úp lại (nội dung rời khỏi DOM). Chỉ nút "Mở lại" hoặc `H` đưa ván trở lại. Rời tab giữa ván cũng úp lá và đổi tên tab.
+- **Ẩn nhanh** (chỉ khi bật **Nút Ẩn nhanh** ở Thiết lập, mặc định tắt; nút con mắt hoặc phím `H`, kể cả khi đang mở hộp thoại): cả màn hình thành một trang "Ghi chú" có ngày hôm nay và một ô chữ gõ được (`data/quickNotes.ts`, dùng chung với app). Lần mở đầu có sẵn vài dòng việc vặt, những lần sau hiện đúng chữ đã gõ. Chữ tự lưu sau khoảng 300 ms và khi đóng trang, chỉ nằm trên máy này (khóa `tod_couples_quick_notes`). Tên và biểu tượng tab đổi theo, âm thanh tắt ngay, đồng hồ dừng, lá úp lại (nội dung rời khỏi DOM). Nút "Xong" hoặc `H` (khi không đang gõ trong ô chữ) đưa ván trở lại. Rời tab giữa ván luôn úp lá và dừng đồng hồ; tên tab chỉ đổi khi đã bật Ẩn nhanh.
+- **Bảng chào lần đầu** (`WelcomeTour`, chữ ở `data/welcomeGuide.ts`, web và app đọc chung): lần đầu vào màn đầu trên một máy, trước Thiết lập, 4 thẻ lướt ngắn (Chào hai bạn · Nóng dần lên · Bộ Tư thế · Hai bạn luôn cầm lái) với hai nhân vật chibi đỏ má và tim bay lên nhiều dần qua từng thẻ; lướt bằng nút, chấm tròn, phím ←/→ hoặc vuốt; "Chơi thôi!" bắn tim. Bỏ qua, Esc, Back hay chạm ra ngoài đều đóng và ghi nhớ (`tod_couples_welcome`); máy đã từng xem hướng dẫn trên bàn coi như đã xem; không hiện khi có ván dở. Xem lại bằng nút "Xem lại lời chào" trong Luật (mở từ màn đầu). Giảm chuyển động: chỉ mờ dần, không nhún, không tim.
 - **Hướng dẫn lần đầu** (`TableGuide`): ba bước ngay trên bàn ở lượt đầu của ván đầu tiên trên máy, bỏ qua được, xem lại trong Luật.
 - **Âm thanh** (`audio.ts`): mỗi sự kiện một tiếng riêng; nhạc nền tổng hợp tại chỗ, đổi sắc thái theo độ nóng của ván (ba bậc), nhỏ lại khi tạm dừng, có nút nhạc trên thanh đầu. Rung có công tắc riêng, không phụ thuộc tắt tiếng.
+  - Cao độ, độ dài và âm lượng của các tiếng ngắn (lật bài, xáo bài, cởi đồ, hoàn thành, tích, chuông hết giờ và các tiếng sự kiện) nằm trong `data/soundBank.ts`. App dùng chung file này và phát bản WAV dựng sẵn từ đó. Sửa file này thì chạy `npm run render:sounds` trong app; nếu quên, `check:shared` sẽ báo. App chưa có nhạc nền.
 
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
@@ -156,8 +161,8 @@ Mỗi lá Standard có độ khó `1★ – 5★` (nếu thiếu metadata: `gent
   - Mặc định trong mã nguồn (`DEFAULT_PROGRESSION_CONFIG`): **`+3%`** (trước đây `+8%`, làm ván ngắn lại khoảng 5 lá).
   - Cấu hình đang chạy lưu trên cloud (`seed-bundle.json` staging: `+2%`) — nên đặt **`3`** trong Admin để khớp mô phỏng.
   - Lưu ý: cởi đồ do **luật phạt (`penalty`)** hoặc **chuẩn bị trước Tư thế (`preparation`)** **không** nhận bonus này.
-- **Nhịp ván (mô phỏng 600 ván với bộ bài đang chạy, 26/11/2026; giả định bỏ qua 8% lá, nhận 85% sự kiện, 45% câu "Đoán ý" trùng, tiêu sao vừa phải)**:
-  - **66 phút** nếu hai người theo nhịp riêng (p10–p90: 62–70; cùng giả định mà chưa có sự kiện và tiêu sao: 63), **60 phút** nếu làm đúng giờ gợi ý của lá Tư thế. Phần khép ván (nghỉ, khoảnh khắc, lời nhắn) nằm ngoài các số này, khoảng 3–4 phút.
+- **Nhịp ván (mô phỏng 600 ván với bộ bài staging 29/11/2026, 290 lá; giả định bỏ qua 8% lá, nhận 85% sự kiện, 45% câu "Đoán ý" trùng, tiêu sao vừa phải)**:
+  - **69 phút** nếu hai người theo nhịp riêng (p10–p90: 65–73; bản 26/11 với bộ bài cũ: 66), **62 phút** nếu làm đúng giờ gợi ý của lá Tư thế. Phần khép ván (nghỉ, khoảnh khắc, lời nhắn) nằm ngoài các số này, khoảng 3–4 phút. Ván **Ngắn** và hỏi nhịp: xem 4.2c.
   - ~20 lượt rút Tim Hồng (p10–p90: 18–23) + ~10 lượt Tư thế + màn chọn Have Sex; 100% ván vào được Tư thế, 0 ván kẹt, không lặp lá trong ván.
   - Sự kiện và "Lá nhẹ hơn" gần như không đụng nhịp cởi đồ: món đầu ở ~27% Tim Hồng (trung vị, như trước), cả hai còn nội y ở 71% (trước 70%), thêm 0,1 lượt ở mốc 100%.
   - Vào Bộ Tư thế với ~45★ trong ví chung, cuối ván còn ~7★ (trước đây ~44★ không có chỗ tiêu).
@@ -168,6 +173,40 @@ Mỗi ván chơi mỗi loại một lần, thứ tự xáo từ đầu ván ("Nh
 - **Đổi vai (`swap`)**: người kia xem hai lá rút theo đúng tỉ lệ của lượt (kể cả luật buộc Dare khi đến hẹn cởi đồ) và chọn lá người tới lượt sẽ làm; lá được chọn nằm úp. Chỉ lá được chọn tính là đã rút.
 - **Nhân đôi (`double`)**: lá **hoàn thành** kế tiếp cho gấp đôi % Tim Hồng (kể cả điểm cởi đồ). Bỏ qua lá thì quyền vẫn còn.
 - Sự kiện không đổi tỉ lệ rút và lịch cởi đồ.
+
+### 4.2c. Độ dài ván, giới hạn của hai bạn và hỏi nhịp ở 50%
+Ba lựa chọn của cặp đôi. Mặc định chơi đúng như cũ (Vừa, không giới hạn, chưa hỏi nhịp). Chữ hiển thị nằm chung ở `data/gameOptions.ts` (web và app đọc cùng file).
+- **Lưu ở đâu**: `GameSettings.gameLength` (`'standard' | 'short'`), `GameSettings.limits` (`excludedPositionFamilies`, `keepUnderwear`), câu trả lời nhịp ở `TableSnapshot.pace`. Ván và cài đặt lưu trước đây vẫn đọc được: thiếu trường nào thì dùng mặc định (`hydrateGameSettings`, `hydrateGameLimits`, `hydrateGameSession`).
+- **Hệ số điểm (`getGainScale(length, pace, deck)`)**, nhân vào % mỗi lá rồi làm tròn (điểm cởi đồ cũng nhân), áp lên cấu hình đang chạy nên không phải sửa cloud:
+
+| | Tim Hồng | Bộ Tư thế |
+| :--- | :---: | :---: |
+| Vừa (mặc định) | ×1 | ×1 |
+| Ngắn | ×1,35 | ×2,5 |
+| Sau "Chậm lại" | ×0,85 | ×0,85 |
+| Sau "Nóng hơn" | ×1 (lá nóng hơn đã cho nhiều % hơn) | ×1,25 |
+
+- **Hỏi nhịp (`isPaceCheckDue`)**: một lần mỗi ván, khi Tim Hồng ≥ 50% (và < 100%), sau lượt sự kiện của mốc nếu đang chờ, trước lượt rút kế tiếp. Ba nút "Chậm lại / Giữ nhịp / Nóng hơn", "Giữ nhịp" là nút chính. Ván lưu từ trước khi có câu hỏi sẽ được hỏi ở lượt rút kế tiếp. "Nóng hơn" lấy trọng số sao của dải Tim Hồng kế trên, "Chậm lại" của dải kế dưới (`PACE_BAND_SHIFT`, `bandShift` trong lựa chọn rút bài); trần sao theo trang phục giữ nguyên.
+- **Nhịp cởi đồ của ván nhanh hơn (`getClothingTiming`)**: khi Tim Hồng đầy nhanh hơn (hệ số > 1, tức ván Ngắn), lịch cởi dùng cửa sổ **15–52%** (đồ ngoài) và **48–86%** (đồ lót), mốc đuổi kịp là `100 − 12 × hệ số` (Ngắn: **84%**), và lá đến hẹn **buộc Dare ngay** (không chừa một lượt tự do). Ván Vừa, kể cả "Chậm lại" và "Nóng hơn", giữ nguyên lịch cũ.
+- **Giữ đồ lót**: `createOutfitState(…, { keepUnderwear })` chuyển áo lót và quần lót sang `keptGarments` (ra khỏi `initial` và `equippedGarments`), nên lá bài, luật phạt, đổi đồ và lịch cởi không bao giờ chạm tới. Hình nhân vật vẫn vẽ chúng (`getWornGarmentMap`). Người chỉ còn đồ lót giữ lại tính là `empty`: trần 5★, mở được Bộ Tư thế; ô trạng thái ghi "Giữ đồ lót".
+- **Bỏ nhóm tư thế**: `withoutExcludedPositionFamilies` lọc bộ bài một lần ở bàn chơi, nên lượt rút, bảng tỉ lệ, Chọn nhóm, Rút 2 chọn 1 và màn chọn lá cuối đều không thấy nhóm đã bỏ. Bỏ được Oral cùng nhau, Oral, Hand, Tư thế khác; **Have Sex luôn có**. Nếu bộ chỉ còn Have Sex thì vào Bộ Tư thế là mở màn chọn lá cuối ngay.
+- **Mô phỏng 600 ván mỗi dòng (bộ bài staging 29/11, cùng giả định ở 4.2)**: 100% ván vào Bộ Tư thế và tới màn chọn Have Sex, 0 ván kẹt, không lặp lá ở mọi dòng.
+
+| Ván | Phút (p10–p90) | Lá Tim Hồng hoàn thành | Lá Tư thế | Cởi hết trước 100% |
+| :--- | :---: | :---: | :---: | :---: |
+| Vừa | 69 (65–73) | 19 | 10,4 | 87–90% |
+| Vừa · Chậm lại | 77 (73–82) | 21 | 12,2 | 98% |
+| Vừa · Nóng hơn | 63 (59–67) | 19 | 8,4 | 87% |
+| Ngắn | 41 (37–44) | 13 | 4,3 | 93% |
+| Ngắn · Chậm lại | 45 (42–49) | 14 | 5,2 | 99% |
+| Ngắn · Nóng hơn | 40 (36–43) | 13 | 4,0 | 91% |
+| Vừa · Giữ đồ lót | 70 (65–73) | 20 | 10,4 | 100% |
+| Ngắn · Giữ đồ lót | 41 (38–45) | 14 | 4,3 | 100% |
+| Vừa · bỏ Oral cùng nhau | 69 (64–73) | 19 | 10,3 | 89% |
+| Vừa · chỉ giữ Have Sex | 37 (34–40) | 19 | 0 (chọn lá cuối ngay) | 89% |
+
+  - **Đánh đổi của ván Ngắn**: chỉ khoảng 13 lá Tim Hồng cho 7 món đồ, nên sau 20% gần như lá Thử thách nào cũng kèm cởi 1 món. Tỉ lệ lá Sự thật theo dải 20–39 / 40–59 / 60–79 / 80–99% là **18 / 7 / 4 / 10%** (ván Vừa: 46 / 37 / 31 / 16%). Món đầu tiên cởi ở khoảng 21% (Vừa: 28%).
+  - "Cởi hết trước 100%" = tỉ lệ ván không cần lượt kéo dài ở mốc 100%. Ván Vừa dao động 86–90% giữa các lần chạy.
 
 ### 4.3. Trần sao & Phối trọng số theo Trang phục (`WardrobeDifficultyProfile`)
 Hệ thống lấy trạng thái trang phục của **người mặc NHIỀU đồ nhất** (`dressed` > `underwear_only` > `empty`) làm chuẩn để tránh việc một người bị phạt cởi đồ sớm kéo cả bàn chơi lên bài 4–5★ quá nhanh:
@@ -236,6 +275,7 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
    - Khởi tạo lúc bắt đầu ván dựa trên danh sách đồ hiện có của 2 người (`count0 + count1`), tách thành **2 giai đoạn theo lớp đồ** và đan xen luân phiên Nam ↔ Nữ (`interleaveTargets`):
      - **Lớp đồ ngoài (`shirt`, `pants`)**: rải đều trong khoảng **`20% – 62%` Thân mật** (không bao giờ cởi trước `20%`).
      - **Lớp nội y (`bra`, `underwear`)**: bắt đầu từ **`60%`**, rải đến **`92%` Thân mật** (chồng lấn nhẹ với lớp ngoài để lá cởi không dồn cuối màn; Emergency Catch-Up tại `≥ 88%`).
+     - Ván **Ngắn** dùng `15–52%` và `48–86%`, đuổi kịp từ `84%`, lá đến hẹn buộc Dare ngay (xem 4.2c). Đồ lót "giữ lại" không có trong lịch.
    - Khi đến mốc kích hoạt, nhịp **mềm** (`shouldForceClothingDare`): lượt rút đầu tiên vẫn tự do (có thể là `Truth`); nếu chưa gắn được lá cởi thì lượt rút kế tiếp **bắt buộc là `Dare`**. Từ mốc `≥ 88%` mọi lượt đều bắt buộc `Dare` để cởi hết trước `100%`. `GameTable` chỉ gắn `clothingEffect: remove_garment` vào lá `Dare` chưa có hiệu ứng (tuyệt đối **không gắn vào câu hỏi `Truth`**). Nội dung lá giữ nguyên; mặt lá hiện dải **"Kèm theo: …"** cho biết ai cởi.
    - Lá Standard `remove_garment` với `target: 'both'` = **mỗi người cùng bỏ 1 món** (2 món/lá).
    - Mọi lần cởi đồ ngoài lịch trình (lá có `clothingEffect` cố định, cởi đôi `both`, hoặc cởi do **luật phạt `penalty`**) đều gọi `consumeScheduledRemoval` để trừ trực tiếp vào lịch trình chờ của người đó, không bao giờ đòi cởi vượt số đồ.
@@ -323,6 +363,7 @@ npm run lint                 # Kiểm tra TypeScript (tsc --noEmit)
 npm test                     # Chạy toàn bộ 24 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync)
 npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗi runtime, kẹt ván, nút ra ngoài màn hình, nút bị che, lá xê dịch
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
+#   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi
                              # --live=FILE: bộ bài đang chạy (lưu từ GET /api/catalog) · --events=0 --lighter=0 --spend=0: không có các phần mới
 ```
 
@@ -350,7 +391,7 @@ npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả
   - Thiết bị âm thanh được mở sau cú chạm đầu tiên (`soundEngine.warmUp`) thay vì ngay trong lần rút bài đầu; đang tắt tiếng thì không mở.
   - **Hộp thoại** hiện và tắt theo một chuyển động chung (`dialogPanelMotion` trong `motionTokens.ts`). `useDialogFocus` bù độ rộng thanh cuộn khi khóa cuộn, và đọc độ rộng đó qua `ResizeObserver` để không buộc tính bố cục.
   - Đo ngày 25/11/2026 (trình duyệt mới, 1440×900): ba vòng xen kẽ với bản staging e09373c, khung hình/giây lúc rút 102–106 (staging 92–97), lúc hoàn thành 103–104 (96–99).
-§BUILD§
+  - **Tách tệp khi build** (`vite.config.ts`): React và motion nằm trong `vendor` (ít đổi nên trình duyệt giữ lâu), dữ liệu thẻ trong `card-data` (tệp duy nhất bị làm rối). Đo ngày 29/11/2026 so với 53b4dce: JS tải lần đầu 418 → 263 KB (gzip, −37%); bấm "Rút bài" xử lý trong 5–7 ms (trước 75–86 ms vì React cũng bị làm rối); khung hình/giây lúc rút 98–111 (trước 96–99), lúc hoàn thành 100–108 (trước 94–102). Lượt rút đầu tiên của một trình duyệt mới vẫn có thể khựng 0,1–0,8 giây (trình duyệt dựng hiệu ứng lần đầu).
 
 ---
 

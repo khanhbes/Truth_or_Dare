@@ -4,7 +4,7 @@ import { EyeOff, Heart, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from
 import type { CardItem } from '../../types';
 import { LEVEL_INFO } from '../../data/cards';
 import { CARD_DENSITY_ICON_SCALE, getCardDensity, getCardTextScale } from '../../utils/cardDensity';
-import { TIMER_EXTENSIONS } from '../../utils/cardTimer';
+import { TIMER_EXTENSIONS, getTimerPhase } from '../../utils/cardTimer';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '../../utils/progression';
 import { DURATION, EASE_IN_OUT, EASE_OUT } from '../../utils/motionTokens';
 import { autoAssignIcon, getCardIcon } from '../CardIcons';
@@ -42,7 +42,6 @@ interface TableCardProps {
 }
 
 /** The last seconds are counted out loud, in red. */
-const URGENT_SECONDS = 5;
 const TIMER_BUTTON = `flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold tabular-nums transition-colors ${FOCUS_RING}`;
 
 // Whole transform strings run on the compositor, so the card keeps moving smoothly
@@ -109,7 +108,10 @@ export const TableCard: React.FC<TableCardProps> = ({
   const LineIcon = card.customImage ? null : getCardIcon(card.icon || autoAssignIcon(card.content));
   const timeUp = timer?.seconds === 0;
   const showTimer = timer !== null && revealed && !isFinal;
-  const urgent = timer !== null && timer.started && timer.seconds > 0 && timer.seconds <= URGENT_SECONDS;
+  // The last ten seconds glow and beat; the last five turn red (cardTimer.getTimerPhase).
+  const timerPhase = timer !== null && timer.started ? getTimerPhase(timer.seconds, timer.total) : 'calm';
+  const urgent = timerPhase === 'urgent';
+  const glowing = timerPhase === 'glow' || urgent;
   const grows = isFinal && flipped && !reduceMotion;
   // Only how the card first showed up matters here, not what happens to it later.
   const [appearsFaceUp] = useState(() => (flipped || reduceMotion) && !grows);
@@ -142,8 +144,10 @@ export const TableCard: React.FC<TableCardProps> = ({
         >
           {flipped && !reduceMotion && <span key={`sheen-${card.id}-${revealed}`} className="card-sheen" aria-hidden="true" />}
           {showTimer && timer.started && (
-            <svg className="table-card__ring" data-urgent={urgent || timeUp || undefined} aria-hidden="true">
+            <svg className="table-card__ring" data-urgent={urgent || timeUp || undefined} data-glow={glowing || undefined} aria-hidden="true">
               <rect className="table-card__ring-track" />
+              {/* A soft pulse round the card with every one of the last seconds. */}
+              {glowing && <rect key={timer.seconds} className="table-card__ring-beat" />}
               <rect pathLength={1} style={{ strokeDashoffset: 1 - Math.min(1, timer.seconds / Math.max(1, timer.total)) }} />
             </svg>
           )}

@@ -74,3 +74,21 @@ export const requiresTimerStartBeforeCompletion = (
 /** Adds time to a countdown without passing the longest one a card may have. */
 export const extendTimer = (seconds: number, extra: number): number =>
   Math.min(CARD_TIMER_MAX_SECONDS, Math.max(0, seconds) + Math.max(0, extra));
+
+/** From here the ring glows and the phone taps once a second. */
+export const TIMER_GLOW_SECONDS = 10;
+/** From here the ring turns red and each second ticks. */
+export const TIMER_URGENT_SECONDS = 5;
+
+export type TimerPhase = 'calm' | 'glow' | 'urgent' | 'done';
+
+/**
+ * How close a running countdown is to its end. Timers shorter than 30 seconds start glowing in
+ * their last third, so a short card is not lit up for most of its time.
+ */
+export const getTimerPhase = (seconds: number, total: number): TimerPhase => {
+  if (seconds <= 0) return 'done';
+  if (seconds <= TIMER_URGENT_SECONDS) return 'urgent';
+  const glowFrom = total < 30 ? Math.max(TIMER_URGENT_SECONDS, Math.round(total / 3)) : TIMER_GLOW_SECONDS;
+  return seconds <= glowFrom ? 'glow' : 'calm';
+};

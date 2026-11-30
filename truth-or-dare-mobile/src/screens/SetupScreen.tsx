@@ -1,20 +1,38 @@
 /**
  * SetupScreen — Game setup: player names, avatar picker, level selection,
- * timer settings, draw mode, outfit configurator, and consent confirmation.
+ * draw mode, outfit configurator, and consent confirmation. Timers come with each card, as on the web.
  * Port of the web SetupScreen.tsx using NativeWind + Reanimated.
  */
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Modal, FlatList } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { View, Text, TextInput, Pressable, ScrollView, FlatList } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
-  Heart, User, EyeOff, Timer, Shuffle, Check, ArrowLeft, Play,
-  ChevronDown, HelpCircle, Shirt, ShieldCheck, Minus, Plus
+  Heart, User, EyeOff, Shuffle, Check, ArrowLeft, Play,
+  ChevronDown, HelpCircle, Shirt, ShieldCheck, Minus, Plus, Hourglass, HeartHandshake, Lock
 } from 'lucide-react-native';
-import type { CardLevel, GameSettings, OutfitConfig, Player } from '@/shared/types';
+import type {
+  CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, GarmentConfig, GarmentSlot, OutfitConfig, Player,
+  PlayerPresentation,
+} from '@/shared/types';
+import {
+  GAME_LENGTH_OPTIONS,
+  HAVE_SEX_LOCKED_TEXT,
+  KEEP_UNDERWEAR_TEXT,
+  KEEP_UNDERWEAR_TITLE,
+  LIMITS_TITLE,
+  POSITION_FAMILY_CHOICES,
+  QUICK_HIDE_TEXT,
+  QUICK_HIDE_TITLE,
+  describeLimits,
+  getGameLengthOption,
+} from '@/shared/data/gameOptions';
 import { LEVEL_INFO } from '@/shared/data/cards';
-import { GARMENT_LABELS, GARMENT_COLORS, getGarmentStyles, GARMENT_SLOT_ORDER } from '@/shared/utils/wardrobe';
-import type { GarmentSlot, GarmentConfig, PlayerPresentation } from '@/shared/types';
-import { COLORS, FONTS, FONT_SIZES } from '@/theme';
+import {
+  EXCLUDABLE_POSITION_FAMILIES, GARMENT_LABELS, GARMENT_COLORS, getGarmentStyles, GARMENT_SLOT_ORDER, hydrateGameLimits,
+} from '@/shared/utils/wardrobe';
+import { COLORS, FONTS } from '@/theme';
+import { AppModal } from '@/components/AppModal';
+import { soundEngine } from '@/utils/audio';
 
 interface SetupScreenProps {
   initialPlayer1: Player;
@@ -26,11 +44,6 @@ interface SetupScreenProps {
 }
 
 const AVATAR_OPTIONS = ['👨‍💼', '👩‍💼', '👑', '💖', '🔥', '🍷', '🌹', '🦋'];
-const TIMER_PRESETS = [15, 30, 45, 60] as const;
-
-const clampTimerDuration = (value: number, fallback: number) =>
-  Number.isInteger(value) && value >= 1 && value <= 3600 ? value : fallback;
-
 /* ── Avatar Picker ── */
 const AvatarPicker: React.FC<{ value: string; onChange: (v: string) => void; tone: 'rose' | 'amber' }> = ({ value, onChange, tone }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -59,90 +72,34 @@ const AvatarPicker: React.FC<{ value: string; onChange: (v: string) => void; ton
         <ChevronDown size={14} color="rgba(255,255,255,0.6)" style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }} />
       </Pressable>
 
-      <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setIsOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={() => setIsOpen(false)}>
-          <View style={{ marginTop: 24, marginHorizontal: 32, borderRadius: 16, backgroundColor: '#171014', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', padding: 10 }}>
-            <FlatList
-              data={AVATAR_OPTIONS}
-              numColumns={4}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <Pressable
-                  onPress={() => { onChange(item); setIsOpen(false); }}
-                  style={{
-                    flex: 1,
-                    aspectRatio: 1,
-                    borderRadius: 12,
-                    margin: 4,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: value === item ? 'rgba(244, 63, 94, 0.2)' : 'rgba(255,255,255,0.035)',
-                    borderWidth: value === item ? 1 : 0,
-                    borderColor: 'rgba(251, 113, 133, 0.7)',
-                  }}
-                >
-                  <Text style={{ fontSize: 20 }}>{item}</Text>
-                </Pressable>
-              )}
-            />
-          </View>
-        </Pressable>
-      </Modal>
-    </View>
-  );
-};
-
-/* ── Timer Setting Row ── */
-const TimerSettingRow: React.FC<{
-  title: string; description: string; enabled: boolean; duration: number; tone: 'rose' | 'amber';
-  onEnabledChange: (v: boolean) => void; onDurationChange: (v: number) => void;
-}> = ({ title, description, enabled, duration, tone, onEnabledChange, onDurationChange }) => {
-  const activeColor = tone === 'rose' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(245, 158, 11, 0.25)';
-  const activeBorder = tone === 'rose' ? 'rgba(253, 164, 175, 0.5)' : 'rgba(253, 230, 138, 0.5)';
-
-  return (
-    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.15)', padding: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{title}</Text>
-          <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400, marginTop: 2 }}>{description}</Text>
+      <AppModal visible={isOpen} onRequestClose={() => setIsOpen(false)} backdropColor="rgba(0,0,0,0.5)" dismissOnBackdrop>
+        {/* Two rows of four: narrow enough to fit a short landscape screen. */}
+        <View style={{ width: '100%', maxWidth: 360, borderRadius: 16, backgroundColor: '#171014', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', padding: 10 }}>
+          <FlatList
+            data={AVATAR_OPTIONS}
+            numColumns={4}
+            keyExtractor={(item) => item}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => { onChange(item); setIsOpen(false); }}
+                style={{
+                  flex: 1,
+                  aspectRatio: 1,
+                  borderRadius: 12,
+                  margin: 4,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: value === item ? 'rgba(244, 63, 94, 0.2)' : 'rgba(255,255,255,0.035)',
+                  borderWidth: value === item ? 1 : 0,
+                  borderColor: 'rgba(251, 113, 133, 0.7)',
+                }}
+              >
+                <Text style={{ fontSize: 20 }}>{item}</Text>
+              </Pressable>
+            )}
+          />
         </View>
-        <Pressable
-          onPress={() => onEnabledChange(!enabled)}
-          style={{
-            width: 68, height: 44, borderRadius: 22, borderWidth: 1,
-            borderColor: enabled ? activeBorder : COLORS.neutral700,
-            backgroundColor: enabled ? activeColor : COLORS.neutral800,
-            justifyContent: 'center', paddingHorizontal: 4,
-          }}
-        >
-          <View style={{
-            width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff',
-            alignSelf: enabled ? 'flex-end' : 'flex-start',
-          }} />
-        </Pressable>
-      </View>
-      {enabled && (
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-          {TIMER_PRESETS.map((seconds) => (
-            <Pressable
-              key={seconds}
-              onPress={() => onDurationChange(seconds)}
-              style={{
-                flex: 1, height: 44, borderRadius: 12, borderWidth: 1,
-                borderColor: duration === seconds ? activeBorder : COLORS.neutral700,
-                backgroundColor: duration === seconds ? activeColor : 'rgba(10, 10, 10, 0.55)',
-                alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <Text style={{
-                fontFamily: FONTS.bodySemiBold, fontSize: 12,
-                color: duration === seconds ? '#fff' : COLORS.neutral400,
-              }}>{seconds}s</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      </AppModal>
     </View>
   );
 };
@@ -261,18 +218,30 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [p2Avatar, setP2Avatar] = useState(initialPlayer2.avatar || '👩‍💼');
   const [selectedLevels, setSelectedLevels] = useState<CardLevel[]>(initialSettings.levels);
   const [privacyDefault, setPrivacyDefault] = useState(initialSettings.privacyDefault);
-  const [truthTimerEnabled, setTruthTimerEnabled] = useState<boolean>(initialSettings.truthTimerEnabled ?? false);
-  const [truthTimerDuration, setTruthTimerDuration] = useState<number>(initialSettings.truthTimerDuration ?? 45);
-  const [dareTimerEnabled, setDareTimerEnabled] = useState<boolean>(initialSettings.dareTimerEnabled ?? false);
-  const [dareTimerDuration, setDareTimerDuration] = useState<number>(initialSettings.dareTimerDuration ?? 30);
   const [drawMode, setDrawMode] = useState<'random' | 'choose'>(initialSettings.drawMode);
   const [outfits, setOutfits] = useState<[OutfitConfig, OutfitConfig]>([
     cloneOutfitConfig(initialSettings.outfits[0]),
     cloneOutfitConfig(initialSettings.outfits[1]),
   ]);
   const [penaltyClothingEnabled, setPenaltyClothingEnabled] = useState(initialSettings.penaltyClothingEnabled);
+  const [quickHide, setQuickHide] = useState(initialSettings.quickHide === true);
+  const [gameLength, setGameLength] = useState<GameLength>(initialSettings.gameLength ?? 'standard');
+  const [limits, setLimits] = useState<GameLimits>(() => hydrateGameLimits(initialSettings.limits));
+  const [showLimits, setShowLimits] = useState(false);
   const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [activeOutfitTab, setActiveOutfitTab] = useState<0 | 1>(0);
+  const reduceMotion = useReducedMotion();
+  const consentShake = useSharedValue(0);
+  const consentShakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: consentShake.get() }] }));
+  const needsConsent = submitAttempted && !consentConfirmed;
+
+  const toggleFamily = (family: ExcludablePositionFamily) => setLimits((current) => ({
+    ...current,
+    excludedPositionFamilies: EXCLUDABLE_POSITION_FAMILIES.filter((candidate) =>
+      candidate === family ? !current.excludedPositionFamilies.includes(candidate) : current.excludedPositionFamilies.includes(candidate)),
+  }));
+  const onlyHaveSex = limits.excludedPositionFamilies.length === EXCLUDABLE_POSITION_FAMILIES.length;
 
   const toggleLevel = (lvl: CardLevel) => {
     if (selectedLevels.includes(lvl)) {
@@ -283,16 +252,25 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   };
 
   const handleSubmit = () => {
-    if (!consentConfirmed) return;
+    if (!consentConfirmed) {
+      // As on the web: the button stays pressable and points at what is missing.
+      setSubmitAttempted(true);
+      soundEngine.haptic(30);
+      if (!reduceMotion) {
+        consentShake.set(withSequence(
+          withTiming(-7, { duration: 50 }),
+          withTiming(7, { duration: 70 }),
+          withTiming(-4, { duration: 60 }),
+          withTiming(0, { duration: 60 }),
+        ));
+      }
+      return;
+    }
     const p1: Player = { name: p1Name.trim() || 'Người chơi 1', avatar: p1Avatar, color: '#FF6B9D', completedCount: 0, skippedCount: 0 };
     const p2: Player = { name: p2Name.trim() || 'Người chơi 2', avatar: p2Avatar, color: '#D4AF37', completedCount: 0, skippedCount: 0 };
     const settings: GameSettings = {
       levels: selectedLevels, roundsMode: 'unlimited', targetRounds: initialSettings.targetRounds,
-      privacyDefault, enableTimer: truthTimerEnabled || dareTimerEnabled,
-      timerDuration: clampTimerDuration(dareTimerDuration ?? 30, 30),
-      truthTimerEnabled, truthTimerDuration: clampTimerDuration(truthTimerDuration ?? 45, 45),
-      dareTimerEnabled, dareTimerDuration: clampTimerDuration(dareTimerDuration ?? 30, 30),
-      drawMode, outfits, penaltyClothingEnabled,
+      privacyDefault, drawMode, outfits, penaltyClothingEnabled, gameLength, limits, quickHide,
     };
     onStartGame(p1, p2, settings);
   };
@@ -314,7 +292,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         <Text style={{ fontFamily: FONTS.serifBold, fontSize: 20, color: COLORS.gold, textTransform: 'uppercase', letterSpacing: 2 }}>
           Thiết Lập
         </Text>
-        <Pressable onPress={onOpenRules} style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(244,63,94,0.25)', backgroundColor: 'rgba(76,5,25,0.3)', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={onOpenRules} testID="open-rules" accessibilityRole="button" accessibilityLabel="Cách chơi và luật" style={{ width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(244,63,94,0.25)', backgroundColor: 'rgba(76,5,25,0.3)', alignItems: 'center', justifyContent: 'center' }}>
           <HelpCircle size={18} color="#fda4af" />
         </Pressable>
       </View>
@@ -494,10 +472,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </View>
         </View>
 
-        {/* Timers */}
-        <TimerSettingRow title="Sự thật" description="Thời gian trả lời." enabled={truthTimerEnabled} duration={truthTimerDuration} tone="rose" onEnabledChange={setTruthTimerEnabled} onDurationChange={setTruthTimerDuration} />
-        <TimerSettingRow title="Thử thách" description="Thời gian hoàn thành." enabled={dareTimerEnabled} duration={dareTimerDuration} tone="amber" onEnabledChange={setDareTimerEnabled} onDurationChange={setDareTimerDuration} />
-
         {/* Clothing penalty */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
@@ -515,52 +489,223 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: penaltyClothingEnabled ? 'flex-end' : 'flex-start' }} />
           </Pressable>
         </View>
-      </View>
 
-      {/* Consent checkbox */}
-      <Pressable onPress={() => setConsentConfirmed(!consentConfirmed)} style={{
-        flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 24,
-        borderColor: consentConfirmed ? 'rgba(52, 211, 153, 0.45)' : 'rgba(244,63,94,0.25)',
-        backgroundColor: consentConfirmed ? 'rgba(16, 185, 129, 0.07)' : 'rgba(244,63,94,0.045)',
-      }}>
-        <View style={{
-          width: 20, height: 20, borderRadius: 4, borderWidth: 2, marginTop: 2,
-          borderColor: consentConfirmed ? '#34d399' : COLORS.neutral500,
-          backgroundColor: consentConfirmed ? '#34d399' : 'transparent',
-          alignItems: 'center', justifyContent: 'center',
-        }}>
-          {consentConfirmed && <Check size={12} color="#fff" strokeWidth={3} />}
-        </View>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <ShieldCheck size={16} color="#6ee7b7" />
-            <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#fff' }}>Xác nhận 18+ và đồng thuận</Text>
+        {/* The Ẩn nhanh button, off unless turned on */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <EyeOff size={20} color="#6ee7b7" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{QUICK_HIDE_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{QUICK_HIDE_TEXT}</Text>
+            </View>
           </View>
-          <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400, marginTop: 4, lineHeight: 16 }}>
-            Chúng tôi đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn.
-          </Text>
+          <Pressable
+            testID="toggle-quick-hide"
+            accessibilityRole="switch"
+            accessibilityLabel={QUICK_HIDE_TITLE}
+            aria-checked={quickHide}
+            onPress={() => setQuickHide(!quickHide)}
+            style={{
+              width: 48, height: 24, borderRadius: 12, padding: 2,
+              backgroundColor: quickHide ? '#10b981' : COLORS.neutral700,
+              justifyContent: 'center',
+            }}
+          >
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: quickHide ? 'flex-end' : 'flex-start' }} />
+          </Pressable>
         </View>
-      </Pressable>
+
+        {/* Game length */}
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <Hourglass size={20} color="#fbbf24" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>Độ dài ván</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{getGameLengthOption(gameLength).text}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {GAME_LENGTH_OPTIONS.map((option) => (
+              <Pressable
+                key={option.value}
+                testID={`length-${option.value}`}
+                accessibilityRole="radio"
+                aria-checked={gameLength === option.value}
+                onPress={() => setGameLength(option.value)}
+                style={{
+                  paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
+                  backgroundColor: gameLength === option.value ? '#e11d48' : COLORS.neutral800,
+                }}
+              >
+                <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 12, color: gameLength === option.value ? '#fff' : COLORS.neutral400 }}>
+                  {option.label} ~{option.minutes} phút
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* The couple's limits, folded until asked for */}
+        <View style={{ borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(0,0,0,0.15)' }}>
+          <Pressable
+            testID="toggle-limits"
+            accessibilityRole="button"
+            aria-expanded={showLimits}
+            onPress={() => setShowLimits(!showLimits)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: 48 }}
+          >
+            <HeartHandshake size={20} color="#fb7185" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{LIMITS_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{describeLimits(limits)}</Text>
+            </View>
+            <View style={{ transform: [{ rotate: showLimits ? '180deg' : '0deg' }] }}>
+              <ChevronDown size={16} color={COLORS.neutral400} />
+            </View>
+          </Pressable>
+          {showLimits && (
+            <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Nhóm trong Bộ Tư thế: bỏ chọn nhóm hai bạn không muốn gặp.</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {POSITION_FAMILY_CHOICES.map((choice) => {
+                  const included = !limits.excludedPositionFamilies.includes(choice.family);
+                  return (
+                    <Pressable
+                      key={choice.family}
+                      testID={`limit-${choice.family}`}
+                      accessibilityRole="checkbox"
+                      aria-checked={included}
+                      accessibilityLabel={`${choice.label}: ${choice.text}`}
+                      onPress={() => toggleFamily(choice.family)}
+                      style={{
+                        flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44,
+                        borderColor: included ? 'rgba(253,164,175,0.4)' : 'rgba(255,255,255,0.1)',
+                        backgroundColor: included ? 'rgba(244,63,94,0.1)' : 'rgba(255,255,255,0.02)',
+                      }}
+                    >
+                      <View style={{
+                        width: 18, height: 18, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
+                        borderColor: included ? '#fb7185' : COLORS.neutral500,
+                        backgroundColor: included ? '#fb7185' : 'transparent',
+                      }}>
+                        {included && <Check size={11} color="#fff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: included ? '#fff' : COLORS.neutral400, textDecorationLine: included ? 'none' : 'line-through' }}
+                        >
+                          {choice.label}
+                        </Text>
+                        <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{choice.text}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                <View
+                  accessibilityLabel={`Have Sex: ${HAVE_SEX_LOCKED_TEXT}`}
+                  style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44, borderColor: 'rgba(253,230,138,0.25)', backgroundColor: 'rgba(253,230,138,0.06)' }}
+                >
+                  <Lock size={14} color="#fde68a" />
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#fff' }}>Have Sex</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{HAVE_SEX_LOCKED_TEXT}</Text>
+                  </View>
+                </View>
+              </View>
+              {onlyHaveSex && (
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#fde68a' }}>
+                  Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.
+                </Text>
+              )}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <Shirt size={20} color="#fb7185" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{KEEP_UNDERWEAR_TITLE}</Text>
+                    <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{KEEP_UNDERWEAR_TEXT}</Text>
+                  </View>
+                </View>
+                <Pressable
+                  testID="limit-keep-underwear"
+                  accessibilityRole="switch"
+                  aria-checked={limits.keepUnderwear}
+                  accessibilityLabel={KEEP_UNDERWEAR_TITLE}
+                  onPress={() => setLimits({ ...limits, keepUnderwear: !limits.keepUnderwear })}
+                  style={{
+                    width: 48, height: 24, borderRadius: 12, padding: 2, justifyContent: 'center',
+                    backgroundColor: limits.keepUnderwear ? '#e11d48' : COLORS.neutral700,
+                  }}
+                >
+                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: limits.keepUnderwear ? 'flex-end' : 'flex-start' }} />
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </View>
+      </View>
 
       </ScrollView>
       </View>
 
-      {/* Start button */}
-      <Pressable
-        onPress={handleSubmit}
-        disabled={!consentConfirmed}
-        style={({ pressed }) => ({
-          height: 48, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12,
-          backgroundColor: consentConfirmed ? (pressed ? COLORS.goldGradientEnd : COLORS.goldGradientMid) : COLORS.neutral700,
-          opacity: consentConfirmed ? 1 : 0.4,
-          shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: consentConfirmed ? 0.4 : 0, shadowRadius: 25, elevation: consentConfirmed ? 12 : 0,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
-        })}
-      >
-        <Play size={20} color="#171717" fill="#171717" />
-        <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 18, color: '#171717' }}>Vào Bàn Chơi Ngay</Text>
-      </Pressable>
+      {/* Consent and start, side by side, always on screen. */}
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12, marginTop: 10 }}>
+        <Animated.View style={[{ flex: 1 }, consentShakeStyle]}>
+          <Pressable
+            testID="consent"
+            accessibilityRole="checkbox"
+            aria-checked={consentConfirmed}
+            onPress={() => setConsentConfirmed(!consentConfirmed)}
+            style={{
+              flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7,
+              borderColor: consentConfirmed ? 'rgba(52, 211, 153, 0.45)' : needsConsent ? 'rgba(251, 113, 133, 0.85)' : 'rgba(244,63,94,0.3)',
+              backgroundColor: consentConfirmed ? 'rgba(16, 185, 129, 0.07)' : needsConsent ? 'rgba(244,63,94,0.12)' : 'rgba(244,63,94,0.045)',
+            }}
+          >
+            <View style={{
+              width: 22, height: 22, borderRadius: 5, borderWidth: 2,
+              borderColor: consentConfirmed ? '#34d399' : needsConsent ? '#fb7185' : COLORS.neutral400,
+              backgroundColor: consentConfirmed ? '#34d399' : 'transparent',
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              {consentConfirmed && <Check size={13} color="#fff" strokeWidth={3} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <ShieldCheck size={15} color="#6ee7b7" />
+                <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#fff' }} numberOfLines={1}>Xác nhận 18+ và đồng thuận</Text>
+              </View>
+              <Text
+                style={{ fontFamily: FONTS.bodyRegular, fontSize: 12, color: needsConsent ? '#fecdd3' : COLORS.neutral300, marginTop: 2, lineHeight: 16 }}
+                numberOfLines={2}
+                accessibilityLiveRegion="polite"
+              >
+                {needsConsent
+                  ? 'Đánh dấu ô 18+ trước nhé, rồi bấm Vào bàn chơi.'
+                  : 'Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn.'}
+              </Text>
+            </View>
+          </Pressable>
+        </Animated.View>
+
+        <Pressable
+          testID="setup-start"
+          accessibilityRole="button"
+          accessibilityHint={consentConfirmed ? undefined : 'Cần đánh dấu ô xác nhận 18+ trước'}
+          onPress={handleSubmit}
+          style={({ pressed }) => ({
+            width: '38%', minHeight: 52, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10,
+            backgroundColor: pressed ? COLORS.goldGradientEnd : COLORS.goldGradientMid,
+            opacity: consentConfirmed ? 1 : 0.8,
+            shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: consentConfirmed ? 0.4 : 0, shadowRadius: 25, elevation: consentConfirmed ? 12 : 0,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          })}
+        >
+          <Play size={20} color="#171717" fill="#171717" />
+          <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 18, color: '#171717' }}>Vào bàn chơi</Text>
+        </Pressable>
+      </View>
     </View>
   );
 };

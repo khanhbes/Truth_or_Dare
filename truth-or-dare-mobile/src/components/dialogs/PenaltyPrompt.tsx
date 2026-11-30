@@ -1,12 +1,13 @@
 /**
- * PenaltyPrompt — Modal displayed when a player skips a card.
- * Gives options to apply clothing penalty or continue without penalty.
+ * PenaltyPrompt — asked when a card is skipped: how the two count this turn.
+ * Same choices and words as the web (truth-or-dare-for-couples/src/components/PenaltyPrompt.tsx).
  */
 import React from 'react';
-import { View, Text, Modal, Pressable, StyleSheet } from 'react-native';
-import { ArrowLeft, ChevronRight, Layers3, ShieldCheck, X } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ArrowLeft, Feather, ShieldCheck, Shirt, SkipForward, X } from 'lucide-react-native';
+import { AppModal } from '../AppModal';
 import type { CardType } from '@/shared/types';
-import { COLORS, FONTS, FONT_SIZES } from '@/theme';
+import { FONTS } from '@/theme';
 
 interface PenaltyPromptProps {
   visible: boolean;
@@ -15,10 +16,28 @@ interface PenaltyPromptProps {
   cardType: CardType;
   penaltyEnabled: boolean;
   canRemoveGarment: boolean;
+  /** Shown instead of the garment option when the clothing penalty is temporarily locked. */
+  lockedReason?: string;
+  /** The player still has the free swap for an easier card. */
+  canChooseLighter: boolean;
   onReturn: () => void;
   onChooseGarment: () => void;
+  onChooseLighter: () => void;
   onContinueWithoutPenalty: () => void;
 }
+
+const Option: React.FC<{ testID: string; icon: React.ReactNode; title: string; note: string; onPress: () => void }> = ({ testID, icon, title, note, onPress }) => (
+  <Pressable
+    testID={testID}
+    accessibilityRole="button"
+    onPress={onPress}
+    style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
+  >
+    {icon}
+    <Text style={styles.optionTitle}>{title}</Text>
+    <Text style={styles.optionNote}>{note}</Text>
+  </Pressable>
+);
 
 export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   visible,
@@ -27,196 +46,127 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   cardType,
   penaltyEnabled,
   canRemoveGarment,
+  lockedReason,
+  canChooseLighter,
   onReturn,
   onChooseGarment,
+  onChooseLighter,
   onContinueWithoutPenalty,
 }) => {
   if (!visible) return null;
-
-  const reason =
-    cardType === 'truth'
-      ? 'Nếu cả hai xác nhận câu trả lời là chưa đạt hoặc không muốn trả lời, có thể áp dụng luật phạt đã thống nhất.'
-      : 'Nếu thử thách chưa được thực hiện, có thể áp dụng luật phạt đã thống nhất.';
-
-  const canChooseGarment = penaltyEnabled && canRemoveGarment;
-  const statusCopy = !penaltyEnabled
-    ? 'Luật phạt cởi đồ đang tắt trong thiết lập. Lượt này sẽ chỉ được ghi nhận là bỏ qua.'
-    : !canRemoveGarment
-    ? `${playerName} không còn món đồ nào có thể bỏ. Hai bạn có thể thống nhất phương án khác hoặc tiếp tục.`
-    : `${playerName} có thể chọn một món đồ đang được phép bỏ. Bạn vẫn có thể không áp dụng luật phạt.`;
+  const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
+  const reason = cardType === 'truth'
+    ? `${playerName} không muốn trả lời, hoặc câu trả lời chưa đúng? Hai bạn cùng chọn cách tính lượt này.`
+    : `${playerName} không thực hiện thử thách này? Hai bạn cùng chọn cách tính lượt này.`;
+  const note = !penaltyEnabled
+    ? 'Luật phạt cởi đồ đang tắt trong phần thiết lập.'
+    : lockedReason
+      ? lockedReason
+      : !canRemoveGarment
+        ? `${playerName} không còn món đồ nào để bỏ.`
+        : null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onReturn}>
-      <View style={styles.backdrop}>
-        <View style={styles.dialogCard}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Xác Nhận Bỏ Lượt</Text>
-              <Text style={styles.subtitle}>
-                {playerAvatar} {playerName} · {cardType === 'truth' ? 'Sự Thật' : 'Thử Thách'}
-              </Text>
+    <AppModal visible onRequestClose={onReturn} backdropColor="rgba(0, 0, 0, 0.85)" dismissOnBackdrop>
+      <View style={styles.card}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Pressable onPress={onReturn} accessibilityRole="button" accessibilityLabel="Quay lại lá bài" hitSlop={8} style={styles.close}>
+            <X size={18} color="#a3a3a3" />
+          </Pressable>
+          <View style={styles.head}>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{playerAvatar}</Text></View>
+            <View style={styles.headText}>
+              <Text style={styles.title} accessibilityRole="header">Bỏ qua lượt này?</Text>
+              <Text style={styles.reason}>{reason}</Text>
             </View>
-            <Pressable onPress={onReturn} hitSlop={10} style={styles.closeBtn}>
-              <X size={18} color={COLORS.neutral400} />
-            </Pressable>
           </View>
-
-          {/* Body */}
-          <Text style={styles.reasonText}>{reason}</Text>
-          <View style={styles.statusBox}>
-            <ShieldCheck size={16} color={COLORS.rose} style={{ marginTop: 2 }} />
-            <Text style={styles.statusText}>{statusCopy}</Text>
-          </View>
-
-          {/* Action buttons */}
-          <View style={styles.actions}>
-            {canChooseGarment && (
-              <Pressable
-                onPress={onChooseGarment}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { transform: [{ scale: pressed ? 0.98 : 1 }] },
-                ]}
-              >
-                <Layers3 size={18} color="#171717" />
-                <Text style={styles.primaryBtnText}>Cởi 1 Món Đồ Phạt</Text>
-                <ChevronRight size={16} color="#171717" />
-              </Pressable>
-            )}
-
-            <Pressable
+          <View style={styles.options}>
+            <Option
+              testID="penalty-none"
+              icon={<SkipForward size={20} color="#fde68a" />}
+              title="Không phạt"
+              note="Bỏ qua lá này, chuyển lượt"
               onPress={onContinueWithoutPenalty}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                { transform: [{ scale: pressed ? 0.98 : 1 }] },
-              ]}
-            >
-              <Text style={styles.secondaryBtnText}>
-                {canChooseGarment ? 'Bỏ Lượt Không Phạt' : 'Tiếp Tục'}
-              </Text>
-            </Pressable>
-
-            <Pressable onPress={onReturn} style={styles.returnBtn}>
-              <ArrowLeft size={14} color={COLORS.neutral400} />
-              <Text style={styles.returnBtnText}>Quay Lại Thẻ Bài</Text>
-            </Pressable>
+            />
+            {canChooseGarment && (
+              <Option
+                testID="penalty-garment"
+                icon={<Shirt size={20} color="#fecdd3" />}
+                title="Bỏ một món đồ"
+                note="Chọn món rồi chuyển lượt"
+                onPress={onChooseGarment}
+              />
+            )}
+            {canChooseLighter && (
+              <Option
+                testID="penalty-lighter"
+                icon={<Feather size={20} color="#a7f3d0" />}
+                title="Lá nhẹ hơn"
+                note="Đổi miễn phí, 1 lần mỗi ván"
+                onPress={onChooseLighter}
+              />
+            )}
           </View>
-        </View>
+          {note && <Text style={styles.note}>{note}</Text>}
+          <View style={styles.safety}>
+            <ShieldCheck size={15} color="rgba(167,243,208,0.9)" />
+            <Text style={styles.safetyText}>Hai bạn luôn có thể từ chối, đổi cách khác hoặc dừng.</Text>
+          </View>
+          <Pressable onPress={onReturn} accessibilityRole="button" style={styles.back}>
+            <ArrowLeft size={15} color="#d4d4d4" />
+            <Text style={styles.backText}>Quay lại lá bài</Text>
+          </Pressable>
+        </ScrollView>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.82)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  dialogCard: {
+  card: {
     width: '100%',
-    maxWidth: 550,
-    backgroundColor: '#1c0a12',
+    maxWidth: 600,
+    maxHeight: '100%',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 157, 0.3)',
-    borderRadius: 20,
-    padding: 16,
-    shadowColor: COLORS.rose,
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 12,
+    borderColor: 'rgba(251,113,133,0.4)',
+    backgroundColor: '#160e12',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  title: {
-    fontFamily: FONTS.serifBold,
-    fontSize: FONT_SIZES.xl,
-    color: COLORS.gold,
-  },
-  subtitle: {
-    fontFamily: FONTS.bodyMedium,
-    fontSize: FONT_SIZES.sm,
-    color: '#fda4af',
-    marginTop: 2,
-  },
-  closeBtn: {
-    padding: 6,
-    borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  reasonText: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.neutral300,
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  statusBox: {
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: 'rgba(244, 63, 94, 0.08)',
+  content: { padding: 16, gap: 12 },
+  close: { position: 'absolute', right: 8, top: 8, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 },
+  headText: { flex: 1, gap: 2 },
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(244, 63, 94, 0.2)',
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 16,
+    borderColor: 'rgba(251,113,133,0.45)',
+    backgroundColor: 'rgba(244,63,94,0.1)',
   },
-  statusText: {
+  avatarText: { fontSize: 24 },
+  title: { fontFamily: FONTS.serifBold, fontSize: 22, color: '#fde68a' },
+  reason: { fontFamily: FONTS.bodyRegular, fontSize: 14, lineHeight: 20, color: '#e5e5e5' },
+  options: { flexDirection: 'row', gap: 8 },
+  option: {
     flex: 1,
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 11,
-    color: COLORS.neutral300,
-    lineHeight: 16,
-  },
-  actions: {
-    gap: 8,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.goldGradientMid,
+    gap: 3,
     paddingVertical: 12,
-    borderRadius: 12,
-  },
-  primaryBtnText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: FONT_SIZES.sm,
-    color: '#171717',
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    paddingHorizontal: 8,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    paddingVertical: 12,
-    borderRadius: 12,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  secondaryBtnText: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: FONT_SIZES.sm,
-    color: '#fff',
-  },
-  returnBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-  },
-  returnBtnText: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 12,
-    color: COLORS.neutral400,
-  },
+  optionPressed: { borderColor: 'rgba(253,164,175,0.55)', backgroundColor: 'rgba(244,63,94,0.1)' },
+  optionTitle: { fontFamily: FONTS.bodyBold, fontSize: 14, color: '#fff' },
+  optionNote: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 16, color: '#d4d4d4', textAlign: 'center' },
+  note: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: '#d4d4d4', textAlign: 'center' },
+  safety: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  safetyText: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: 'rgba(167,243,208,0.9)', flexShrink: 1 },
+  back: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, alignSelf: 'center', paddingHorizontal: 16 },
+  backText: { fontFamily: FONTS.bodyMedium, fontSize: 14, color: '#d4d4d4' },
 });

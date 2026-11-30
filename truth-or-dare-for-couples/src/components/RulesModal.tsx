@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { WELCOME_TEXT } from '../data/welcomeGuide';
 import {
   Check,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   HeartHandshake,
   Layers,
   MessageCircle,
+  Moon,
   Pause,
   RefreshCw,
   Repeat2,
@@ -23,6 +25,16 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  ALL_GUIDE_FEATURES,
+  RULES_GUIDE_TEXT,
+  selectGuideTabs,
+  splitEmphasis,
+  type GuideIcon,
+  type GuideTabId,
+  type GuideTone,
+  type ShownGuideBlock,
+} from '../data/rulesGuide';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -32,21 +44,96 @@ interface RulesModalProps {
   inGame?: boolean;
   /** Shows the three steps on the table once more. */
   onShowGuide?: () => void;
+  /** Shows the welcome cards once more (from the first screen). */
+  onShowWelcome?: () => void;
 }
 
-type TabId = 'overview' | 'levels' | 'progression' | 'wardrobe' | 'rewards' | 'consent';
+/** The web table has every feature the guide talks about. The text lives in data/rulesGuide.ts. */
+const GUIDE_TABS = selectGuideTabs({ platform: 'web', features: new Set(ALL_GUIDE_FEATURES) });
 
-const TABS: { id: TabId; icon: string; label: string }[] = [
-  { id: 'overview', icon: '🎴', label: 'Cách chơi' },
-  { id: 'levels', icon: '🌡️', label: '3 cấp độ' },
-  { id: 'progression', icon: '💗', label: 'Tiến trình' },
-  { id: 'wardrobe', icon: '👗', label: 'Trang phục' },
-  { id: 'rewards', icon: '⭐', label: 'Sao và kỹ năng' },
-  { id: 'consent', icon: '🛡️', label: 'An toàn' },
-];
+const ICONS: Record<GuideIcon, LucideIcon> = {
+  layers: Layers,
+  check: Check,
+  heart: Heart,
+  refresh: RefreshCw,
+  message: MessageCircle,
+  zap: Zap,
+  heartHandshake: HeartHandshake,
+  repeat: Repeat2,
+  sparkles: Sparkles,
+  shirt: Shirt,
+  handHeart: HandHeart,
+  pause: Pause,
+  stop: CircleStop,
+  feather: Feather,
+  undo: Undo2,
+  eyeOff: EyeOff,
+  moon: Moon,
+  flame: Flame,
+};
+
+/* Full class names, so Tailwind finds them. */
+
+const FLOW_TONES: Record<GuideTone, string> = {
+  rose: 'bg-rose-500/15 text-rose-200',
+  amber: 'bg-amber-400/15 text-amber-200',
+  emerald: 'bg-emerald-400/15 text-emerald-200',
+  violet: 'bg-violet-400/15 text-violet-200',
+  sky: 'bg-sky-400/15 text-sky-200',
+  blue: 'bg-blue-400/15 text-blue-200',
+  gold: 'bg-amber-300/15 text-amber-100',
+  neutral: 'bg-white/10 text-neutral-100',
+};
+
+const PANEL_TONES: Record<GuideTone, string> = {
+  rose: 'border-rose-400/35 bg-rose-500/[0.08] text-rose-200',
+  amber: 'border-amber-300/30 bg-amber-500/[0.07] text-amber-200',
+  emerald: 'border-emerald-300/30 bg-emerald-500/[0.07] text-emerald-200',
+  violet: 'border-violet-300/30 bg-violet-500/[0.07] text-violet-200',
+  sky: 'border-sky-300/30 bg-sky-500/[0.07] text-sky-200',
+  blue: 'border-blue-400/35 bg-blue-500/[0.08] text-blue-200',
+  gold: 'border-amber-300/30 bg-amber-500/[0.07] text-amber-100',
+  neutral: 'border-white/15 bg-white/[0.04] text-neutral-100',
+};
+
+const NOTE_TONES: Record<GuideTone, string> = {
+  rose: 'border-rose-400/25 bg-rose-500/[0.06] [&>p:first-child]:text-rose-200',
+  amber: 'border-amber-400/25 bg-amber-500/[0.06] [&>p:first-child]:text-amber-200',
+  violet: 'border-violet-400/25 bg-violet-500/[0.06] [&>p:first-child]:text-violet-200',
+  emerald: 'border-emerald-400/25 bg-emerald-500/[0.06] [&>p:first-child]:text-emerald-200',
+  sky: 'border-sky-400/25 bg-sky-500/[0.06] [&>p:first-child]:text-sky-200',
+  blue: 'border-blue-400/25 bg-blue-500/[0.06] [&>p:first-child]:text-blue-200',
+  gold: 'border-amber-300/25 bg-amber-500/[0.06] [&>p:first-child]:text-amber-100',
+  neutral: 'border-white/15 bg-white/[0.04] [&>p:first-child]:text-white',
+};
+
+const TEXT_TONES: Record<GuideTone, string> = {
+  rose: 'text-rose-200',
+  amber: 'text-amber-200',
+  emerald: 'text-emerald-200',
+  violet: 'text-violet-200',
+  sky: 'text-sky-200',
+  blue: 'text-blue-200',
+  gold: 'text-[#f7e7b0]',
+  neutral: 'text-neutral-300',
+};
+
+const OUTFIT_TONES = {
+  rose: 'border-rose-400/30 bg-rose-500/[0.06]',
+  amber: 'border-amber-400/30 bg-amber-500/[0.06]',
+} as const;
 
 /* ─────────────── Building blocks ───────────────
    Diagrams are plain HTML: their text keeps a readable size on every screen. */
+
+/** Text with `**bold**` parts. */
+const Rich: React.FC<{ text: string; strongClassName?: string }> = ({ text, strongClassName }) => (
+  <>
+    {splitEmphasis(text).map((part, index) => (part.strong
+      ? <strong key={index} className={strongClassName}>{part.text}</strong>
+      : <React.Fragment key={index}>{part.text}</React.Fragment>))}
+  </>
+);
 
 const SectionCard: React.FC<{ title: string; description?: string; children: React.ReactNode }> = ({ title, description, children }) => (
   <section className="rounded-3xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
@@ -56,35 +143,20 @@ const SectionCard: React.FC<{ title: string; description?: string; children: Rea
   </section>
 );
 
-const Note: React.FC<{ title: string; tone?: 'rose' | 'amber' | 'violet' | 'emerald'; children: React.ReactNode }> = ({ title, tone = 'rose', children }) => {
-  const tones = {
-    rose: 'border-rose-400/25 bg-rose-500/[0.06] [&>p:first-child]:text-rose-200',
-    amber: 'border-amber-400/25 bg-amber-500/[0.06] [&>p:first-child]:text-amber-200',
-    violet: 'border-violet-400/25 bg-violet-500/[0.06] [&>p:first-child]:text-violet-200',
-    emerald: 'border-emerald-400/25 bg-emerald-500/[0.06] [&>p:first-child]:text-emerald-200',
-  };
-  return (
-    <div className={`rounded-2xl border px-4 py-3 ${tones[tone]}`}>
-      <p className="text-sm font-semibold">{title}</p>
-      <div className="mt-1 text-sm leading-relaxed text-neutral-200">{children}</div>
-    </div>
-  );
-};
+const Note: React.FC<{ title: string; tone?: GuideTone; children: React.ReactNode }> = ({ title, tone = 'rose', children }) => (
+  <div className={`rounded-2xl border px-4 py-3 ${NOTE_TONES[tone]}`}>
+    <p className="text-sm font-semibold">{title}</p>
+    <div className="mt-1 text-sm leading-relaxed text-neutral-200">{children}</div>
+  </div>
+);
 
-interface FlowStep {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  tone: string;
-}
-
-const Flow: React.FC<{ steps: FlowStep[] }> = ({ steps }) => (
+const Flow: React.FC<{ steps: Extract<ShownGuideBlock, { kind: 'flow' }>['steps'] }> = ({ steps }) => (
   <ol className={`grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 ${steps.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
     {steps.map((step, index) => {
-      const Icon = step.icon;
+      const Icon = ICONS[step.icon];
       return (
         <li key={step.title} className="relative flex items-center gap-3 rounded-2xl border border-white/10 bg-black/25 p-3 sm:flex-col sm:gap-2 sm:py-4 sm:text-center">
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${step.tone}`} aria-hidden="true">
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${FLOW_TONES[step.tone]}`} aria-hidden="true">
             <Icon className="h-5 w-5" />
           </span>
           <span>
@@ -100,388 +172,259 @@ const Flow: React.FC<{ steps: FlowStep[] }> = ({ steps }) => (
   </ol>
 );
 
-const Panel: React.FC<{ icon: LucideIcon; title: string; text: string; tone: string }> = ({ icon: Icon, title, text, tone }) => (
-  <div className={`flex items-start gap-3 rounded-2xl border p-4 ${tone}`}>
-    <Icon className="mt-0.5 h-7 w-7 shrink-0" aria-hidden="true" />
-    <div>
-      <p className="font-serif-romantic text-lg font-bold text-white">{title}</p>
-      <p className="mt-0.5 text-sm leading-relaxed text-neutral-200">{text}</p>
-    </div>
-  </div>
-);
-
-/* ─────────────── Tabs ─────────────── */
-
-const OverviewTab: React.FC = () => (
-  <div className="space-y-4">
-    <SectionCard title="Rút → làm → tăng thân mật → đổi lượt" description="Mỗi lượt, một người rút lá bài, làm theo nội dung, nhận điểm thân mật rồi tới lượt người kia.">
-      <Flow
-        steps={[
-          { icon: Layers, title: 'Rút', text: 'một lá từ bộ bài', tone: 'bg-rose-500/15 text-rose-200' },
-          { icon: Check, title: 'Hoàn thành', text: 'hoặc bỏ qua', tone: 'bg-amber-400/15 text-amber-200' },
-          { icon: Heart, title: 'Tăng Tim Hồng', text: 'và nhận sao', tone: 'bg-rose-500/15 text-rose-200' },
-          { icon: RefreshCw, title: 'Đổi lượt', text: 'tới người kia', tone: 'bg-white/10 text-neutral-100' },
-        ]}
-      />
-    </SectionCard>
-
-    <SectionCard title="Hai loại lá" description="Lúc đầu thường gặp Sự thật; càng thân mật, Thử thách càng nhiều.">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Panel icon={MessageCircle} title="Sự thật" text="Trả lời thật lòng một câu hỏi về hai bạn." tone="border-blue-400/35 bg-blue-500/[0.08] text-blue-200" />
-        <Panel icon={Zap} title="Thử thách" text="Làm một cử chỉ hoặc hành động cùng người kia." tone="border-rose-400/35 bg-rose-500/[0.08] text-rose-200" />
+const Panel: React.FC<{ icon: GuideIcon; title: string; text: string; tone: GuideTone }> = ({ icon, title, text, tone }) => {
+  const Icon = ICONS[icon];
+  return (
+    <div className={`flex items-start gap-3 rounded-2xl border p-4 ${PANEL_TONES[tone]}`}>
+      <Icon className="mt-0.5 h-7 w-7 shrink-0" aria-hidden="true" />
+      <div>
+        <p className="font-serif-romantic text-lg font-bold text-white">{title}</p>
+        <p className="mt-0.5 text-sm leading-relaxed text-neutral-200">{text}</p>
       </div>
-    </SectionCard>
+    </div>
+  );
+};
 
-    <SectionCard title="Một ván đi qua những gì">
-      <ol className="space-y-2">
-        {[
-          'Thiết lập: nhập tên, chọn cấp độ, trang phục và xác nhận 18+.',
-          'Rút bài: game chọn ngẫu nhiên, hoặc tự chọn Sự thật hay Thử thách.',
-          'Hoàn thành hoặc bỏ qua. Từ 20% Tim Hồng, bỏ qua có thể kèm lựa chọn cởi 1 món, nếu hai bạn bật luật này.',
-          'Ở 25%, 50% và 75% Tim Hồng có một lượt sự kiện, chơi hay bỏ qua đều được.',
-          'Tim Hồng đầy 100% và cả hai đã cởi hết qua các lá bài thì Bộ Tư thế mở.',
-          'Chọn 1 trong 3 lá Have Sex úp để khép ván, hoặc dừng bất cứ lúc nào. Một ván dài khoảng 70 phút.',
-          'Cuối ván: nghỉ và ôm nhau, chọn khoảnh khắc thích nhất, nhắn cho nhau một câu. Muốn giữ thì lưu vào nhật ký trên máy.',
-        ].map((text, index) => (
-          <li key={text} className="flex items-start gap-3">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-rose-500/15 text-xs font-bold text-rose-200">{index + 1}</span>
-            <span className="text-sm leading-relaxed text-neutral-200">{text}</span>
-          </li>
-        ))}
-      </ol>
-    </SectionCard>
-
-    <div className="hidden md:block">
-      <SectionCard title="Phím tắt trên bàn chơi">
+/** One block of the guide, drawn the way the tabs looked before they became data. */
+const GuideBlockView: React.FC<{ block: ShownGuideBlock }> = ({ block }) => {
+  switch (block.kind) {
+    case 'section': {
+      const card = (
+        <SectionCard title={block.title} description={block.description}>
+          {block.blocks.map((child, index) => (
+            <div key={index} className={index === 0 ? undefined : child.kind === 'gains' ? 'mt-4' : 'mt-3'}>
+              <GuideBlockView block={child} />
+            </div>
+          ))}
+        </SectionCard>
+      );
+      return block.wideOnly ? <div className="hidden md:block">{card}</div> : card;
+    }
+    case 'flow':
+      return <Flow steps={block.steps} />;
+    case 'panels':
+      return (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {block.items.map((item) => <Panel key={item.title} icon={item.icon} title={item.title} text={item.text} tone={item.tone} />)}
+        </div>
+      );
+    case 'steps':
+      return (
+        <ol className="space-y-2">
+          {block.items.map((text, index) => (
+            <li key={text} className="flex items-start gap-3">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-rose-500/15 text-xs font-bold text-rose-200">{index + 1}</span>
+              <span className="text-sm leading-relaxed text-neutral-200">{text}</span>
+            </li>
+          ))}
+        </ol>
+      );
+    case 'keys':
+      return (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-neutral-200">
-          {[
-            ['Space', 'rút, mở, hoàn thành'],
-            ['S', 'bỏ qua'],
-            ['R', 'đổi lá khác'],
-            ['Z', 'hoàn tác lượt vừa rồi'],
-            ['P', 'tạm dừng'],
-            ['H', 'ẩn nhanh, bấm lại để mở'],
-          ].map(([key, text]) => (
+          {block.items.map(({ key, text }) => (
             <div key={key} className="flex items-center gap-3">
               <dt><kbd className="inline-grid min-w-10 place-items-center rounded-lg border border-white/20 bg-white/[0.06] px-2 py-1 text-xs font-bold text-white">{key}</kbd></dt>
               <dd>{text}</dd>
             </div>
           ))}
         </dl>
-      </SectionCard>
-    </div>
-  </div>
-);
-
-/** The same three colours as the badges and the cards: rose, amber, wine red. */
-const LEVELS = [
-  {
-    icon: '🌸',
-    name: 'Nhẹ nhàng',
-    meta: '1★ – 2★ · khởi động',
-    color: '#ffa9c8',
-    style: { backgroundColor: '#26101a', borderColor: 'rgba(255, 107, 157, 0.4)' },
-    text: 'Kỷ niệm đầu, câu hỏi dễ thương, cử chỉ dịu dàng: nhìn mắt nhau, ôm, thì thầm khen ngợi.',
-    examples: ['Ấn tượng đầu tiên của bạn về đối phương?', 'Nhìn vào mắt nhau 30 giây.'],
-  },
-  {
-    icon: '🔥',
-    name: 'Thân mật',
-    meta: '2★ – 4★ · chạm nhẹ',
-    color: '#f0c065',
-    style: { backgroundColor: '#2c1d0c', borderColor: 'rgba(245, 158, 11, 0.4)' },
-    text: 'Tán tỉnh, cử chỉ đắm đuối, hôn sâu, vuốt ve, thử thách cởi bớt đồ ngoài.',
-    examples: ['Bạn thích được hôn ở đâu nhất?', 'Hôn nhẹ lên cổ đối phương 15 giây.'],
-  },
-  {
-    icon: '💋',
-    name: 'Nồng nhiệt',
-    meta: '3★ – 5★ · táo bạo',
-    color: '#ff9aa4',
-    style: { backgroundColor: '#3a0d17', borderColor: 'rgba(220, 60, 75, 0.5)' },
-    text: 'Quyến rũ, khám phá khao khát, tiếp xúc cơ thể trực tiếp, đổi đồ cho nhau, ôm ấp nồng nàn.',
-    examples: ['Điều gì khiến bạn khao khát nhất ở đối phương?', 'Cùng cởi 1 món đồ rồi ôm sát nhau.'],
-  },
-];
-
-const LevelsTab: React.FC = () => (
-  <div className="space-y-4">
-    {LEVELS.map((level) => (
-      <section key={level.name} className="rounded-2xl border p-4 sm:p-5" style={level.style}>
+      );
+    case 'levels':
+      return (
+        <div className="space-y-4">
+          {block.items.map((level) => (
+            <section key={level.name} className="rounded-2xl border p-4 sm:p-5" style={{ backgroundColor: level.background, borderColor: level.border }}>
+              <div className="flex items-center gap-3">
+                <span className="text-2xl" aria-hidden="true">{level.icon}</span>
+                <div>
+                  <h3 className="font-serif-romantic text-lg font-bold text-white">{level.name}</h3>
+                  <p className="text-xs font-semibold" style={{ color: level.accent }}>{level.meta}</p>
+                </div>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-200">{level.text}</p>
+              <ul className="mt-3 space-y-1.5">
+                {level.examples.map((example) => (
+                  <li key={example} className="rounded-lg bg-black/25 px-3 py-2 text-sm italic text-neutral-200">“{example}”</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      );
+    case 'table': {
+      const last = block.head.length - 1;
+      return (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/10">
+                {block.head.map((cell, index) => (
+                  <th
+                    key={cell.text}
+                    className={`${index === 0 ? 'py-2 pr-2 text-left' : index === last ? 'py-2 pl-2 text-center' : 'px-2 py-2 text-center'} font-semibold ${cell.tone ? TEXT_TONES[cell.tone] : 'text-neutral-300'}`}
+                  >
+                    {cell.text}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="tabular-nums text-neutral-200">
+              {block.rows.map((row) => (
+                <tr key={row[0]} className="border-b border-white/5">
+                  {row.map((cell, index) => (
+                    <td
+                      key={index}
+                      className={index === 0 ? 'py-1.5 pr-2 font-semibold text-white' : index === last ? 'py-1.5 pl-2 text-center' : 'px-2 py-1.5 text-center'}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    case 'meter':
+      return (
         <div className="flex items-center gap-3">
-          <span className="text-2xl" aria-hidden="true">{level.icon}</span>
-          <div>
-            <h3 className="font-serif-romantic text-lg font-bold text-white">{level.name}</h3>
-            <p className="text-xs font-semibold" style={{ color: level.color }}>{level.meta}</p>
+          <Heart className="h-9 w-9 shrink-0 fill-rose-400/80 text-rose-300" aria-hidden="true" />
+          <div className="relative h-5 flex-1 overflow-hidden rounded-full border border-rose-300/25 bg-black/40" role="img" aria-label={block.label}>
+            <div className="h-full rounded-full bg-gradient-to-r from-rose-300 to-rose-500" style={{ width: `${block.value}%` }} />
+            <span className="absolute inset-0 grid place-items-center text-xs font-bold text-white">{block.value}%</span>
           </div>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-200">{level.text}</p>
-        <ul className="mt-3 space-y-1.5">
-          {level.examples.map((example) => (
-            <li key={example} className="rounded-lg bg-black/25 px-3 py-2 text-sm italic text-neutral-200">“{example}”</li>
+      );
+    case 'gains':
+      return block.tone === 'gold' ? (
+        <ul className="grid grid-cols-4 gap-1.5 text-center">
+          {block.items.map(({ star, gain }) => (
+            <li key={star} className="rounded-xl border border-[#e2c275]/25 bg-black/25 py-2">
+              <span className="block text-sm font-bold text-[#f7e7b0]">{star}★</span>
+              <span className="block text-sm font-bold text-white">+{gain}%</span>
+            </li>
           ))}
         </ul>
-      </section>
-    ))}
-
-    <SectionCard title="Tỉ lệ đổi theo Tim Hồng" description="Đây là cấu hình mặc định; Admin có thể chỉnh.">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10">
-              <th className="py-2 pr-2 text-left font-semibold text-neutral-300">Tim Hồng</th>
-              <th className="px-2 py-2 text-center font-semibold text-blue-200">Sự thật</th>
-              <th className="px-2 py-2 text-center font-semibold text-rose-200">Thử thách</th>
-              <th className="py-2 pl-2 text-center font-semibold text-amber-200">Sao hay gặp</th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums text-neutral-200">
-            {[
-              ['0–19%', '65%', '35%', '1★ (70%)'],
-              ['20–39%', '55%', '45%', '1–2★ (80%)'],
-              ['40–59%', '45%', '55%', '2–3★ (60%)'],
-              ['60–79%', '35%', '65%', '3–4★ (60%)'],
-              ['80–99%', '25%', '75%', '4–5★ (65%)'],
-            ].map(([range, truth, dare, stars]) => (
-              <tr key={range} className="border-b border-white/5">
-                <td className="py-1.5 pr-2 font-semibold text-white">{range}</td>
-                <td className="px-2 py-1.5 text-center">{truth}</td>
-                <td className="px-2 py-1.5 text-center">{dare}</td>
-                <td className="py-1.5 pl-2 text-center">{stars}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </SectionCard>
-  </div>
-);
-
-const ProgressionTab: React.FC = () => (
-  <div className="space-y-4">
-    <SectionCard title="Giai đoạn 1: Tim Hồng (0% → 100%)" description="Mỗi lá hoàn thành làm đầy trái tim. Lá càng nhiều sao, tim càng đầy nhanh.">
-      <div className="flex items-center gap-3">
-        <Heart className="h-9 w-9 shrink-0 fill-rose-400/80 text-rose-300" aria-hidden="true" />
-        <div className="relative h-5 flex-1 overflow-hidden rounded-full border border-rose-300/25 bg-black/40" role="img" aria-label="Ví dụ: Tim Hồng đang ở 72 phần trăm">
-          <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-rose-300 to-rose-500" />
-          <span className="absolute inset-0 grid place-items-center text-xs font-bold text-white">72%</span>
-        </div>
-      </div>
-      <ul className="mt-4 grid grid-cols-5 gap-1.5 text-center">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <li key={star} className="rounded-xl border border-white/10 bg-black/25 py-2">
-            <span className="block text-sm font-bold text-amber-200">{star}★</span>
-            <span className="block text-sm font-bold text-white">+{star + 2}%</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 rounded-xl bg-amber-500/[0.1] px-3 py-2 text-sm text-amber-100">
-        Lượt nào có cởi đồ thì cộng thêm <strong>+3%</strong> Tim Hồng.
-      </p>
-    </SectionCard>
-
-    <SectionCard title="Lượt sự kiện ở 25%, 50% và 75%" description="Mỗi ván mỗi loại một lần, thứ tự đổi theo ván. Bỏ qua không bị phạt.">
-      <Flow
-        steps={[
-          { icon: HeartHandshake, title: 'Đoán ý nhau', text: 'cùng bí mật chọn, mỗi câu trùng +2★ mỗi người', tone: 'bg-rose-500/15 text-rose-200' },
-          { icon: Repeat2, title: 'Đổi vai', text: 'người kia xem hai lá và chọn lá bạn làm', tone: 'bg-white/10 text-neutral-100' },
-          { icon: Sparkles, title: 'Nhân đôi', text: 'lá hoàn thành kế tiếp cho gấp đôi % Tim Hồng', tone: 'bg-amber-400/15 text-amber-200' },
-        ]}
-      />
-    </SectionCard>
-
-    <SectionCard title="Mở Bộ Tư thế" description="Đủ cả ba điều kiện thì Bộ Tư thế mới mở.">
-      <Flow
-        steps={[
-          { icon: Heart, title: 'Tim Hồng 100%', text: 'nhờ các lá đã làm', tone: 'bg-rose-500/15 text-rose-200' },
-          { icon: Shirt, title: 'Cởi hết đồ', text: 'qua các lá bài', tone: 'bg-amber-400/15 text-amber-200' },
-          { icon: HandHeart, title: 'Cả hai đồng ý', text: 'hỏi lại một lần nữa', tone: 'bg-emerald-400/15 text-emerald-200' },
-        ]}
-      />
-    </SectionCard>
-
-    <SectionCard title="Giai đoạn 2: Bộ Tư thế (Luxury 0% → 100%)" description="Thang sao tăng dần từ 6★ tới 9★; các nhóm tư thế và lượt của hai bạn được chia đều.">
-      <ul className="grid grid-cols-4 gap-1.5 text-center">
-        {[[6, 9], [7, 10], [8, 11], [9, 12]].map(([star, gain]) => (
-          <li key={star} className="rounded-xl border border-[#e2c275]/25 bg-black/25 py-2">
-            <span className="block text-sm font-bold text-[#f7e7b0]">{star}★</span>
-            <span className="block text-sm font-bold text-white">+{gain}%</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 rounded-xl bg-[#e2c275]/[0.08] px-3 py-2 text-sm text-[#fff4d6]">
-        Lá Tư thế nào cũng có giờ gợi ý, thường 90–120 giây. Bấm đếm nếu muốn, thêm 15 hoặc 30 giây tùy ý, không đếm cũng được.
-      </p>
-      <div className="mt-3">
-        <Note title="Lá cuối: chọn 1 trong 3 lá Have Sex úp" tone="violet">
-          Từ 80%, mỗi lượt có 5% cơ hội mở màn chọn lá cuối; đầy 100% thì chắc chắn mở. Ưu tiên lá hai bạn chưa mở.
-          Giữ một lá để chọn. Muốn xem trước: 10★ lật 2 lá, 20★ lật cả 3.
+      ) : (
+        <ul className="grid grid-cols-5 gap-1.5 text-center">
+          {block.items.map(({ star, gain }) => (
+            <li key={star} className="rounded-xl border border-white/10 bg-black/25 py-2">
+              <span className="block text-sm font-bold text-amber-200">{star}★</span>
+              <span className="block text-sm font-bold text-white">+{gain}%</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case 'callout':
+      return block.tone === 'gold' ? (
+        <p className="rounded-xl bg-[#e2c275]/[0.08] px-3 py-2 text-sm text-[#fff4d6]"><Rich text={block.text} /></p>
+      ) : (
+        <p className="rounded-xl bg-amber-500/[0.1] px-3 py-2 text-sm text-amber-100"><Rich text={block.text} /></p>
+      );
+    case 'note': {
+      const Icon = block.icon ? ICONS[block.icon] : null;
+      return (
+        <Note title={block.title} tone={block.tone}>
+          {Icon ? (
+            <span className="flex items-start gap-2">
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${TEXT_TONES[block.tone ?? 'rose']}`} aria-hidden="true" />
+              <span><Rich text={block.text} strongClassName="text-white" /></span>
+            </span>
+          ) : <Rich text={block.text} strongClassName="text-white" />}
         </Note>
-      </div>
-    </SectionCard>
-  </div>
-);
-
-const WardrobeTab: React.FC = () => (
-  <div className="space-y-4">
-    <SectionCard title="Game tự theo dõi trang phục" description="Mỗi người có một nhân vật và trang phục riêng. Lá không hợp với đồ đang mặc sẽ không được rút.">
-      <div className="grid gap-2 sm:grid-cols-2">
-        {[
-          { name: 'Nam', tone: 'border-rose-400/30 bg-rose-500/[0.06]', slots: [['Áo', ''], ['Quần', ''], ['Quần lót', 'sau quần']] },
-          { name: 'Nữ', tone: 'border-amber-400/30 bg-amber-500/[0.06]', slots: [['Áo', ''], ['Quần', ''], ['Áo lót', 'sau áo'], ['Quần lót', 'sau quần']] },
-        ].map((person) => (
-          <div key={person.name} className={`rounded-2xl border p-4 ${person.tone}`}>
-            <p className="text-sm font-bold text-white">{person.name}</p>
-            <ul className="mt-2 space-y-1.5">
-              {person.slots.map(([slot, after]) => (
-                <li key={slot} className="flex items-center justify-between gap-2 rounded-lg bg-black/25 px-3 py-2 text-sm text-neutral-100">
-                  <span className="flex items-center gap-2"><Shirt className="h-4 w-4 text-rose-200" aria-hidden="true" />{slot}</span>
-                  <span className={`text-xs font-semibold ${after ? 'text-amber-200' : 'text-emerald-200'}`}>{after || 'cởi trước'}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </SectionCard>
-
-    <SectionCard title="Năm kiểu lá có trang phục">
-      <ul className="space-y-1.5">
-        {[
-          ['Tự cởi', 'Bạn tự chọn 1 món của mình.'],
-          ['Cởi cho người kia', 'Bạn chọn 1 món trên người đối phương.'],
-          ['Cả hai cùng cởi', 'Mỗi người bỏ 1 món.'],
-          ['Cùng chọn người cởi', 'Hai bạn thống nhất ai cởi 1 món.'],
-          ['Đổi đồ cho nhau', 'Mỗi người đưa 1 món để người kia mặc.'],
-        ].map(([name, text]) => (
-          <li key={name} className="rounded-xl bg-black/20 px-3 py-2 text-sm">
-            <span className="font-semibold text-white">{name}.</span> <span className="text-neutral-200">{text}</span>
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
-
-    <Note title="Mọi món đồ đều được cởi qua lá bài">
-      Lá cởi đồ xuất hiện ngẫu nhiên từ khoảng 20% Tim Hồng, đồ ngoài trước rồi đến đồ lót. Nếu gần cuối vẫn còn đồ, lá Thử thách kế tiếp sẽ có dải <strong className="text-white">“Kèm theo: …”</strong> để cởi nốt.
-    </Note>
-    <Note title="Bỏ lượt (tùy chọn trong Thiết lập)" tone="amber">
-      Từ <strong className="text-white">20% Tim Hồng</strong>, người bỏ qua một lá được hỏi với hai lựa chọn ngang nhau: không phạt, hoặc cởi 1 món của mình. Trước mốc này bỏ qua không bị phạt.
-    </Note>
-  </div>
-);
-
-const RewardsTab: React.FC = () => (
-  <div className="space-y-4">
-    <SectionCard title="Hoàn thành lá, nhận sao" description="Lá mấy sao thì người thực hiện nhận bấy nhiêu sao vào ví của mình.">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        {[1, 3, 5].map((star) => (
-          <div key={star} className="rounded-xl border border-amber-300/20 bg-black/25 py-3">
-            <Star className="mx-auto h-5 w-5 fill-amber-300/30 text-amber-300" aria-hidden="true" />
-            <p className="mt-1 text-sm text-neutral-200">Lá {star}★ → <strong className="text-amber-200">{star} sao</strong></p>
-          </div>
-        ))}
-      </div>
-    </SectionCard>
-
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Note title="Đổi lá · 8★" tone="amber">
-        Không ưng lá vừa rút? Đổi ngay lá khác, không tính là bỏ qua và không bị phạt. Mỗi lượt đổi được một lần.
-      </Note>
-      <Note title="Tăng khó · 10★">
-        Lượt rút kế tiếp của người kia khó hơn một bậc sao. Đặt trước khi bạn rút bài.
-      </Note>
-    </div>
-    <Note title="Lá nhẹ hơn · miễn phí" tone="emerald">
-      Mỗi người một lần trong ván: đổi lá đang mở sang một lá ít sao hơn và không kèm cởi đồ. Không tốn sao, không tính là bỏ qua.
-    </Note>
-    <SectionCard title="Tiêu sao ở Bộ Tư thế" description="Hai bạn dùng ví chung: trừ sao của người đang tới lượt trước, thiếu thì trừ của người kia.">
-      <ul className="space-y-1.5">
-        {[
-          ['Đổi lá · 8★', 'Đổi lá đang mở sang lá khác, mỗi lá một lần.'],
-          ['Rút 2 chọn 1 · 12★', 'Mở hai lá cùng lúc rồi giữ lá hai bạn thích hơn.'],
-          ['Chọn nhóm · 15★', 'Lá kế tiếp thuộc nhóm tư thế hai bạn chọn.'],
-        ].map(([name, text]) => (
-          <li key={name} className="rounded-xl bg-black/20 px-3 py-2 text-sm">
-            <span className="font-semibold text-[#f7e7b0]">{name}.</span> <span className="text-neutral-200">{text}</span>
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
-    <Note title="Lật lá Have Sex · 10★ (2 lá) hoặc 20★ (cả 3)" tone="violet">
-      Ở màn chọn lá cuối cũng dùng ví chung. Đã lật 2 lá thì chỉ cần thêm 10★ để lật lá còn lại.
-    </Note>
-  </div>
-);
-
-const ConsentTab: React.FC = () => (
-  <div className="space-y-4">
-    <SectionCard title="Bỏ qua hoặc dừng, bất cứ lúc nào" description="Mọi hành động đều tự nguyện, được đổi ý mà không cần giải thích.">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Panel icon={Pause} title="Bỏ qua hoặc tạm dừng" text="Không muốn làm thì bỏ qua. Nút Tạm dừng dừng đồng hồ và cho bỏ lá đang mở, không phạt." tone="border-sky-300/30 bg-sky-500/[0.07] text-sky-200" />
-        <Panel icon={CircleStop} title="Dừng" text="Kết thúc ván ngay khi một trong hai người muốn." tone="border-rose-400/35 bg-rose-500/[0.08] text-rose-200" />
-        <Panel icon={Feather} title="Lá nhẹ hơn" text="Mỗi người một lần trong ván, đổi miễn phí sang lá ít sao hơn." tone="border-emerald-300/30 bg-emerald-500/[0.07] text-emerald-200" />
-        <Panel icon={Undo2} title="Hoàn tác" text="Bấm nhầm Hoàn thành hay Bỏ qua thì có 5 giây để lấy lại lượt." tone="border-amber-300/30 bg-amber-500/[0.07] text-amber-200" />
-      </div>
-    </SectionCard>
-
-    <Note title="Ẩn nhanh" tone="emerald">
-      <span className="flex items-start gap-2">
-        <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-emerald-200" aria-hidden="true" />
-        <span>Một chạm vào nút hình con mắt (hoặc phím H) là màn hình thành trang ghi chú, tắt tiếng, đổi tên tab. Rời tab giữa ván thì lá bài tự úp.</span>
-      </span>
-    </Note>
-
-    <SectionCard title="Bốn điều hai bạn giữ cho nhau">
-      <ul className="space-y-2">
-        {[
-          ['Quyền dừng tuyệt đối', 'Bất kỳ ai cũng có thể nói “Dừng” hoặc bấm Bỏ qua. Lá có đồng hồ vẫn bỏ qua được trước khi bấm đếm giờ.'],
-          ['Che nội dung lá bài', 'Lá vừa rút được che cho tới khi bấm Xem nội dung, để không ai đọc trước. Có thể tắt trong Thiết lập.'],
-          ['Hỏi lại khi chuyển giai đoạn', 'Bộ Tư thế chỉ mở khi cả hai cùng đồng ý.'],
-          ['An toàn cảm xúc và cơ thể', 'Không ép trả lời điều nhạy cảm, không vượt giới hạn đã thống nhất.'],
-        ].map(([title, text]) => (
-          <li key={title} className="rounded-2xl border border-white/10 bg-black/20 p-3">
-            <p className="text-sm font-semibold text-white">{title}</p>
-            <p className="mt-0.5 text-sm leading-relaxed text-neutral-200">{text}</p>
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
-
-    <SectionCard title="Ba cách kết thúc ván" description="Cách nào cũng có vài phút nghỉ và ôm nhau trước phần tổng kết, bỏ qua được.">
-      <ul className="space-y-1.5 text-sm text-neutral-200">
-        <li className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2"><Sparkles className="h-4 w-4 shrink-0 text-violet-200" aria-hidden="true" />Chọn lá cuối trong 3 lá Have Sex úp.</li>
-        <li className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2"><Heart className="h-4 w-4 shrink-0 text-rose-200" aria-hidden="true" />Tim Hồng đầy và hai bạn chọn dừng lại ở đó.</li>
-        <li className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2"><Flame className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />Bấm Kết thúc ván bất cứ lúc nào.</li>
-      </ul>
-    </SectionCard>
-
-    <Note title="Nghe “Dừng” là dừng ngay." tone="emerald">
-      Không quay phim, chụp ảnh hoặc chia sẻ nội dung riêng tư nếu chưa được đồng ý rõ ràng.
-    </Note>
-  </div>
-);
+      );
+    }
+    case 'notes':
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {block.items.map((item) => (
+            <Note key={item.title} title={item.title} tone={item.tone}><Rich text={item.text} strongClassName="text-white" /></Note>
+          ))}
+        </div>
+      );
+    case 'starTiles':
+      return (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {block.stars.map((star) => (
+            <div key={star} className="rounded-xl border border-amber-300/20 bg-black/25 py-3">
+              <Star className="mx-auto h-5 w-5 fill-amber-300/30 text-amber-300" aria-hidden="true" />
+              <p className="mt-1 text-sm text-neutral-200"><Rich text={RULES_GUIDE_TEXT.starTile(star)} strongClassName="text-amber-200" /></p>
+            </div>
+          ))}
+        </div>
+      );
+    case 'outfits':
+      return (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {block.people.map((person) => (
+            <div key={person.name} className={`rounded-2xl border p-4 ${OUTFIT_TONES[person.tone]}`}>
+              <p className="text-sm font-bold text-white">{person.name}</p>
+              <ul className="mt-2 space-y-1.5">
+                {person.slots.map(({ slot, after }) => (
+                  <li key={slot} className="flex items-center justify-between gap-2 rounded-lg bg-black/25 px-3 py-2 text-sm text-neutral-100">
+                    <span className="flex items-center gap-2"><Shirt className="h-4 w-4 text-rose-200" aria-hidden="true" />{slot}</span>
+                    <span className={`text-xs font-semibold ${after ? 'text-amber-200' : 'text-emerald-200'}`}>{after || RULES_GUIDE_TEXT.removeFirst}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      );
+    case 'terms':
+      return (
+        <ul className="space-y-1.5">
+          {block.items.map(({ term, text }) => (
+            <li key={term} className="rounded-xl bg-black/20 px-3 py-2 text-sm">
+              <span className={`font-semibold ${block.tone === 'gold' ? 'text-[#f7e7b0]' : 'text-white'}`}>{term}.</span> <span className="text-neutral-200">{text}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case 'facts':
+      return (
+        <ul className="space-y-2">
+          {block.items.map(({ title, text }) => (
+            <li key={title} className="rounded-2xl border border-white/10 bg-black/20 p-3">
+              <p className="text-sm font-semibold text-white">{title}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-neutral-200">{text}</p>
+            </li>
+          ))}
+        </ul>
+      );
+    case 'iconList':
+      return (
+        <ul className="space-y-1.5 text-sm text-neutral-200">
+          {block.items.map(({ icon, tone, text }) => {
+            const Icon = ICONS[icon];
+            return (
+              <li key={text} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2">
+                <Icon className={`h-4 w-4 shrink-0 ${TEXT_TONES[tone]}`} aria-hidden="true" />{text}
+              </li>
+            );
+          })}
+        </ul>
+      );
+    default:
+      return null;
+  }
+};
 
 /* ─────────────── Dialog ─────────────── */
 
-export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false, onShowGuide }) => {
+export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false, onShowGuide, onShowWelcome }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const panelRef = useDialogFocus<HTMLDivElement>({ onEscape: onClose, initialFocusRef: closeButtonRef });
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [activeTab, setActiveTab] = useState<GuideTabId>('overview');
+  const tab = GUIDE_TABS.find((candidate) => candidate.id === activeTab) ?? GUIDE_TABS[0];
 
-  const handleTabChange = (tabId: TabId) => {
+  const handleTabChange = (tabId: GuideTabId) => {
     setActiveTab(tabId);
     contentRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-  };
-
-  const tabContent: Record<TabId, React.ReactNode> = {
-    overview: <OverviewTab />,
-    levels: <LevelsTab />,
-    progression: <ProgressionTab />,
-    wardrobe: <WardrobeTab />,
-    rewards: <RewardsTab />,
-    consent: <ConsentTab />,
   };
 
   return (
@@ -507,34 +450,35 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
       >
         <header className="z-10 flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7">
           <div className="min-w-0">
-            <h2 id="rules-title" className="font-serif-romantic text-2xl font-bold text-white sm:text-3xl">Cách chơi và luật</h2>
-            <p id="rules-description" className="mt-1 text-sm text-neutral-300">18+ · hai người · tự nguyện</p>
+            <h2 id="rules-title" className="font-serif-romantic text-2xl font-bold text-white sm:text-3xl">{RULES_GUIDE_TEXT.title}</h2>
+            <p id="rules-description" className="mt-1 text-sm text-neutral-300">{RULES_GUIDE_TEXT.subtitle}</p>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Đóng luật chơi"
+            aria-label={RULES_GUIDE_TEXT.close}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-neutral-200 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
 
+        {/* Phones: two rows of three, so every tab is in view without sideways scrolling. */}
         <nav className="shrink-0 border-b border-white/[0.08]" aria-label="Mục lục luật chơi">
-          <div className="flex gap-0.5 overflow-x-auto px-3 py-2 sm:justify-center">
-            {TABS.map((tab) => (
+          <div className="flex gap-0.5 overflow-x-auto px-3 py-2 sm:justify-center max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:overflow-visible">
+            {GUIDE_TABS.map((guideTab) => (
               <button
-                key={tab.id}
+                key={guideTab.id}
                 type="button"
-                onClick={() => handleTabChange(tab.id)}
-                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
-                  activeTab === tab.id ? 'bg-rose-500/20 text-rose-50' : 'text-neutral-300 hover:bg-white/[0.05] hover:text-white'
+                onClick={() => handleTabChange(guideTab.id)}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 max-sm:min-h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:py-1 max-sm:text-xs max-sm:leading-tight ${
+                  activeTab === guideTab.id ? 'bg-rose-500/20 text-rose-50' : 'text-neutral-300 hover:bg-white/[0.05] hover:text-white'
                 }`}
-                aria-pressed={activeTab === tab.id}
+                aria-pressed={activeTab === guideTab.id}
               >
-                <span aria-hidden="true">{tab.icon}</span>
-                <span className="whitespace-nowrap">{tab.label}</span>
+                <span aria-hidden="true" className="max-sm:text-base">{guideTab.icon}</span>
+                <span className="whitespace-nowrap max-sm:whitespace-normal max-sm:text-center">{guideTab.label}</span>
               </button>
             ))}
           </div>
@@ -543,13 +487,15 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6">
           <AnimatePresence mode="wait">
             <motion.div
-              key={activeTab}
+              key={tab.id}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
               animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-6px)' }}
               transition={{ duration: reduceMotion ? 0.08 : 0.18, ease: 'easeOut' }}
             >
-              {tabContent[activeTab]}
+              <div className="space-y-4">
+                {tab.blocks.map((block, index) => <GuideBlockView key={index} block={block} />)}
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -562,7 +508,17 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
               onClick={onShowGuide}
               className="min-h-12 w-full rounded-full border border-white/20 bg-white/[0.05] px-5 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:max-w-60"
             >
-              Xem lại hướng dẫn trên bàn
+              {RULES_GUIDE_TEXT.showTableGuide}
+            </button>
+          )}
+          {onShowWelcome && (
+            <button
+              type="button"
+              data-action="show-welcome"
+              onClick={onShowWelcome}
+              className="min-h-12 w-full rounded-full border border-white/20 bg-white/[0.05] px-5 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:max-w-60"
+            >
+              {WELCOME_TEXT.replay}
             </button>
           )}
           <button
@@ -571,7 +527,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
             className="flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-full bg-gold-gradient px-5 text-sm font-bold text-neutral-950 shadow-[0_0_24px_rgba(212,175,55,0.24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <Check className="h-4 w-4" aria-hidden="true" />
-            <span>{inGame ? 'Đã hiểu, chơi tiếp' : 'Đã hiểu'}</span>
+            <span>{inGame ? RULES_GUIDE_TEXT.doneInGame : RULES_GUIDE_TEXT.done}</span>
           </button>
         </footer>
       </motion.div>

@@ -2961,7 +2961,11 @@
       "id": "g-d-14",
       "illustrationOverride": true,
       "level": "gentle",
-      "type": "dare"
+      "type": "dare",
+      "progression": {
+        "difficultyStars": 2,
+        "turnAudience": "both"
+      }
     },
     {
       "content": "Hai bạn nắm tay nhau và cùng ước một điều nhưng không nói ra",

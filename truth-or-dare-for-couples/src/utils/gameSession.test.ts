@@ -69,6 +69,7 @@ const makeSession = (): GameSessionState => {
       finalChoice: null,
       events: { plan: ['swap', 'double', 'match'], done: 1, doubleNext: true, askedIds: ['m25-first'] },
       lighterUsed: [true, false],
+      pace: 'hotter',
       pair: null,
     },
   };

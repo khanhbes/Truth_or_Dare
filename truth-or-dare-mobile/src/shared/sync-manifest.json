@@ -1,0 +1,254 @@
+{
+  "appOwned": {
+    "App.tsx": {
+      "app": [
+        "app/index.tsx",
+        "app/setup.tsx",
+        "app/game.tsx",
+        "state/AppData.tsx"
+      ],
+      "webHash": "d8f75f7f48dbc8c5"
+    },
+    "utils/cloudCatalog.ts": {
+      "app": [
+        "shared/utils/cloudCatalog.ts"
+      ],
+      "webHash": "6c18e9bbefd66077"
+    },
+    "utils/confetti.ts": {
+      "app": [
+        "utils/confetti.ts",
+        "components/game/ConfettiHost.tsx"
+      ],
+      "webHash": "c728c17b0237827f"
+    },
+    "components/GameTable.tsx": {
+      "app": [
+        "screens/GameTable.tsx"
+      ],
+      "webHash": "0b4b23433d3c2920"
+    },
+    "components/RulesModal.tsx": {
+      "app": [
+        "components/RulesModal.tsx"
+      ],
+      "webHash": "b5af9f5487a3278b"
+    },
+    "components/ClosingRitual.tsx": {
+      "app": [
+        "components/ClosingRitual.tsx"
+      ],
+      "webHash": "bafe3e60db7b47b6"
+    },
+    "components/JournalModal.tsx": {
+      "app": [
+        "components/JournalModal.tsx"
+      ],
+      "webHash": "7401ca45e8ccbf7c"
+    },
+    "components/ConfirmDialog.tsx": {
+      "app": [
+        "components/game/ConfirmDialog.tsx"
+      ],
+      "webHash": "8e1626cbfedf9bba"
+    },
+    "components/QuickHide.tsx": {
+      "app": [
+        "components/game/QuickHide.tsx"
+      ],
+      "webHash": "413d659e44b38665"
+    },
+    "components/PenaltyPrompt.tsx": {
+      "app": [
+        "components/dialogs/PenaltyPrompt.tsx"
+      ],
+      "webHash": "da2f82a764005de8"
+    },
+    "components/SummaryModal.tsx": {
+      "app": [
+        "components/SummaryModal.tsx"
+      ],
+      "webHash": "4101456e07c7435d"
+    },
+    "components/GarmentRemovalDialog.tsx": {
+      "app": [
+        "components/dialogs/GarmentRemovalDialog.tsx"
+      ],
+      "webHash": "86391fca26cf9ba7"
+    },
+    "components/DualGarmentRemovalDialog.tsx": {
+      "app": [
+        "components/dialogs/DualGarmentRemovalDialog.tsx"
+      ],
+      "webHash": "a307de6bce28e450"
+    },
+    "components/GarmentSwapDialog.tsx": {
+      "app": [
+        "components/dialogs/GarmentSwapDialog.tsx"
+      ],
+      "webHash": "2edd3db713c9e98b"
+    },
+    "components/game/CardBack.tsx": {
+      "app": [
+        "components/game/CardBack.tsx"
+      ],
+      "webHash": "254c3bcf32813c91"
+    },
+    "components/game/CardSpark.tsx": {
+      "app": [
+        "components/game/CardSpark.tsx"
+      ],
+      "webHash": "198ca25a784769cf"
+    },
+    "components/game/ChooseType.tsx": {
+      "app": [
+        "components/game/ChooseType.tsx"
+      ],
+      "webHash": "39dea256796aaccb"
+    },
+    "components/game/EventTurn.tsx": {
+      "app": [
+        "components/game/EventTurn.tsx"
+      ],
+      "webHash": "6b254689a939c896"
+    },
+    "components/game/FamilyPicker.tsx": {
+      "app": [
+        "components/game/FamilyPicker.tsx"
+      ],
+      "webHash": "4258cb607f7d0fea"
+    },
+    "components/game/FinalChoice.tsx": {
+      "app": [
+        "components/game/FinalChoice.tsx"
+      ],
+      "webHash": "429e06b6ec23edf2"
+    },
+    "components/game/GameHeader.tsx": {
+      "app": [
+        "components/game/GameHeader.tsx"
+      ],
+      "webHash": "7ac0502f30553900"
+    },
+    "components/game/PairChoice.tsx": {
+      "app": [
+        "components/game/PairChoice.tsx"
+      ],
+      "webHash": "981addc8f89921e8"
+    },
+    "components/game/PauseDialog.tsx": {
+      "app": [
+        "components/game/PauseDialog.tsx"
+      ],
+      "webHash": "0f00b9809389c22e"
+    },
+    "components/game/PlayerPanel.tsx": {
+      "app": [
+        "components/game/PlayerPanel.tsx"
+      ],
+      "webHash": "8c18cd5d9f2ba3fe"
+    },
+    "components/game/PositionConsent.tsx": {
+      "app": [
+        "components/game/PositionConsent.tsx"
+      ],
+      "webHash": "6c1b4607c8ba3b73"
+    },
+    "components/game/PositionEmpty.tsx": {
+      "app": [
+        "components/game/PositionEmpty.tsx"
+      ],
+      "webHash": "e98dd810ba574da5"
+    },
+    "components/game/TableActions.tsx": {
+      "app": [
+        "components/game/TableActions.tsx"
+      ],
+      "webHash": "0b6de84a983198a8"
+    },
+    "components/game/TableCard.tsx": {
+      "app": [
+        "components/game/TableCard.tsx"
+      ],
+      "webHash": "c18a941644719336"
+    },
+    "components/game/TableDeck.tsx": {
+      "app": [
+        "components/game/TableDeck.tsx"
+      ],
+      "webHash": "cee2c8c2c9b549e1"
+    },
+    "components/game/TableGuide.tsx": {
+      "app": [
+        "components/game/TableGuide.tsx"
+      ],
+      "webHash": "0149c48017724cd6"
+    },
+    "components/game/TableToast.tsx": {
+      "app": [
+        "components/game/TableToast.tsx"
+      ],
+      "webHash": "13fb8270e8301c27"
+    },
+    "components/game/TurnStrip.tsx": {
+      "app": [
+        "components/game/TurnStrip.tsx"
+      ],
+      "webHash": "0d673c996eec7daf"
+    },
+    "components/game/tableStyles.ts": {
+      "app": [
+        "components/game/tableStyles.ts"
+      ],
+      "webHash": "4e9faa43d5dbd517"
+    },
+    "components/game/useActionGuard.ts": {
+      "app": [
+        "components/game/useActionGuard.ts"
+      ],
+      "webHash": "6f24f9b6d869b861"
+    },
+    "components/game/useHoldToConfirm.ts": {
+      "app": [
+        "components/game/useHoldToConfirm.ts"
+      ],
+      "webHash": "de2f5dc374a25f74"
+    },
+    "components/game/useUndoWindow.ts": {
+      "app": [
+        "components/game/useUndoWindow.ts"
+      ],
+      "webHash": "dabbc77df8fbf35c"
+    },
+    "components/game/useWakeLock.ts": {
+      "app": [
+        "components/game/useWakeLock.ts"
+      ],
+      "webHash": "d7b629df7d4831a3"
+    },
+    "components/game/PaceCheck.tsx": {
+      "app": [
+        "components/game/PaceCheck.tsx"
+      ],
+      "webHash": "a81a73540b3fd1e8"
+    },
+    "components/WelcomeTour.tsx": {
+      "app": [
+        "components/WelcomeTour.tsx"
+      ],
+      "webHash": "569a0b0c9aeb64cd"
+    },
+    "utils/audio.ts": {
+      "app": [
+        "utils/audio.ts"
+      ],
+      "webHash": "42144b8f16956a51"
+    },
+    "components/OutfitFigure.tsx": {
+      "app": [
+        "components/OutfitFigure.tsx"
+      ],
+      "webHash": "d04b2e2505e7f6af"
+    }
+  }
+}

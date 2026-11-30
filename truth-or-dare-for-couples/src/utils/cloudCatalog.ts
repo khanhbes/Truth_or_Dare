@@ -162,13 +162,40 @@ const toBlob = async (dataUrl: string): Promise<Blob> => {
   return response.blob();
 };
 
+const ADMIN_SESSION_EXPIRED_MESSAGE =
+  'Phiên đăng nhập Cloudflare Access đã hết hạn hoặc chưa cấp quyền cho /api/admin/*. Vui lòng tải lại trang (F5) để đăng nhập lại.';
+
+const adminFetch = async (url: string, init: RequestInit): Promise<Response> => {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      credentials: 'same-origin',
+      redirect: 'manual',
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Không thể kết nối tới API quản trị (/api/admin/*). Kiểm tra kết nối mạng hoặc tải lại trang (F5) để làm mới phiên Cloudflare Access.',
+      );
+    }
+    throw error;
+  }
+  // Cloudflare Access responds with 302 to *.cloudflareaccess.com when the session expires.
+  // With redirect: 'manual' the browser returns an opaqueredirect instead of failing with a CORS "Failed to fetch".
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    throw new Error(ADMIN_SESSION_EXPIRED_MESSAGE);
+  }
+  return response;
+};
+
 export const uploadCardImage = async (
   card: CardItem,
   expectedRevision: number,
 ): Promise<{ card: CardItem; datasetRevision?: number }> => {
   if (!card.customImage?.startsWith('data:image/')) return { card };
   const blob = await toBlob(card.customImage);
-  const response = await fetch('/api/admin/assets', {
+  const response = await adminFetch('/api/admin/assets', {
     method: 'POST',
     headers: {
       'content-type': blob.type || 'image/png',
@@ -185,7 +212,7 @@ export const uploadCardImage = async (
 };
 
 const adminJson = async <T>(url: string, init: RequestInit): Promise<T> => {
-  const response = await fetch(url, {
+  const response = await adminFetch(url, {
     ...init,
     headers: { accept: 'application/json', 'content-type': 'application/json', ...init.headers },
   });

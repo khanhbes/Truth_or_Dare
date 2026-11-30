@@ -109,8 +109,8 @@
 | 67 | `g-d-9` | Dare | 2★ | Cả hai | Mát-xa nhẹ vùng vai và cổ cho đối phương trong 30 giây. | — | 30s | — | heat: 2 · phase: gentle · icon: `couple_shoulder_massage` |
 | 68 | `g-d-12` | Dare | 2★ | Cả hai | Thì thầm vào tai của đối phương 1 câu ngọt ngào | — | 30s | — | heat: 2 · phase: gentle · icon: `couple_selfie` |
 | 69 | `g-d-13` | Dare | 2★ | Cả hai | Chạm hai mũi với nhau trong 10 giây | — | 10s | — | heat: 2 · phase: gentle · icon: `couple_slow_dance` |
-| 70 | `g-d-15` | Dare | 2★ | Cả hai | Hai bạn nắm tay nhau và cùng ước một điều nhưng không nói ra | — | Mặc định (60s) | — | heat: 2 · phase: gentle · icon: `couple_holding_hands` |
-| 71 | `g-d-14` | Dare | 2★ | Nam | Thẻ này sẽ đổi lượt cho đối phương | — | Tắt (`null`) | `pass_turn` | heat: 2 · phase: gentle · icon: `gift` |
+| 70 | `g-d-14` | Dare | 2★ | Cả hai | Thẻ này sẽ đổi lượt cho đối phương | — | Tắt (`null`) | `pass_turn` | heat: 2 · phase: gentle · icon: `gift` |
+| 71 | `g-d-15` | Dare | 2★ | Cả hai | Hai bạn nắm tay nhau và cùng ước một điều nhưng không nói ra | — | Mặc định (60s) | — | heat: 2 · phase: gentle · icon: `couple_holding_hands` |
 | 72 | `custom-1787451886048` | Truth | 3★ | Cả hai | Kỉ niệm đáng nhớ nhất của hai bạn trong mối quan hệ này là gì? | — | Mặc định (60s) | — | custom · icon: `heart` |
 | 73 | `custom-1787452052482` | Truth | 3★ | Cả hai | Điều gì trong tình yêu mà bạn không thể tha thứ? | — | Mặc định (60s) | — | custom · icon: `heart` |
 | 74 | `custom-1787452100528` | Truth | 3★ | Cả hai | Bạn có phải người hay ghen không? | — | Mặc định (60s) | — | custom · icon: `heart` |

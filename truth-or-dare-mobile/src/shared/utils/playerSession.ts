@@ -1,14 +1,6 @@
-/**
- * Player session utilities for React Native.
- *
- * Calls the same Cloudflare Worker API as the web app so the admin dashboard
- * can track both web and mobile players in one place.
- *
- * Set EXPO_PUBLIC_API_URL in your .env file (e.g.
- * https://truth-or-dare-for-couples.pages.dev).
- */
-
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
+// Synced from truth-or-dare-for-couples/src/utils/playerSession.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
+import { fetchWithTimeout } from './fetchWithTimeout';
 
 export interface PlayerSession {
   loggedIn: boolean;
@@ -42,26 +34,37 @@ const readJson = async <T>(response: Response): Promise<T> => {
 };
 
 export const getPlayerSession = async (): Promise<PlayerSession> =>
-  readJson(await fetch(`${API_BASE}/api/player/session`, { cache: 'no-store' }));
+  readJson(await fetchWithTimeout('/api/player/session', { credentials: 'same-origin', cache: 'no-store' }));
 
 export const loginPlayer = async (displayName: string): Promise<PlayerSession> =>
-  readJson(await fetch(`${API_BASE}/api/player/login`, {
+  readJson(await fetch('/api/player/login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ displayName }),
   }));
 
 export const heartbeatPlayer = async (): Promise<void> => {
-  const response = await fetch(`${API_BASE}/api/player/heartbeat`, {
+  const response = await fetch('/api/player/heartbeat', {
     method: 'POST',
+    credentials: 'same-origin',
     cache: 'no-store',
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 };
 
 export const logoutPlayer = async (): Promise<void> => {
-  await fetch(`${API_BASE}/api/player/logout`, { method: 'POST' });
+  await fetch('/api/player/logout', { method: 'POST', credentials: 'same-origin' });
 };
 
-export const fetchAdminPlayerStats = async (): Promise<AdminPlayerStats> =>
-  readJson(await fetch(`${API_BASE}/api/admin/players`, { cache: 'no-store' }));
+export const fetchAdminPlayerStats = async (): Promise<AdminPlayerStats> => {
+  const response = await fetch('/api/admin/players', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'manual',
+  });
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    throw new Error('Phiên đăng nhập Cloudflare Access đã hết hạn. Vui lòng tải lại trang (F5) để đăng nhập lại.');
+  }
+  return readJson(response);
+};

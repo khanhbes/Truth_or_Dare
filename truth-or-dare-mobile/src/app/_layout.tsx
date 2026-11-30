@@ -1,3 +1,7 @@
+// First: the files synced from the web read localStorage and call `/api/…` while they load.
+import '@/platform/localStorage';
+import '@/platform/apiFetch';
+
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -18,6 +22,8 @@ import {
 } from '@expo-google-fonts/be-vietnam-pro';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppDataProvider } from '@/state/AppData';
+import { DarkRoomBrightness, DarkRoomVeil } from '@/components/DarkRoomVeil';
 
 import '../global.css';
 
@@ -50,6 +56,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
+        <AppDataProvider>
         <StatusBar style="light" />
         <Stack
           screenOptions={{
@@ -58,6 +65,9 @@ export default function RootLayout() {
             animation: 'fade',
           }}
         />
+        <DarkRoomBrightness />
+        </AppDataProvider>
+        <DarkRoomVeil />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

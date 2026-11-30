@@ -1,15 +1,29 @@
 /**
- * SummaryModal — Game end / session summary modal.
- * Shows intimacy score, completed/skipped counts, outfit stats,
- * and restart / home actions.
- * Synced with PLAN.md: positionSessionStats, end reason display.
+ * The summary: in the middle of a game ("Thống kê ván này", back to the table) and at its end
+ * ("Tổng kết cuộc chơi", a new game or the first screen). Same words and numbers as the web's
+ * SummaryModal, laid out for a landscape phone: the head and the buttons stay in place, the
+ * numbers between them scroll when the screen is low.
  */
-import React from 'react';
-import { View, Text, Modal, Pressable, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
-import { Trophy, Heart, RotateCcw, Home, Sparkles, Sword } from 'lucide-react-native';
-import type { ClothingRemovalEvent, GameEndReason, JourneyPhase, OutfitState, Player, PositionSessionStats } from '@/shared/types';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BookHeart, CheckCircle2, Heart, RotateCcw, Shirt, Star, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type {
+  ClothingRemovalEvent,
+  GameEndReason,
+  JourneyPhase,
+  OutfitState,
+  Player,
+  PlayerRewardState,
+  PositionSessionStats,
+  RewardEvent,
+} from '@/shared/types';
 import { getPresentGarmentSlots } from '@/shared/utils/wardrobe';
-import { COLORS, FONTS, FONT_SIZES } from '@/theme';
+import { FONTS } from '@/theme';
+import { AppModal } from './AppModal';
+import { ConfirmDialog } from './game/ConfirmDialog';
+import { TableButton } from './game/TableButton';
+import { TABLE } from './game/tableStyles';
 
 export interface SummaryModalProps {
   visible: boolean;
@@ -20,15 +34,41 @@ export interface SummaryModalProps {
   outfitStates?: [OutfitState, OutfitState];
   removalEvents?: ClothingRemovalEvent[];
   intimacyPercent?: number;
-  journeyPhase?: JourneyPhase;
+  luxuryIntimacyPercent?: number;
   positionSessionStats?: PositionSessionStats;
+  journeyPhase?: JourneyPhase;
+  playerRewards?: [PlayerRewardState, PlayerRewardState];
+  rewardEvents?: RewardEvent[];
   onRestart: () => void;
   onClose: () => void;
   onHome?: () => void;
-  endReason?: GameEndReason | null;
-  /** When true, hides the close (×) button — user must pick Home or New Game */
+  /** The game is over: no going back to the table. */
   terminal?: boolean;
+  endReason?: GameEndReason | null;
+  /** The closing ritual kept this game in the journal. */
+  journalSaved?: boolean;
 }
+
+const ENDING_COPY: Record<GameEndReason, string> = {
+  have_sex: 'Hai bạn đã đi trọn hành trình. Lá cuối chỉ là gợi ý: làm hay không là tùy hai bạn.',
+  pink_complete: 'Tim Hồng đã đầy. Dừng ở đây cũng là một cái kết đẹp.',
+  no_cards: 'Hai bạn đã đi hết những lá hợp với ván này. Ôm nhau một cái nhé.',
+  manual: 'Cảm ơn hai bạn đã dành thời gian cho nhau.',
+};
+
+const getInitialGarmentCount = (outfitState: OutfitState) =>
+  Object.values(outfitState.initial.garments).filter(Boolean).length;
+
+const getRemovalCount = (
+  events: ClothingRemovalEvent[] | undefined,
+  targetPlayerIndex: 0 | 1,
+  source: ClothingRemovalEvent['source'],
+) => events?.filter(
+  (event) => event.targetPlayerIndex === targetPlayerIndex && event.source === source && event.action !== 'transferred',
+).length ?? 0;
+
+/** Two columns from this panel width; one below it. */
+const WIDE = 600;
 
 export const SummaryModal: React.FC<SummaryModalProps> = ({
   visible,
@@ -37,367 +77,327 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   totalRounds,
   favoritesCount,
   outfitStates,
-  intimacyPercent = 0,
-  positionSessionStats,
+  removalEvents,
+  intimacyPercent,
+  luxuryIntimacyPercent = 0,
+  positionSessionStats = { drawn: 0, opened: 0, completed: 0, skipped: 0 },
+  journeyPhase,
+  playerRewards,
+  rewardEvents = [],
   onRestart,
   onClose,
   onHome,
-  endReason,
   terminal = false,
+  endReason,
+  journalSaved = false,
 }) => {
-  const { height } = useWindowDimensions();
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   if (!visible) return null;
 
+  const panelWidth = Math.min(760, width - insets.left - insets.right - 24);
+  const panelHeight = height - insets.top - insets.bottom - 16;
+  const wide = panelWidth >= WIDE;
+
   const totalCompleted = player1.completedCount + player2.completedCount;
-  const totalSkipped = player1.skippedCount + player2.skippedCount;
+  const legacyIntimacyScore = Math.min(100, Math.round((totalCompleted / Math.max(1, totalRounds)) * 100));
+  const intimacyScore = intimacyPercent ?? legacyIntimacyScore;
+  const swapCount = Math.floor((removalEvents?.filter((event) => event.action === 'transferred').length ?? 0) / 2);
 
-  // End reason display config
-  const isHaveSex = endReason === 'have_sex';
-  const isPinkComplete = endReason === 'pink_complete';
+  let intimacyBadge = 'Gắn kết nhẹ nhàng 🌸';
+  if (journeyPhase === 'final') intimacyBadge = 'Hành trình trọn vẹn 💞';
+  else if (journeyPhase === 'position') intimacyBadge = 'Đã mở Bộ Tư thế ✨';
+  else if (intimacyScore > 75) intimacyBadge = 'Nồng nhiệt 💋';
+  else if (intimacyScore > 40) intimacyBadge = 'Thân mật đắm say 🔥';
+  const totalRemoved = ([0, 1] as const).reduce<number>((sum, index) => {
+    const state = outfitStates?.[index];
+    return state ? sum + Math.max(0, getInitialGarmentCount(state) - getPresentGarmentSlots(state).length) : sum;
+  }, 0);
 
-  let intimacyBadge = 'Gắn Kết Nhẹ Nhàng 🌸';
-  let badgeColor: string = COLORS.rose;
-  if (isHaveSex) {
-    intimacyBadge = '🏆 Đã đạt đến Have Sex!';
-    badgeColor = COLORS.gold;
-  } else if (isPinkComplete) {
-    intimacyBadge = '🎀 Hoàn thành hành trình Tim hồng!';
-    badgeColor = '#f472b6';
-  } else if (intimacyPercent > 75) {
-    intimacyBadge = 'Bùng Nổ Nồng Nhiệt 💋';
-    badgeColor = '#ef4444';
-  } else if (intimacyPercent > 40) {
-    intimacyBadge = 'Thân Mật Đắm Say 🔥';
-    badgeColor = COLORS.gold;
-  }
+  // A purchase from the shared wallet may be paid by both: one purchase, two events.
+  const purchases = (kind: RewardEvent['kind']): number =>
+    new Set(rewardEvents.filter((event) => event.kind === kind).map((event) => event.timestamp)).size;
+  const sharedSpending = ([
+    ['đổi lá Tư thế', purchases('position_reroll')],
+    ['rút 2 chọn 1', purchases('position_pair')],
+    ['chọn nhóm', purchases('position_family')],
+    ['lật lá cuối', purchases('final_card_flips')],
+  ] as const).flatMap(([label, count]) => (count > 0 ? [`${label} ${count} lần`] : []));
+  const eventStars = rewardEvents
+    .filter((event) => event.kind === 'event_stars' && event.playerIndex === 0)
+    .reduce((sum, event) => sum + event.amount, 0);
 
-  const p1GarmentsLeft = outfitStates ? getPresentGarmentSlots(outfitStates[0]).length : null;
-  const p2GarmentsLeft = outfitStates ? getPresentGarmentSlots(outfitStates[1]).length : null;
+  const renderRewards = (playerIndex: 0 | 1) => {
+    const reward = playerRewards?.[playerIndex];
+    if (!reward) return null;
+    const extras = [
+      reward.rerollsUsed > 0 ? `đổi bài ${reward.rerollsUsed} lần` : null,
+      reward.difficultyBoostsUsed > 0 ? `tăng khó ${reward.difficultyBoostsUsed} lần` : null,
+    ].filter(Boolean);
+    return (
+      <View style={styles.playerPart}>
+        <View style={styles.line}>
+          <Star size={15} color="#fcd34d" fill="rgba(252,211,77,0.2)" />
+          <Text style={styles.lineText}>
+            Kiếm <Text style={styles.gold}>{reward.totalStarsEarned}★</Text>, còn <Text style={styles.gold}>{reward.starBalance}★</Text>
+          </Text>
+        </View>
+        {extras.length > 0 && <Text style={styles.note}>Đã {extras.join(', ')}</Text>}
+      </View>
+    );
+  };
 
-  const hasPositionStats = positionSessionStats && positionSessionStats.drawn > 0;
+  const renderOutfit = (playerIndex: 0 | 1) => {
+    const outfitState = outfitStates?.[playerIndex];
+    if (!outfitState) return null;
+    const initialCount = getInitialGarmentCount(outfitState);
+    const removedCount = Math.max(0, initialCount - getPresentGarmentSlots(outfitState).length);
+    const penaltyRemovalCount = getRemovalCount(removalEvents, playerIndex, 'penalty');
+    return (
+      <View style={styles.playerPart}>
+        <View style={styles.line}>
+          <Shirt size={15} color="#fda4af" />
+          <Text style={styles.lineText}>
+            Đã cởi <Text style={styles.rose}>{removedCount}/{initialCount}</Text> món
+          </Text>
+        </View>
+        <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: initialCount }, (_, index) => (
+            <View key={index} style={[styles.barPiece, index < removedCount && styles.barPieceOn]} />
+          ))}
+        </View>
+        {penaltyRemovalCount > 0 && <Text style={styles.note}>{penaltyRemovalCount} món do bỏ lượt</Text>}
+      </View>
+    );
+  };
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={[styles.trophyCircle, isHaveSex && { backgroundColor: 'rgba(212, 175, 55, 0.2)', borderWidth: 2, borderColor: COLORS.gold }]}>
-              <Trophy size={32} color={COLORS.gold} />
-            </View>
-            <Text style={styles.title}>Tổng Kết Ván Chơi</Text>
-            <View style={[styles.badge, { borderColor: badgeColor }]}>
-              <Text style={[styles.badgeText, { color: badgeColor }]}>{intimacyBadge}</Text>
-            </View>
-          </View>
-
-          <ScrollView style={{ maxHeight: height * 0.7 }}>
-            {/* Intimacy Score Circle/Card */}
-            <View style={styles.scoreBox}>
-              <Text style={styles.scoreNumber}>{Math.round(intimacyPercent)}%</Text>
-              <Text style={styles.scoreLabel}>Chỉ Số Thân Mật Đạt Được</Text>
-            </View>
-
-            {/* Overall Stats */}
-            <View style={styles.statsGrid}>
-              <View style={styles.statBox}>
-                <Text style={styles.statVal}>{totalRounds}</Text>
-                <Text style={styles.statLbl}>Tổng số lượt</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={[styles.statVal, { color: '#34d399' }]}>{totalCompleted}</Text>
-                <Text style={styles.statLbl}>Đã hoàn thành</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={[styles.statVal, { color: '#f87171' }]}>{totalSkipped}</Text>
-                <Text style={styles.statLbl}>Đã bỏ qua</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={[styles.statVal, { color: COLORS.rose }]}>{favoritesCount}</Text>
-                <Text style={styles.statLbl}>Yêu thích</Text>
-              </View>
-            </View>
-
-            {/* Position Stats (shown if any position cards were drawn) */}
-            {hasPositionStats && (
-              <View style={styles.positionStatsBox}>
-                <Text style={styles.positionStatsTitle}>✦ Thống kê Tư thế</Text>
-                <View style={styles.statsGrid}>
-                  <View style={styles.statBox}>
-                    <Text style={[styles.statVal, { color: '#c4b5fd' }]}>{positionSessionStats!.drawn}</Text>
-                    <Text style={styles.statLbl}>Đã rút</Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={[styles.statVal, { color: '#a78bfa' }]}>{positionSessionStats!.opened}</Text>
-                    <Text style={styles.statLbl}>Đã mở</Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={[styles.statVal, { color: '#34d399' }]}>{positionSessionStats!.completed}</Text>
-                    <Text style={styles.statLbl}>Hoàn thành</Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={[styles.statVal, { color: '#f87171' }]}>{positionSessionStats!.skipped}</Text>
-                    <Text style={styles.statLbl}>Bỏ qua</Text>
-                  </View>
-                </View>
-              </View>
-            )}
-
-            {/* Per-Player Comparison */}
-            <View style={styles.playersContainer}>
-              <View style={styles.playerCard}>
-                <Text style={styles.playerAvatar}>{player1.avatar}</Text>
-                <Text style={styles.playerName} numberOfLines={1}>
-                  {player1.name}
-                </Text>
-                <Text style={styles.playerSub}>
-                  {player1.completedCount}✓ · {player1.skippedCount}✗
-                </Text>
-                {p1GarmentsLeft !== null && (
-                  <Text style={styles.playerWardrobe}>Còn {p1GarmentsLeft} món đồ</Text>
-                )}
-              </View>
-
-              <View style={styles.playerCard}>
-                <Text style={styles.playerAvatar}>{player2.avatar}</Text>
-                <Text style={styles.playerName} numberOfLines={1}>
-                  {player2.name}
-                </Text>
-                <Text style={styles.playerSub}>
-                  {player2.completedCount}✓ · {player2.skippedCount}✗
-                </Text>
-                {p2GarmentsLeft !== null && (
-                  <Text style={styles.playerWardrobe}>Còn {p2GarmentsLeft} món đồ</Text>
-                )}
-              </View>
-            </View>
-          </ScrollView>
-
-          {/* Action Buttons */}
-          <View style={styles.actions}>
-            <Pressable
-              onPress={onRestart}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                { transform: [{ scale: pressed ? 0.98 : 1 }] },
-              ]}
-            >
-              <RotateCcw size={16} color="#171717" />
-              <Text style={styles.primaryBtnText}>Chơi Ván Mới</Text>
-            </Pressable>
-
-            {onHome && (
-              <Pressable
-                onPress={onHome}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  { transform: [{ scale: pressed ? 0.98 : 1 }] },
-                ]}
-              >
-                <Home size={16} color="#fff" />
-                <Text style={styles.secondaryBtnText}>Về Trang Chủ</Text>
-              </Pressable>
-            )}
-
-            {/* Task 5: hide close button in terminal mode */}
-            {!terminal && (
-              <Pressable onPress={onClose} style={styles.closeTextBtn}>
-                <Text style={styles.closeText}>Đóng</Text>
-              </Pressable>
-            )}
-          </View>
+  const numbers = (
+    <View style={[styles.block, wide && styles.column]}>
+      <View style={styles.hearts}>
+        <View style={[styles.heart, styles.heartPink]}>
+          <Text style={[styles.heartLabel, { color: '#ffe4e6' }]}>Tim Hồng</Text>
+          <Text style={[styles.heartValue, { color: '#ffe4e6' }]}>{intimacyScore}%</Text>
+        </View>
+        <View style={[styles.heart, styles.heartLuxury]}>
+          <Text style={[styles.heartLabel, { color: '#ede9fe' }]}>Tim Luxury</Text>
+          <Text style={[styles.heartValue, { color: '#ede9fe' }]}>{luxuryIntimacyPercent}%</Text>
         </View>
       </View>
-    </Modal>
+      <Text style={styles.badge}>{intimacyBadge}</Text>
+      <View style={styles.stats}>
+        {([
+          ['Lá hoàn thành', totalCompleted, 'rgba(255,255,255,0.06)'],
+          ['Món đã cởi', totalRemoved, 'rgba(244,63,94,0.1)'],
+          ['Tư thế đã làm', positionSessionStats.completed, 'rgba(139,92,246,0.1)'],
+        ] as const).map(([label, value, tone]) => (
+          <View key={label} style={[styles.stat, { backgroundColor: tone }]} accessible accessibilityLabel={`${label}: ${value}`}>
+            <Text style={styles.statLabel}>{label}</Text>
+            <Text style={styles.statValue}>{value}</Text>
+          </View>
+        ))}
+      </View>
+      {swapCount > 0 && <Text style={styles.fact}>Hai bạn đã đổi đồ cho nhau {swapCount} lần.</Text>}
+      {eventStars > 0 && (
+        <Text style={styles.fact}>Đoán trùng ý nhau: <Text style={styles.gold}>+{eventStars}★</Text> mỗi người.</Text>
+      )}
+      {sharedSpending.length > 0 && <Text style={styles.fact}>Ví chung: {sharedSpending.join(', ')}.</Text>}
+    </View>
+  );
+
+  const people = (
+    <View style={[styles.peopleColumn, wide && styles.column]}>
+      <View style={styles.people}>
+        {([0, 1] as const).map((index) => {
+          const player = index === 0 ? player1 : player2;
+          return (
+            <View key={index} style={[styles.player, { borderColor: index === 0 ? 'rgba(251,113,133,0.3)' : 'rgba(251,191,36,0.3)' }]}>
+              <Text style={styles.playerName} numberOfLines={1}>{player.avatar} {player.name}</Text>
+              <View style={styles.line}>
+                <CheckCircle2 size={15} color="#6ee7b7" />
+                <Text style={styles.lineText}>{player.completedCount} lá hoàn thành</Text>
+              </View>
+              {renderRewards(index)}
+              {renderOutfit(index)}
+            </View>
+          );
+        })}
+      </View>
+      {favoritesCount > 0 && (
+        <View style={[styles.line, styles.favorites]}>
+          <Heart size={15} color="#f43f5e" fill="#f43f5e" />
+          <Text style={styles.lineText}>{favoritesCount} lá trong mục yêu thích</Text>
+        </View>
+      )}
+    </View>
+  );
+
+  return (
+    <AppModal visible onRequestClose={terminal ? (onHome ?? (() => undefined)) : onClose} backdropColor="rgba(0,0,0,0.82)">
+      <View style={[styles.panel, { width: panelWidth, maxHeight: panelHeight }]} accessibilityViewIsModal>
+        <View style={styles.head}>
+          <Text style={styles.title} accessibilityRole="header">
+            {terminal ? 'Tổng kết cuộc chơi' : 'Thống kê ván này'}
+          </Text>
+          <Text style={styles.description}>
+            {terminal ? ENDING_COPY[endReason ?? 'manual'] : 'Chặng đường hai bạn đã đi cùng nhau.'}
+          </Text>
+          {journalSaved && (
+            <View testID="journal-saved" style={styles.saved}>
+              <BookHeart size={15} color="#a7f3d0" />
+              <Text style={styles.savedText}>Đã lưu vào nhật ký.</Text>
+            </View>
+          )}
+          {!terminal && (
+            <Pressable
+              testID="summary-close"
+              accessibilityRole="button"
+              accessibilityLabel="Đóng thống kê"
+              onPress={onClose}
+              hitSlop={4}
+              style={({ pressed }) => [styles.close, pressed && { backgroundColor: 'rgba(255,255,255,0.08)' }]}
+            >
+              <X size={20} color="#d4d4d4" />
+            </Pressable>
+          )}
+        </View>
+
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={[styles.bodyContent, wide && styles.bodyWide]}
+          persistentScrollbar
+          indicatorStyle="white"
+        >
+          {numbers}
+          {people}
+        </ScrollView>
+
+        {/* While a game is running, going back to it is the main choice. */}
+        <View style={styles.actions}>
+          {terminal ? (
+            <>
+              <TableButton testID="summary-home" label="Về trang đầu" onPress={() => onHome?.()} style={styles.flex} />
+              <TableButton
+                testID="summary-restart"
+                variant="primary"
+                icon={<RotateCcw size={17} color="#171717" />}
+                label="Ván mới"
+                onPress={onRestart}
+                style={styles.flex}
+              />
+            </>
+          ) : (
+            <>
+              <TableButton
+                testID="summary-restart"
+                icon={<RotateCcw size={17} color="#e5e5e5" />}
+                label="Bỏ ván, chơi lại"
+                onPress={() => setConfirmRestart(true)}
+                style={styles.flex}
+              />
+              <TableButton testID="summary-continue" variant="primary" label="Chơi tiếp" onPress={onClose} style={styles.flex} />
+            </>
+          )}
+        </View>
+      </View>
+      {confirmRestart && (
+        <ConfirmDialog
+          icon={<RotateCcw size={20} color="#fecdd3" />}
+          title="Bỏ ván đang chơi?"
+          description="Tim Hồng, sao và trang phục của ván này sẽ mất. Các lá đã mở trong Bộ sưu tập vẫn được giữ."
+          confirmLabel="Bỏ ván này"
+          cancelLabel="Chơi tiếp"
+          onCancel={() => setConfirmRestart(false)}
+          onConfirm={() => {
+            setConfirmRestart(false);
+            onRestart();
+          }}
+        />
+      )}
+    </AppModal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 600,
-    backgroundColor: '#190a12',
+  panel: {
+    overflow: 'hidden',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 157, 0.3)',
+    borderColor: 'rgba(252,211,77,0.45)',
+    backgroundColor: '#1c0c13',
+  },
+  head: { alignItems: 'center', gap: 2, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 56 },
+  title: { fontFamily: FONTS.serifBold, fontSize: 22, color: TABLE.amber, textAlign: 'center' },
+  description: { fontFamily: FONTS.bodyRegular, fontSize: 13, lineHeight: 19, color: '#ffe4e6', textAlign: 'center', maxWidth: 520 },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  savedText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#a7f3d0' },
+  close: { position: 'absolute', right: 8, top: 8, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  body: { flexShrink: 1, minHeight: 0 },
+  bodyContent: { gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
+  bodyWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  column: { flex: 1 },
+  block: {
+    gap: 8,
+    padding: 12,
     borderRadius: 18,
-    padding: 16,
-    shadowColor: COLORS.gold,
-    shadowOpacity: 0.2,
-    shadowRadius: 25,
-    elevation: 15,
-  },
-  header: {
+    borderWidth: 1,
+    borderColor: 'rgba(251,113,133,0.3)',
+    backgroundColor: 'rgba(0,0,0,0.35)',
     alignItems: 'center',
-    marginBottom: 16,
   },
-  trophyCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  title: {
-    fontFamily: FONTS.serifBold,
-    fontSize: FONT_SIZES['2xl'],
-    color: COLORS.gold,
-  },
+  hearts: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
+  heart: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 12 },
+  heartPink: { backgroundColor: 'rgba(244,63,94,0.1)' },
+  heartLuxury: { backgroundColor: 'rgba(167,139,250,0.1)' },
+  heartLabel: { fontFamily: FONTS.bodyMedium, fontSize: 13 },
+  heartValue: { fontFamily: FONTS.serifBold, fontSize: 24 },
   badge: {
-    marginTop: 6,
+    fontFamily: FONTS.bodyMedium,
+    fontSize: 13,
+    color: '#ffe4e6',
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 9999,
+    borderRadius: 999,
     borderWidth: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderColor: 'rgba(251,113,133,0.45)',
+    backgroundColor: 'rgba(76,5,25,0.8)',
+    overflow: 'hidden',
   },
-  badgeText: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 11,
-  },
-  scoreBox: {
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: 'rgba(244, 63, 94, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(244, 63, 94, 0.25)',
-    marginBottom: 14,
-  },
-  scoreNumber: {
-    fontFamily: FONTS.serifBold,
-    fontSize: 36,
-    color: '#fff',
-  },
-  scoreLabel: {
-    fontFamily: FONTS.bodyMedium,
-    fontSize: 11,
-    color: '#fda4af',
-    marginTop: 2,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  positionStatsBox: {
-    backgroundColor: 'rgba(124, 58, 237, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(124, 58, 237, 0.25)',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 14,
-  },
-  positionStatsTitle: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 11,
-    color: '#c4b5fd',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  statBox: {
+  stats: { flexDirection: 'row', gap: 6, alignSelf: 'stretch' },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
+  statLabel: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#e5e5e5', textAlign: 'center' },
+  statValue: { fontFamily: FONTS.bodyBold, fontSize: 18, color: '#fff' },
+  fact: { fontFamily: FONTS.bodyRegular, fontSize: 13, lineHeight: 19, color: '#e5e5e5', textAlign: 'center' },
+  peopleColumn: { gap: 8 },
+  people: { flexDirection: 'row', gap: 8 },
+  player: {
     flex: 1,
-    alignItems: 'center',
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    minWidth: 0,
+    gap: 4,
+    padding: 10,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(0,0,0,0.3)',
   },
-  statVal: {
-    fontFamily: FONTS.serifBold,
-    fontSize: 18,
-    color: '#fff',
-  },
-  statLbl: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 9,
-    color: COLORS.neutral400,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  playersContainer: {
+  playerName: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: '#fff' },
+  playerPart: { gap: 4, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lineText: { flexShrink: 1, fontFamily: FONTS.bodyRegular, fontSize: 13, lineHeight: 18, color: '#e5e5e5' },
+  gold: { fontFamily: FONTS.bodyBold, color: '#fde68a' },
+  rose: { fontFamily: FONTS.bodyBold, color: '#ffe4e6' },
+  note: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: '#d4d4d4' },
+  bar: { flexDirection: 'row', gap: 3 },
+  barPiece: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)' },
+  barPieceOn: { backgroundColor: '#fb7185' },
+  favorites: { justifyContent: 'center' },
+  actions: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 14,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)',
   },
-  playerCard: {
-    flex: 1,
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  playerAvatar: {
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  playerName: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 13,
-    color: '#fff',
-  },
-  playerSub: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 11,
-    color: COLORS.neutral300,
-    marginTop: 2,
-  },
-  playerWardrobe: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 10,
-    color: '#fda4af',
-    marginTop: 4,
-  },
-  actions: {
-    gap: 8,
-    marginTop: 10,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.goldGradientMid,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  primaryBtnText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 14,
-    color: '#171717',
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  secondaryBtnText: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 14,
-    color: '#fff',
-  },
-  closeTextBtn: {
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  closeText: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 12,
-    color: COLORS.neutral400,
-  },
+  flex: { flex: 1 },
 });

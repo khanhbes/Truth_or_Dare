@@ -10,6 +10,7 @@ import { RulesModal } from './components/RulesModal';
 import { ClosingRitual, type ClosingResult } from './components/ClosingRitual';
 import { JournalModal } from './components/JournalModal';
 import { QuickHide, useDiscreetTab, useQuickHideKey } from './components/QuickHide';
+import { DarkRoomVeil } from './components/DarkRoomVeil';
 import {
   CardItem,
   CardResolutionEvent,
@@ -36,7 +37,7 @@ import {
   type AccountCatalog,
 } from './utils/accountCatalog';
 import { mergeEditedSystemCard, normalizeCardClothingEffect } from './utils/cardSelection';
-import { createOutfitState, hydrateGameSettings } from './utils/wardrobe';
+import { createGameOutfits, hydrateGameSettings } from './utils/wardrobe';
 import { getCardDeck, hydrateLuxuryProgressionConfig, hydrateProgressionConfig } from './utils/progression';
 import { browserCardImageStore, hydrateCardImages, prepareCardsForStorage } from './utils/cardImageStore';
 import { DEFAULT_PLAYER_1, DEFAULT_PLAYER_2, loadStoredPlayer } from './utils/playerStorage';
@@ -93,6 +94,8 @@ import {
   type JournalEntry,
 } from './utils/gameJournal';
 import { soundEngine } from './utils/audio';
+import { hasSeenWelcome, markWelcomeSeen } from './data/welcomeGuide';
+import { WelcomeTour } from './components/WelcomeTour';
 import { resolveUnlockedCardsOnLoad } from './utils/unlockSync';
 import {
   catalogCache,
@@ -204,6 +207,7 @@ export default function App() {
   const [quickHidden, setQuickHidden] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [guideRequestId, setGuideRequestId] = useState(0);
+  const [welcomeWanted, setWelcomeWanted] = useState(() => !hasSeenWelcome());
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [forceShowLoginScreen, setForceShowLoginScreen] = useState(false);
   const [gameEndReason, setGameEndReason] = useState<GameEndReason | null>(null);
@@ -292,10 +296,7 @@ export default function App() {
   // Current turn state
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<0 | 1>(0);
   const [currentRound, setCurrentRound] = useState<number>(1);
-  const [outfitStates, setOutfitStates] = useState<[OutfitState, OutfitState]>(() => [
-    createOutfitState(settings.outfits[0], 0),
-    createOutfitState(settings.outfits[1], 1),
-  ]);
+  const [outfitStates, setOutfitStates] = useState<[OutfitState, OutfitState]>(() => createGameOutfits(settings));
   const [clothingRemovalEvents, setClothingRemovalEvents] = useState<ClothingRemovalEvent[]>([]);
   const [intimacyPercent, setIntimacyPercent] = useState(0);
   const [luxuryIntimacyPercent, setLuxuryIntimacyPercent] = useState(0);
@@ -383,7 +384,8 @@ export default function App() {
   }, [gameIsRunning]);
 
   // Quick hide: one key or tap, and nothing of the game is seen or heard.
-  const canQuickHide = appMode === 'player' && Boolean(playerSession?.loggedIn) && !forceShowLoginScreen;
+  // Only when the couple turned it on at Setup (GameSettings.quickHide).
+  const canQuickHide = appMode === 'player' && Boolean(playerSession?.loggedIn) && !forceShowLoginScreen && settings.quickHide === true;
   useQuickHideKey(canQuickHide, () => setQuickHidden((hidden) => !hidden));
   useEffect(() => {
     soundEngine.setSilenced(quickHidden);
@@ -394,7 +396,8 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [appMode]);
-  useDiscreetTab(quickHidden || (tabHidden && gameIsOpen));
+  // The tab only changes its name for a couple that wants the game hidden.
+  useDiscreetTab(quickHidden || (canQuickHide && tabHidden && gameIsOpen));
 
   useEffect(() => {
     const saveWhenHidden = () => { if (document.visibilityState === 'hidden') persistGame(); };
@@ -1191,10 +1194,7 @@ export default function App() {
     setSettings(newSettings);
     setCurrentPlayerIndex(0);
     setCurrentRound(1);
-    setOutfitStates([
-      createOutfitState(newSettings.outfits[0], 0),
-      createOutfitState(newSettings.outfits[1], 1),
-    ]);
+    setOutfitStates(createGameOutfits(newSettings));
     setClothingRemovalEvents([]);
     setIntimacyPercent(0);
     setLuxuryIntimacyPercent(0);
@@ -1294,10 +1294,7 @@ export default function App() {
     setPlayer2((prev) => ({ ...prev, completedCount: 0, skippedCount: 0 }));
     setCurrentPlayerIndex(0);
     setCurrentRound(1);
-    setOutfitStates([
-      createOutfitState(settings.outfits[0], 0),
-      createOutfitState(settings.outfits[1], 1),
-    ]);
+    setOutfitStates(createGameOutfits(settings));
     setClothingRemovalEvents([]);
     setIntimacyPercent(0);
     setLuxuryIntimacyPercent(0);
@@ -1415,7 +1412,11 @@ export default function App() {
 
   // One extra history entry catches the Back button (and the phone's back
   // gesture): it closes what is open or asks first, instead of leaving the site.
-  const overlayOpen = showRules || showAccountModal || showJournal || (showSummary && gameEndReason === null);
+  // The welcome cards: on the first screen, the first time, never over a game to resume.
+  const showWelcome = welcomeWanted && appMode === 'player' && Boolean(playerSession?.loggedIn)
+    && !forceShowLoginScreen && screen === 'intro' && !resumableGame && !quickHidden
+    && !showRules && !showJournal && !showAccountModal;
+  const overlayOpen = showWelcome || showRules || showAccountModal || showJournal || (showSummary && gameEndReason === null);
   const guardBack = appMode === 'player' && Boolean(playerSession?.loggedIn) && (screen !== 'intro' || overlayOpen);
   const guardBackRef = useRef(false);
   guardBackRef.current = guardBack;
@@ -1433,7 +1434,10 @@ export default function App() {
   }, [appMode, guardBack]);
   const handleBackRef = useRef<() => void>(() => {});
   handleBackRef.current = () => {
-    if (showRules) setShowRules(false);
+    if (showWelcome) {
+      markWelcomeSeen();
+      setWelcomeWanted(false);
+    } else if (showRules) setShowRules(false);
     else if (showJournal) setShowJournal(false);
     else if (showClosing) setClosingBackId((id) => id + 1);
     else if (showAccountModal) setShowAccountModal(false);
@@ -1615,7 +1619,7 @@ export default function App() {
             onFinishGame={handleFinishGame}
             isSuspended={screen !== 'game' || showRules || showSummary || showClosing || showAccountModal}
             concealed={quickHidden || tabHidden}
-            onQuickHide={() => setQuickHidden(true)}
+            onQuickHide={canQuickHide ? () => setQuickHidden(true) : undefined}
             guideRequestId={guideRequestId}
             onCheckpoint={getCheckpoint}
             onRestoreCheckpoint={putSession}
@@ -1737,8 +1741,16 @@ export default function App() {
               setShowRules(false);
               setGuideRequestId((id) => id + 1);
             } : undefined}
+            onShowWelcome={screen === 'intro' ? () => {
+              setShowRules(false);
+              setWelcomeWanted(true);
+            } : undefined}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showWelcome && <WelcomeTour key="welcome" onClose={() => setWelcomeWanted(false)} />}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -1781,6 +1793,7 @@ export default function App() {
       )}
 
       {quickHidden && <QuickHide onReturn={() => setQuickHidden(false)} />}
+      <DarkRoomVeil />
     </div>
   );
 }

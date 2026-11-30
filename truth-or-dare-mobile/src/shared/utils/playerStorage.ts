@@ -1,3 +1,5 @@
+// Synced from truth-or-dare-for-couples/src/utils/playerStorage.ts by scripts/sync-shared.mjs.
+// Do not edit here: change the web file, then run `npm run sync:shared`.
 import type { Player } from '../types';
 
 export const DEFAULT_PLAYER_1: Player = {
