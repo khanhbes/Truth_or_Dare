@@ -102,6 +102,21 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
   }
 
   const ideas = PARTNER_CARD_IDEAS[heat][type];
+  // Right under the box, not under the ideas and the list: on a short phone the page would
+  // otherwise need a scroll before "Xong" shows (smoke-game at 390×664, B4).
+  const actions = (
+    <div className="grid grid-cols-[auto_1fr] gap-2">
+      {!full && (
+        <button type="button" data-action="partner-add" onClick={guarded(add)} disabled={!cleanPartnerText(text)} className={`${BUTTON_QUIET} min-h-11 border-amber-200/40 text-amber-50`}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Thêm lá
+          <span className="text-xs font-normal tabular-nums text-neutral-400">{text.length}/{PARTNER_CARD_MAX_LENGTH}</span>
+        </button>
+      )}
+      <button type="button" data-action="partner-done" data-main-action onClick={guarded(finish)} className={`${BUTTON_PRIMARY} ${full ? 'col-span-2' : ''}`}>
+        {writer === 0 ? `Xong, đưa máy cho ${names[1]}` : 'Xong, vào bàn'}
+      </button>
+    </div>
+  );
   return (
     <EventPanel key={`write-${writer}`} labelledBy="partner-write-title" reduceMotion={reduceMotion}>
       <p className="text-sm font-semibold text-amber-200">{names[writer]} viết cho {names[recipient]} · {written.length}/{PARTNER_CARD_LIMIT}</p>
@@ -134,6 +149,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
             placeholder={type === 'dare' ? `${names[recipient]} sẽ làm gì?` : `${names[recipient]} sẽ trả lời câu gì?`}
             className={`w-full resize-none rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-[15px] text-white placeholder:text-neutral-400 ${FOCUS_RING} focus-visible:ring-offset-0`}
           />
+          {actions}
           <div className="flex flex-wrap items-center gap-1.5">
             <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
             {ideas.map((idea) => (
@@ -141,12 +157,6 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
                 <span className="truncate">{idea}</span>
               </button>
             ))}
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs tabular-nums text-neutral-400">{text.length}/{PARTNER_CARD_MAX_LENGTH}</span>
-            <button type="button" data-action="partner-add" onClick={guarded(add)} disabled={!cleanPartnerText(text)} className={`${BUTTON_QUIET} min-h-10 border-amber-200/40 text-amber-50`}>
-              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm lá
-            </button>
           </div>
         </div>
       )}
@@ -163,11 +173,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
           ))}
         </ul>
       )}
-      <div className="mt-4 grid gap-2">
-        <button type="button" data-action="partner-done" data-main-action onClick={guarded(finish)} className={BUTTON_PRIMARY}>
-          {writer === 0 ? `Xong, đưa máy cho ${names[1]}` : 'Xong, vào bàn'}
-        </button>
-      </div>
+      {full && <div className="mt-4">{actions}</div>}
     </EventPanel>
   );
 };

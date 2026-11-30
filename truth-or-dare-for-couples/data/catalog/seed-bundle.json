@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-08-26T10:12:08.165Z",
+  "createdAt": "2026-11-27T18:47:21.415Z",
   "sourceOrigin": "https://staging.true-or-dare-couples.pages.dev",
   "customCards": [
     {
@@ -554,22 +554,22 @@
       "isCustom": true,
       "deck": "standard",
       "progression": {
-        "difficultyStars": 2,
-        "turnAudience": "both"
+        "difficultyStars": 4,
+        "audience": "both"
       },
       "position": null
     },
     {
       "id": "custom-1787494469576",
       "type": "dare",
-      "level": "intimate",
+      "level": "gentle",
       "content": "Bạn nằm trên giường và bị bịt mắt, đối phương lấy thìa hoặc thước kẻ mơn trớn khắp cơ thể bạn, đánh nhẹ vào từng điểm nhạy cảm mà đối phương thích trong 1 phút",
       "icon": "heart",
       "isCustom": true,
       "timerSeconds": 60,
       "deck": "standard",
       "progression": {
-        "difficultyStars": 3,
+        "difficultyStars": 5,
         "turnAudience": "both"
       },
       "position": null
@@ -583,8 +583,8 @@
       "isCustom": true,
       "deck": "standard",
       "progression": {
-        "difficultyStars": 3,
-        "turnAudience": "both"
+        "difficultyStars": 1,
+        "audience": "both"
       },
       "position": null
     },
@@ -809,14 +809,19 @@
       "type": "dare",
       "level": "intimate",
       "content": "Đối phương ngậm ngụm nước, sau đó bạn nhận nước đó từ đối phương và chia nhau trong miệng, có thể dùng lưỡi để hỗ trợ thêm kích thích",
-      "icon": "kiss_hug",
       "isCustom": true,
       "deck": "standard",
       "progression": {
         "difficultyStars": 4,
         "turnAudience": "both"
       },
-      "position": null
+      "position": null,
+      "customImageId": "asset:2955852ccbf5d3e72736754e7502a049c87b1716bff6549727e628cc41883cde",
+      "appearance": {
+        "iconScale": 1.5,
+        "textScale": 1,
+        "iconTextGap": 8
+      }
     },
     {
       "id": "custom-1787451846063",
@@ -1123,7 +1128,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 6,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1144,7 +1149,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 6,
+        "difficultyStars": 7,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1155,7 +1160,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 6,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1177,7 +1182,7 @@
       },
       "deck": "position",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "turnAudience": "both",
         "partnerStages": [
           "empty"
@@ -1188,8 +1193,40 @@
         "turnAudience": "male",
         "orderGroup": 2,
         "rarity": "luxury",
-        "difficultyStars": 7
+        "difficultyStars": 8
       }
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam nằm ngửa, bạn nữ ngồi lên cổ anh ta, hơi nghiêng người về phía trước và quỳ gối sao cho vùng kín ngang tầm mặt anh ta. Tay bạn nam đặt trên đùi bạn nữ, và anh ta có thể dùng tay vuốt ve ngực hoặc giữ lấy tay cô ấy.",
+      "customImageId": "card-image:custom-1787207987099",
+      "deck": "position",
+      "hint": "Tư thế Emmanuel",
+      "id": "custom-1787207987099",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 10,
+        "family": "blowjob",
+        "orderGroup": 2,
+        "rarity": "luxury",
+        "recipient": "male"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
     },
     {
       "appearance": {
@@ -1205,7 +1242,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 7,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1216,7 +1253,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1237,7 +1274,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 7,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1248,7 +1285,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1269,7 +1306,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 8,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1280,7 +1317,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1301,7 +1338,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 8,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1312,39 +1349,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam nằm ngửa, bạn nữ ngồi lên cổ anh ta, hơi nghiêng người về phía trước và quỳ gối sao cho vùng kín ngang tầm mặt anh ta. Tay bạn nam đặt trên đùi bạn nữ, và anh ta có thể dùng tay vuốt ve ngực hoặc giữ lấy tay cô ấy.",
-      "customImageId": "card-image:custom-1787207987099",
-      "deck": "position",
-      "hint": "Tư thế Emmanuel",
-      "id": "custom-1787207987099",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "blowjob",
-        "orderGroup": 2,
-        "rarity": "luxury",
-        "recipient": "male"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1365,7 +1370,7 @@
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 9,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -1376,7 +1381,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 9,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1384,95 +1389,31 @@
       "type": "dare"
     },
     {
-      "id": "custom-1787314967179",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nam nằm xuống và bắt đầu thuram caube trước mặt bạn nữ trong 20 giây. Bạn nữ có thể giúp nhé",
-      "isCustom": true,
-      "customImageId": "asset:76502e93514ca7f6f4afe9f105b1201e72a38910c3f79b99e71faf2bebc78bd6",
       "appearance": {
         "iconScale": 1.8,
         "textScale": 0.9,
-        "iconTextGap": 22
-      },
-      "timerSeconds": 20,
-      "deck": "position",
-      "progression": {
-        "difficultyStars": 6,
-        "audience": "both",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "position": {
-        "family": "handjob",
-        "recipient": "male",
-        "orderGroup": 3,
-        "rarity": "luxury",
-        "difficultyStars": 6
-      }
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
+        "iconTextGap": 8
       },
       "content": "Bạn nữ đặt mình giữa hai chân anh ấy, lấy tay nhẹ nhàng vuốt caube và \"khoai\" của bạn nam",
-      "customImageId": "card-image:custom-1787224227727",
+      "customImageId": "asset:3a8b03a07ff65ceafd227a58aeb108d0492455a05fc1f426ad327bbee6bc6b1e",
       "deck": "position",
       "hint": "Tư thế Standard",
       "id": "custom-1787224227727",
       "isCustom": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 6,
         "family": "handjob",
+        "turnAudience": "female",
         "orderGroup": 3,
         "rarity": "luxury",
-        "recipient": "female"
+        "difficultyStars": 6
       },
       "progression": {
+        "difficultyStars": 5,
+        "turnAudience": "both",
         "actorStages": [
           "empty"
         ],
-        "audience": "both",
-        "difficultyStars": 6,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ dùng gối tựa lưng hoặc dựa vào vật gì đó thoải mái và chắc chắn, trong khi bạn nam nằm ngang trên đùi bạn nữ. Trong khi anh ấy bú vú bạn nữ, bạn nữ dùng tay còn lại gần caube của anh ấy để kích thích anh ấy.",
-      "customImageId": "card-image:custom-1787230294200",
-      "deck": "position",
-      "hint": "Tư thế The Cradle",
-      "id": "custom-1787230294200",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 6,
-        "family": "handjob",
-        "orderGroup": 3,
-        "rarity": "luxury",
-        "recipient": "female"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 6,
         "partnerStages": [
           "empty"
         ]
@@ -1494,7 +1435,7 @@
       "timerSeconds": 20,
       "deck": "position",
       "progression": {
-        "difficultyStars": 6,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1525,7 +1466,7 @@
       },
       "deck": "position",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1556,7 +1497,39 @@
       },
       "deck": "position",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
+        "audience": "both",
+        "actorStages": [
+          "empty"
+        ],
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "position": {
+        "family": "handjob",
+        "recipient": "both",
+        "orderGroup": 3,
+        "rarity": "luxury",
+        "difficultyStars": 7
+      }
+    },
+    {
+      "id": "custom-1787315131793",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Hai bạn ngồi đối diện nhau và thuram cho nhau xem trong 30 giây, các bạn không được giúp nhau đâu nhe!",
+      "isCustom": true,
+      "customImageId": "asset:6cf895da262fd0678497b95e2de703a7e4bf826f41c0c995109c7d9a5a7c9754",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 0.9,
+        "iconTextGap": 20
+      },
+      "timerSeconds": 30,
+      "deck": "position",
+      "progression": {
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1588,7 +1561,7 @@
       },
       "deck": "position",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1620,7 +1593,7 @@
       },
       "deck": "position",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1638,21 +1611,21 @@
       }
     },
     {
-      "id": "custom-1787315131793",
+      "id": "custom-1787314967179",
       "type": "dare",
       "level": "passionate",
-      "content": "Hai bạn ngồi đối diện nhau và thuram cho nhau xem trong 30 giây, các bạn không được giúp nhau đâu nhe!",
+      "content": "Bạn nam nằm xuống và bắt đầu thuram caube trước mặt bạn nữ trong 20 giây. Bạn nữ có thể giúp nhé",
       "isCustom": true,
-      "customImageId": "asset:6cf895da262fd0678497b95e2de703a7e4bf826f41c0c995109c7d9a5a7c9754",
+      "customImageId": "asset:76502e93514ca7f6f4afe9f105b1201e72a38910c3f79b99e71faf2bebc78bd6",
       "appearance": {
         "iconScale": 1.8,
         "textScale": 0.9,
-        "iconTextGap": 20
+        "iconTextGap": 22
       },
-      "timerSeconds": 30,
+      "timerSeconds": 20,
       "deck": "position",
       "progression": {
-        "difficultyStars": 8,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -1663,11 +1636,75 @@
       },
       "position": {
         "family": "handjob",
-        "recipient": "both",
+        "recipient": "male",
         "orderGroup": 3,
         "rarity": "luxury",
-        "difficultyStars": 8
+        "difficultyStars": 7
       }
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nữ dùng gối tựa lưng hoặc dựa vào vật gì đó thoải mái và chắc chắn, trong khi bạn nam nằm ngang trên đùi bạn nữ. Trong khi anh ấy bú vú bạn nữ, bạn nữ dùng tay còn lại gần caube của anh ấy để kích thích anh ấy.",
+      "customImageId": "card-image:custom-1787230294200",
+      "deck": "position",
+      "hint": "Tư thế The Cradle",
+      "id": "custom-1787230294200",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "handjob",
+        "orderGroup": 3,
+        "rarity": "luxury",
+        "recipient": "female"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nữ quỳ xuống bằng hai tay và hai đầu gối theo kiểu \"Doggy style\". Cô ấy gập đầu gối và dang rộng hai tay và đầu gối sang hai bên. bạn nam quỳ phía sau, ôm lấy eo cô ấy và áp sát thân mình vào người cô ấy. Anh ấy dùng một tay ôm lấy người yêu để giữ cho mọi thứ diễn ra suôn sẻ. Tay còn lại đặt phía trước để giữ thăng bằng.",
+      "customImageId": "card-image:custom-1787201616676",
+      "deck": "position",
+      "hint": "Tư thế Tight Squeeze",
+      "id": "custom-1787201616676",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
     },
     {
       "appearance": {
@@ -1694,7 +1731,103 @@
           "empty"
         ],
         "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 10,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam ngồi thẳng lưng trong khi bạn nữ ngồi trên đùi anh ta, đối mặt với anh ta và ôm nhau. Bạn nam đưa caube vào cobe và bạn nữ chủ động nhún nhẹ nhàng",
+      "customImageId": "card-image:custom-1787202068222",
+      "deck": "position",
+      "hint": "Tư thế Lotus Flower",
+      "id": "custom-1787202068222",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
         "difficultyStars": 7,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nữ quỳ xuống và nằm sấp, một tay đặt dọc theo thân, tay kia đặt sau lưng, hai chân dang rộng. Bạn nam quỳ giữa hai chân bạn nữ, hai chân dang rộng và hai bàn chân chạm vào nhau. Một tay bạn nam đặt lên cổ bạn nữ, tay kia nắm lấy cổ tay cong của cô ấy, như thể đang quay ra sau lưng.",
+      "customImageId": "card-image:custom-1787202487780",
+      "deck": "position",
+      "hint": "Tư thế Downward Dog",
+      "id": "custom-1787202487780",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 10,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam nằm nghiêng, hai chân duỗi thẳng, hơi dang ra nhưng hai bàn chân chạm vào nhau. bạn nữ nằm quay lưng về phía bạn nam, thậm chí hơi nghiêng sang một bên so với vị trí của anh ta. Hai chân cô ấy dang rộng, đầu gối cong, một tay bạn nam nắm lấy mắt cá chân của cô ấy, cô ấy đặt mình lên cùng một đầu gối, tay kia bạn nam có thể vuốt ve ngực cô ấy.",
+      "customImageId": "card-image:custom-1787202632802",
+      "deck": "position",
+      "hint": "Tư thế Unicorn",
+      "id": "custom-1787202632802",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1726,7 +1859,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1758,7 +1891,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1768,46 +1901,78 @@
     {
       "appearance": {
         "iconScale": 1.8,
+        "iconTextGap": 4,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam nằm ngửa và chỉ tận hưởng việc bạn nữ đóng vai trò chủ động và điều khiển diễn biến của cuộc yêu, trong khi cô ấy cưỡi lên caube của anh ta, giữ tư thế ngồi xổm.",
+      "customImageId": "card-image:custom-1787201390554",
+      "deck": "position",
+      "hint": "Tư thế Princess",
+      "id": "custom-1787201390554",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 8,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 20,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam đứng với hai chân rộng bằng vai. bạn nữ đứng quay lưng về phía anh ta, hai chân hơi dang ra và gập đầu gối, thân người cúi về phía trước, hai tay đưa ra sau lưng. bạn nam dùng tay nắm lấy cổ tay bạn nữ và thâm nhập vào cô ấy từ phía sau.",
+      "customImageId": "card-image:custom-1787202727381",
+      "deck": "position",
+      "hint": "Tư thế Prison Guard",
+      "id": "custom-1787202727381",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 8,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.7,
         "iconTextGap": 8,
         "textScale": 0.9
       },
-      "content": "Bạn và người yêu nằm nghiêng, áp sát vào nhau. Bạn nam ôm bạn nữ từ phía sau, thâm nhập từ phía sau",
-      "customImageId": "card-image:custom-1787214958700",
+      "content": "Bạn nữ nằm ngửa, hai chân duỗi thẳng và nâng lên. Bạn nam quỳ xuống bên cạnh mông bạn nữ, hai chân dang rộng. Bằng tay, bạn nam nắm lấy mắt cá chân của bạn tình và dang rộng hai chân cô ấy ra. Một tay bạn nữ vuốt ve cobe của mình, tay kia đặt lên đùi bạn nam.",
+      "customImageId": "card-image:custom-1787202937544",
       "deck": "position",
-      "hint": "Tư thế Spoon",
-      "id": "custom-1787214958700",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 7,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 7,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ quỳ xuống bằng hai tay và hai đầu gối theo kiểu \"Doggy style\". Cô ấy gập đầu gối và dang rộng hai tay và đầu gối sang hai bên. bạn nam quỳ phía sau, ôm lấy eo cô ấy và áp sát thân mình vào người cô ấy. Anh ấy dùng một tay ôm lấy người yêu để giữ cho mọi thứ diễn ra suôn sẻ. Tay còn lại đặt phía trước để giữ thăng bằng.",
-      "customImageId": "card-image:custom-1787201616676",
-      "deck": "position",
-      "hint": "Tư thế Tight Squeeze",
-      "id": "custom-1787201616676",
+      "hint": "Tư thế Captain",
+      "id": "custom-1787202937544",
       "isCustom": true,
       "level": "passionate",
       "position": {
@@ -1822,71 +1987,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 10,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam ngồi thẳng lưng trong khi bạn nữ ngồi trên đùi anh ta, đối mặt với anh ta và ôm nhau. Bạn nam đưa caube vào cobe và bạn nữ chủ động nhún nhẹ nhàng",
-      "customImageId": "card-image:custom-1787202068222",
-      "deck": "position",
-      "hint": "Tư thế Lotus Flower",
-      "id": "custom-1787202068222",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 8,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 10,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam nằm nghiêng, hai chân duỗi thẳng, hơi dang ra nhưng hai bàn chân chạm vào nhau. bạn nữ nằm quay lưng về phía bạn nam, thậm chí hơi nghiêng sang một bên so với vị trí của anh ta. Hai chân cô ấy dang rộng, đầu gối cong, một tay bạn nam nắm lấy mắt cá chân của cô ấy, cô ấy đặt mình lên cùng một đầu gối, tay kia bạn nam có thể vuốt ve ngực cô ấy.",
-      "customImageId": "card-image:custom-1787202632802",
-      "deck": "position",
-      "hint": "Tư thế Unicorn",
-      "id": "custom-1787202632802",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 8,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1918,7 +2019,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1950,7 +2051,39 @@
           "empty"
         ],
         "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn và người yêu nằm nghiêng, áp sát vào nhau. Bạn nam ôm bạn nữ từ phía sau, thâm nhập từ phía sau",
+      "customImageId": "card-image:custom-1787214958700",
+      "deck": "position",
+      "hint": "Tư thế Spoon",
+      "id": "custom-1787214958700",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
         "difficultyStars": 8,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -1982,167 +2115,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.7,
-        "iconTextGap": 14,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam ngồi trên giường với hai chân gập lại ở đầu gối và đặt bàn chân trên sàn. Bạn nữ ngồi lên hông, đối mặt với bạn nam, hai chân gập lại ở đầu gối và đặt lên hai bên mông của bạn nam. Bạn nữ đưa hai tay ra sau lưng và nắm chặt lại. Bạn nữ hơi ngả người ra sau, để bạn nam hôn lên ngực mình. Lòng bàn tay của bạn nam chạm mông cô ấy và di chuyển lên xuống.",
-      "customImageId": "card-image:custom-1787200034578",
-      "deck": "position",
-      "hint": "Tư thế Merger",
-      "id": "custom-1787200034578",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 4,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam nằm ngửa và chỉ tận hưởng việc bạn nữ đóng vai trò chủ động và điều khiển diễn biến của cuộc yêu, trong khi cô ấy cưỡi lên caube của anh ta, giữ tư thế ngồi xổm.",
-      "customImageId": "card-image:custom-1787201390554",
-      "deck": "position",
-      "hint": "Tư thế Princess",
-      "id": "custom-1787201390554",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ quỳ xuống và nằm sấp, một tay đặt dọc theo thân, tay kia đặt sau lưng, hai chân dang rộng. Bạn nam quỳ giữa hai chân bạn nữ, hai chân dang rộng và hai bàn chân chạm vào nhau. Một tay bạn nam đặt lên cổ bạn nữ, tay kia nắm lấy cổ tay cong của cô ấy, như thể đang quay ra sau lưng.",
-      "customImageId": "card-image:custom-1787202487780",
-      "deck": "position",
-      "hint": "Tư thế Downward Dog",
-      "id": "custom-1787202487780",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 20,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam đứng với hai chân rộng bằng vai. bạn nữ đứng quay lưng về phía anh ta, hai chân hơi dang ra và gập đầu gối, thân người cúi về phía trước, hai tay đưa ra sau lưng. bạn nam dùng tay nắm lấy cổ tay bạn nữ và thâm nhập vào cô ấy từ phía sau.",
-      "customImageId": "card-image:custom-1787202727381",
-      "deck": "position",
-      "hint": "Tư thế Prison Guard",
-      "id": "custom-1787202727381",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.7,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ nằm ngửa, hai chân duỗi thẳng và nâng lên. Bạn nam quỳ xuống bên cạnh mông bạn nữ, hai chân dang rộng. Bằng tay, bạn nam nắm lấy mắt cá chân của bạn tình và dang rộng hai chân cô ấy ra. Một tay bạn nữ vuốt ve cobe của mình, tay kia đặt lên đùi bạn nam.",
-      "customImageId": "card-image:custom-1787202937544",
-      "deck": "position",
-      "hint": "Tư thế Captain",
-      "id": "custom-1787202937544",
-      "isCustom": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 9,
-        "family": "have_sex",
-        "orderGroup": 4,
-        "rarity": "mythic",
-        "recipient": "both"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 9,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -2174,7 +2147,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 9,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -2206,7 +2179,39 @@
           "empty"
         ],
         "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.7,
+        "iconTextGap": 14,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam ngồi trên giường với hai chân gập lại ở đầu gối và đặt bàn chân trên sàn. Bạn nữ ngồi lên hông, đối mặt với bạn nam, hai chân gập lại ở đầu gối và đặt lên hai bên mông của bạn nam. Bạn nữ đưa hai tay ra sau lưng và nắm chặt lại. Bạn nữ hơi ngả người ra sau, để bạn nam hôn lên ngực mình. Lòng bàn tay của bạn nam chạm mông cô ấy và di chuyển lên xuống.",
+      "customImageId": "card-image:custom-1787200034578",
+      "deck": "position",
+      "hint": "Tư thế Merger",
+      "id": "custom-1787200034578",
+      "isCustom": true,
+      "level": "passionate",
+      "position": {
         "difficultyStars": 10,
+        "family": "have_sex",
+        "orderGroup": 4,
+        "rarity": "mythic",
+        "recipient": "both"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -2238,7 +2243,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 10,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -2267,7 +2272,7 @@
       },
       "progression": {
         "audience": "both",
-        "difficultyStars": 10
+        "difficultyStars": 5
       },
       "type": "dare"
     },
@@ -2296,427 +2301,12 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 10,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
       },
       "type": "dare"
-    },
-    {
-      "id": "custom-p0-g-d-1",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Đan mười ngón tay vào tay đối phương, nhìn thẳng vào mắt nhau và mỉm cười trong 20 giây không được quay đi.",
-      "hint": "Ai bật cười trước phải hôn nhẹ lên mu bàn tay người kia.",
-      "icon": "eyes",
-      "isCustom": true,
-      "timerSeconds": 20,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "both",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-2",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Dùng đầu ngón tay vẽ một chữ cái hoặc hình trái tim lên lòng bàn tay đối phương (đối phương nhắm mắt) để họ đoán.",
-      "hint": "Chạm thật chậm để người ấy cảm nhận từng nét.",
-      "icon": "heart",
-      "isCustom": true,
-      "timerSeconds": 30,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "both",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-3",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Thì thầm vào tai đối phương 3 điều ở họ khiến bạn thấy may mắn khi có họ bên cạnh.",
-      "hint": "Giữ khoảng cách thật gần và nói bằng giọng nhỏ nhất có thể.",
-      "icon": "whisper",
-      "isCustom": true,
-      "timerSeconds": 30,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "both",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-4",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Tựa trán vào trán đối phương, nhắm mắt và cùng hít thở sâu theo cùng một nhịp trong 20 giây.",
-      "hint": "Cảm nhận hơi thở và hơi ấm của nhau.",
-      "icon": "heart",
-      "isCustom": true,
-      "timerSeconds": 20,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "both",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-5",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Bạn nam vòng tay ôm bạn nữ từ phía sau, đặt cằm lên vai cô ấy và đung đưa nhẹ trong 25 giây.",
-      "hint": "Một cái ôm ấm áp không cần nói lời nào.",
-      "icon": "heart",
-      "isCustom": true,
-      "timerSeconds": 25,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "male",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-6",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Bạn nữ dùng hai tay áp nhẹ lên má bạn nam, nhìn vào mắt anh ấy và đặt một nụ hôn lên chóp mũi hoặc trán.",
-      "hint": "Cử chỉ dịu dàng khởi đầu cuộc vui.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 20,
-      "deck": "standard",
-      "heat": 2,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 1,
-        "turnAudience": "female",
-        "heat": 2,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-7",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Massage nhẹ nhàng vùng vai, gáy và cổ cho đối phương trong 45 giây, vừa làm vừa hỏi xem họ thích lực mạnh hay nhẹ.",
-      "hint": "Chú ý phản ứng trên khuôn mặt người ấy.",
-      "icon": "heart",
-      "isCustom": true,
-      "timerSeconds": 45,
-      "deck": "standard",
-      "heat": 3,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 2,
-        "turnAudience": "both",
-        "heat": 3,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-g-d-8",
-      "type": "dare",
-      "level": "gentle",
-      "content": "Hôn lần lượt lên 3 vị trí trên khuôn mặt đối phương (trừ môi) và ở mỗi vị trí hãy nói một lời khen ngắn.",
-      "hint": "Ví dụ: mí mắt, má, chóp mũi, thái dương.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 30,
-      "deck": "standard",
-      "heat": 3,
-      "phaseTag": "gentle",
-      "progression": {
-        "difficultyStars": 2,
-        "turnAudience": "both",
-        "heat": 3,
-        "phaseTag": "gentle"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-p-t-1",
-      "type": "truth",
-      "level": "passionate",
-      "content": "Kịch bản \"nhập vai\" hoặc bối cảnh táo bạo nào mà bạn từng âm thầm tưởng tượng cùng đối phương nhưng chưa bao giờ nói ra?",
-      "hint": "Hãy chia sẻ thật chi tiết không gian và vai trò của hai người.",
-      "icon": "whisper",
-      "isCustom": true,
-      "deck": "standard",
-      "heat": 8,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "both",
-        "heat": 8,
-        "phaseTag": "passionate"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-p-t-2",
-      "type": "truth",
-      "level": "passionate",
-      "content": "Khoảnh khắc nào trên giường giữa hai chúng ta từng khiến bạn mất kiểm soát và sung sướng nhất từ trước tới nay?",
-      "hint": "Một cử chỉ, một âm thanh hay một tư thế cụ thể?",
-      "icon": "heart",
-      "isCustom": true,
-      "deck": "standard",
-      "heat": 8,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "both",
-        "heat": 8,
-        "phaseTag": "passionate"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-p-t-3",
-      "type": "truth",
-      "level": "passionate",
-      "content": "Ngay lúc này, nếu được yêu cầu đối phương dùng miệng hoặc tay chạm vào một điểm duy nhất trên cơ thể bạn trong 1 phút, bạn chọn đâu và theo cách nào?",
-      "hint": "Hãy mô tả tốc độ và cảm giác bạn muốn.",
-      "icon": "kiss",
-      "isCustom": true,
-      "deck": "standard",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "both",
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-p-t-4",
-      "type": "truth",
-      "level": "passionate",
-      "content": "Bạn nam: hình ảnh hoặc biểu cảm nào của bạn nữ khi hai người gần gũi khiến bạn bị kích thích mạnh nhất mỗi khi nhớ lại?",
-      "hint": "Ánh mắt, tiếng thở hay tư thế của cô ấy?",
-      "icon": "eyes",
-      "isCustom": true,
-      "deck": "standard",
-      "heat": 8,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "male",
-        "heat": 8,
-        "phaseTag": "passionate"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-p-t-5",
-      "type": "truth",
-      "level": "passionate",
-      "content": "Bạn nữ: cách chạm hoặc nhịp độ nào của bạn nam khiến cơ thể bạn tan chảy nhanh nhất trước khi cả hai thực sự hòa vào nhau?",
-      "hint": "Hãy chỉ dẫn thẳng thắn điều làm bạn thăng hoa nhất.",
-      "icon": "whisper",
-      "isCustom": true,
-      "deck": "standard",
-      "heat": 8,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "female",
-        "heat": 8,
-        "phaseTag": "passionate"
-      },
-      "position": null
-    },
-    {
-      "id": "custom-p0-pos-9-1",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nam nằm ngửa, bạn nữ xoay ngược người nằm phía trên (tư thế 69) hoặc cả hai nằm nghiêng 69 để cùng lúc kích thích bằng miệng cho nhau theo nhịp chậm rồi tăng dần.",
-      "hint": "Tư thế Mutual 69 · Giữ nhịp đồng điệu với hơi thở của đối phương.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 60,
-      "deck": "position",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "both",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ],
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": {
-        "family": "oral",
-        "turnAudience": "both",
-        "orderGroup": 1,
-        "rarity": "luxury",
-        "difficultyStars": 9
-      }
-    },
-    {
-      "id": "custom-p0-pos-9-2",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nữ ngồi trên mép bàn hoặc thành ghế cao, hai chân gác lên vai bạn nam khi anh ấy quỳ phía trước chăm sóc cobe; đồng thời bạn nữ cúi người hoặc dùng tay kích thích lại anh ấy.",
-      "hint": "Tư thế Elevated Throne · Giao tiếp bằng ánh mắt và độ siết của đôi chân.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 60,
-      "deck": "position",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "both",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ],
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": {
-        "family": "oral",
-        "turnAudience": "both",
-        "orderGroup": 1,
-        "rarity": "luxury",
-        "difficultyStars": 9
-      }
-    },
-    {
-      "id": "custom-p0-pos-9-3",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nam đứng tựa lưng vào tường, bạn nữ quỳ phía trước và dùng cả miệng lẫn lưỡi chăm sóc caube từ gốc đến đỉnh kết hợp ngước mắt nhìn bạn nam.",
-      "hint": "Tư thế Wall Worship · Kết hợp tay vuốt nhẹ phần đùi trong của anh ấy.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 60,
-      "deck": "position",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "female",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ],
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": {
-        "family": "blowjob",
-        "turnAudience": "female",
-        "orderGroup": 2,
-        "rarity": "luxury",
-        "difficultyStars": 9
-      }
-    },
-    {
-      "id": "custom-p0-pos-9-4",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nam nằm ngửa, bạn nữ ngồi kẹp hai bên đùi anh ấy, dùng dầu hoặc nước bọt làm ẩm rồi kết hợp cả hai tay cùng nhịp lưỡi mơn trớn đỉnh caube theo nhịp nhanh – chậm xen kẽ.",
-      "hint": "Tư thế Tease & Edge · Đưa anh ấy sát ngưỡng cao trào rồi chậm lại.",
-      "icon": "heart",
-      "isCustom": true,
-      "timerSeconds": 60,
-      "deck": "position",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "female",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ],
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": {
-        "family": "handjob",
-        "turnAudience": "female",
-        "orderGroup": 3,
-        "rarity": "luxury",
-        "difficultyStars": 9
-      }
-    },
-    {
-      "id": "custom-p0-pos-9-5",
-      "type": "dare",
-      "level": "passionate",
-      "content": "Bạn nữ nằm ngửa với một chiếc gối kê dưới hông để nâng cao vùng nhạy cảm; bạn nam nằm sấp giữa hai chân cô ấy, dùng lưỡi kích thích đồng thời kết hợp 1–2 ngón tay đưa vào cobe theo nhịp cong lên trên.",
-      "hint": "Tư thế Dual Wave · Phối hợp nhịp lưỡi và ngón tay cùng lúc.",
-      "icon": "kiss",
-      "isCustom": true,
-      "timerSeconds": 60,
-      "deck": "position",
-      "heat": 9,
-      "phaseTag": "passionate",
-      "progression": {
-        "difficultyStars": 5,
-        "turnAudience": "male",
-        "actorStages": [
-          "empty"
-        ],
-        "partnerStages": [
-          "empty"
-        ],
-        "heat": 9,
-        "phaseTag": "passionate"
-      },
-      "position": {
-        "family": "oral",
-        "turnAudience": "male",
-        "orderGroup": 1,
-        "rarity": "luxury",
-        "difficultyStars": 9
-      }
     }
   ],
   "editedCards": [
@@ -2798,6 +2388,86 @@
       "type": "truth"
     },
     {
+      "id": "x-frame-t1-both-01",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Bạn nhớ nhất điều gì trong lần nhắn tin hoặc gọi điện đầu tiên giữa hai người?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-02",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Món quà nào của đối phương làm bạn vui nhất?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-03",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Bạn thích đối phương chủ động nhắn tin hay gọi điện hơn?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-04",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Nếu đặt cho đối phương một danh hiệu dễ thương, bạn sẽ đặt là gì?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-05",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Bạn có thích đối phương nhắn tin ngọt ngào không?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-06",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Bạn thích kiểu bất ngờ nào từ đối phương: quà nhỏ, lời nhắn hay buổi hẹn?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-07",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Màu sắc nào bạn thấy hợp với đối phương nhất?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-08",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Nếu đối phương là một loài động vật dễ thương, đó sẽ là con gì?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-09",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Lần đầu tiên bạn thấy nhớ đối phương là khi nào?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-t1-both-10",
+      "type": "truth",
+      "level": "gentle",
+      "content": "Bạn thích cùng đối phương làm việc gì vào một ngày cuối tuần lười biếng?",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
       "content": "Gửi một tin nhắn ngắn ngọt ngào vào điện thoại đối phương ngay lúc này.",
       "id": "g-d-10",
       "level": "gentle",
@@ -2808,15 +2478,24 @@
       "type": "dare"
     },
     {
-      "content": "Mát - xa bàn chân và bắp chân của đối phương trong 20 giây",
       "id": "g-d-11",
+      "type": "dare",
       "level": "gentle",
+      "content": "Mát - xa bàn chân và bắp chân của đối phương trong 20 giây",
       "progression": {
         "audience": "current",
         "difficultyStars": 1
       },
+      "phaseTag": "gentle",
+      "heat": 2,
       "timerSeconds": 20,
-      "type": "dare"
+      "customImageId": "asset:259820f5dfc7d6ce80aadd1885c326b3690188b727bf18d80f694f148016355b",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
       "id": "g-t-2",
@@ -2878,61 +2557,120 @@
         "difficultyStars": 2,
         "turnAudience": "both",
         "intimacyGain": 4
+      },
+      "customImageId": "asset:a2600398b1aeb4cb188dbfd5c36cf687580c39c98a34211a8ae2f8d655d2d2cc",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "g-d-2",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Dùng bàn tay chạm nhẹ lên khuôn mặt đối phương, lên má trong 20 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "timerSeconds": 19,
+      "customImageId": "asset:070c9a43dc1ec12e45f3dc50d0579890e6b216f46122c3fdf04464476a987393",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "g-d-3",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Nắm tay đối phương trong 20 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "timerSeconds": 20,
+      "customImageId": "asset:1d3e2eb6987ef526936d8bc3989656e362792200a9c95ca2ce6af2acac2fc58d",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "g-d-6",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Thơm 2 má của đối phương",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "progression": {
+        "audience": "current",
+        "difficultyStars": 2
+      },
+      "customImageId": "asset:f7a4c75cb9734a72206f8edfd7945302a7f6a616a5652eb3e90c91eb09f0271e",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "g-d-7",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Ôm đối phương từ đằng sau trong 20 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "progression": {
+        "audience": "current",
+        "difficultyStars": 2
+      },
+      "illustrationOverride": true,
+      "timerSeconds": 20,
+      "customImageId": "asset:e1557c697ef1e1a9053ce3d7d656e1c9e624c122575538425c1baccb5c32fec4",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
       }
     },
     {
-      "content": "Dùng bàn tay chạm nhẹ lên khuôn mặt đối phương, lên má trong 20 giây",
-      "id": "g-d-2",
-      "level": "gentle",
-      "timerSeconds": 19,
-      "type": "dare"
-    },
-    {
-      "content": "Nắm tay đối phương trong 20 giây",
-      "id": "g-d-3",
-      "level": "gentle",
-      "timerSeconds": 20,
-      "type": "dare"
-    },
-    {
-      "content": "Thơm 2 má của đối phương",
-      "id": "g-d-6",
-      "level": "gentle",
-      "progression": {
-        "audience": "current",
-        "difficultyStars": 2
-      },
-      "type": "dare"
-    },
-    {
-      "content": "Ôm đối phương từ đằng sau trong 20 giây",
-      "icon": "kiss_shoulder",
-      "id": "g-d-7",
-      "illustrationOverride": true,
-      "level": "gentle",
-      "progression": {
-        "audience": "current",
-        "difficultyStars": 2
-      },
-      "timerSeconds": 20,
-      "type": "dare"
-    },
-    {
-      "content": "Đặt một nụ hôn nhẹ nhàng lên trán đối phương để thể hiện sự nuông chiều.",
       "id": "g-d-8",
+      "type": "dare",
       "level": "gentle",
+      "content": "Đặt một nụ hôn nhẹ nhàng lên trán đối phương để thể hiện sự nuông chiều.",
+      "phaseTag": "gentle",
+      "heat": 2,
       "progression": {
         "audience": "current",
         "difficultyStars": 2
       },
-      "type": "dare"
+      "customImageId": "asset:436a18a0fb06c98397e6d19c740135b9e3cb4fc26cde721a51f20b8d323097f7",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
-      "content": "Mát-xa nhẹ vùng vai và cổ cho đối phương trong 30 giây.",
       "id": "g-d-9",
+      "type": "dare",
       "level": "gentle",
+      "content": "Mát-xa nhẹ vùng vai và cổ cho đối phương trong 30 giây.",
       "timerSeconds": 30,
-      "type": "dare"
+      "phaseTag": "gentle",
+      "heat": 2,
+      "customImageId": "asset:095409c67936a7c636dada93ff10c59ec518f7f467924c6f69c8d80af8a3bccc",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
       "content": "Thì thầm vào tai của đối phương 1 câu ngọt ngào",
@@ -2945,15 +2683,24 @@
       "type": "dare"
     },
     {
-      "content": "Chạm hai mũi với nhau trong 10 giây",
       "id": "g-d-13",
+      "type": "dare",
       "level": "gentle",
+      "content": "Chạm hai mũi với nhau trong 10 giây",
+      "timerSeconds": 10,
       "progression": {
         "audience": "both",
         "difficultyStars": 2
       },
-      "timerSeconds": 10,
-      "type": "dare"
+      "phaseTag": "gentle",
+      "heat": 2,
+      "customImageId": "asset:dd4b5254d5d514139a7603df43de66155318fc53f5578c5502527fcd8fdaee6a",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
       "content": "Thẻ này sẽ đổi lượt cho đối phương",
@@ -2961,11 +2708,7 @@
       "id": "g-d-14",
       "illustrationOverride": true,
       "level": "gentle",
-      "type": "dare",
-      "progression": {
-        "difficultyStars": 2,
-        "turnAudience": "both"
-      }
+      "type": "dare"
     },
     {
       "content": "Hai bạn nắm tay nhau và cùng ước một điều nhưng không nói ra",
@@ -2982,15 +2725,313 @@
       "type": "dare",
       "level": "gentle",
       "content": "Hai bạn hãy ôm nhau trong 20 giây",
-      "icon": "kiss_mistletoe",
+      "phaseTag": "gentle",
+      "heat": 2,
       "timerSeconds": 20,
-      "illustrationOverride": true
+      "illustrationOverride": true,
+      "customImageId": "asset:223d1fae1dfd8d30d26fcd6bc35cf67e3b86db91b537fbcb0277b29fc938fca5",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      }
     },
     {
       "id": "i-d-12",
       "type": "dare",
       "level": "gentle",
       "content": "Nâng nhẹ bàn tay đối phương và đặt một nụ hôn chậm lên mu bàn tay họ."
+    },
+    {
+      "id": "x-cloth-2-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Cởi giúp người ấy 1 món đồ ngoài thật chậm, vừa cởi vừa nhìn vào mắt họ.",
+      "hint": "Người được cởi chọn món nào sẽ được bỏ.",
+      "phaseTag": "gentle",
+      "heat": 3,
+      "customImageId": "asset:0cbc2a36d7507ad835627a3461a52fcf0c43ce548970718ad61b7e69629cdd90",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-cloth-2-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Tự cởi 1 món đồ trên người trong 10 giây",
+      "phaseTag": "gentle",
+      "heat": 3
+    },
+    {
+      "id": "x-cloth-2-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Người ấy nhắm mắt. Bạn cởi giúp họ 1 món đồ ngoài",
+      "phaseTag": "gentle",
+      "heat": 3
+    },
+    {
+      "id": "x-frame-d1-both-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Thay nhau đút cho nhau một miếng đồ ăn hoặc ngụm nước",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:dd4d2d7aa6233d728cb4aef37c08663d2f91131ac7a665e28454c92638474ac1",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-both-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Cùng nhau ngồi sát lại và quấn chung một chiếc chăn hoặc khăn trong 30 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "timerSeconds": 30,
+      "customImageId": "asset:2189dd48efd00a88ba00b97a68b9376da2c204e4580b9e5ae48c781fb934a1d5",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-both-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn đứng sau xoa nhẹ hai bên thái dương cho đối phương",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:150fef300b6a9d2bc179cb9c0dc0271452402105bfdef29787916b2d24e12047",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-both-04",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Hai bạn đọ mắt với nhau xem ai nhắm mắt trước",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:94532f7185a0ee072f7b890e942167fd0d741dad206455f9a1998cf56fdaa3ad",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-female-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn được phép nựng má bạn nam",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:61ee6b327f0b60015ed051c518776fb81bf9dbe09ae65c9f8c4f1ed32e9ccf3d",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-female-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn nữ vòng tay ôm cổ bạn nam và thì thầm \"em yêu anh\"",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:57eefff060c367bd8e8d6e5f8656c09603416a4f0e326980259e005c9c0c6a8e",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-female-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn được véo mũi bạn nam 1 cái",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:d3ff42f7e43e476f099c076c62b92e5195a8d3be6bdb718b7780cf3de8cf39e3",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-female-04",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn bóp vai cho đối phương",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:bf279339b8fa43b24f08a60bf28d8dca325659b6c5d71373985d7c8748e2ba49",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-male-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn nam chỉnh lại tóc mái hoặc vuốt tóc cho bạn nữ",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:85d22d14209dec84d04a893a9a2665ea3e6b18d466fa70f44e514fdb844264f9",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-male-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn chạm trán mình vào trán bạn nữ một cách tình cảm",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:9ff4eef97d2cf82ca2c7d72cbf0915e5c6e2ce20857a92fabf13f760fb425a7c",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-male-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn được phép nựng má bạn nữ",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:9d8370162a86f00ae7d64f66c5fa0ced142c549c1c31bc162dddcc1c13555b0d",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d1-male-04",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn nắm tay bạn nữ và xoay bạn nữ một vòng như  nhảy 1 điệu xoay tròn",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "customImageId": "asset:8f0e3da8f152015d80b138b7af8739354c18c665a35b9e7f4217a9be1f6d7a2f",
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d2-both-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Cả hai chơi nối chữ bắt đầu từ bạn, chữ bắt đầu là chữ \"Tình\"",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "hint": "Ai thua sẽ phải thơm đối phương nhe"
+    },
+    {
+      "id": "x-frame-d2-female-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn hãy ôm anh ấy từ phía sau",
+      "icon": "heart",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d2-female-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Hôn lên ngón tay mình rồi chạm ngón tay đó lên môi anh",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-d2-female-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Cù chân anh ấy trong 15 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "timerSeconds": 15
+    },
+    {
+      "id": "x-frame-d2-female-04",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Để đối phương cù bạn trong 15 giây",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-d2-male-01",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn hãy cõng bạn nữ lên trong 20 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "timerSeconds": 20
+    },
+    {
+      "id": "x-frame-d2-male-02",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn hãy bế bạn nữ trong 20 giây",
+      "phaseTag": "gentle",
+      "heat": 2,
+      "timerSeconds": 20
+    },
+    {
+      "id": "x-frame-d2-male-03",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn dùng ngón tay nhẹ nhàng nâng cằm bạn nữ lên rồi hôn cô ấy.",
+      "phaseTag": "gentle",
+      "heat": 2
+    },
+    {
+      "id": "x-frame-d2-male-04",
+      "type": "dare",
+      "level": "gentle",
+      "content": "Bạn ôm bạn nữ từ phía sau",
+      "phaseTag": "gentle",
+      "heat": 2
     },
     {
       "id": "i-d-8",
@@ -3002,11 +3043,7 @@
         "difficultyStars": 1,
         "audience": "both"
       },
-      "illustrationOverride": true,
-      "timerSeconds": null,
-      "gameplayEffect": {
-        "kind": "pass_turn"
-      }
+      "illustrationOverride": true
     },
     {
       "id": "i-t-2",
@@ -3049,6 +3086,185 @@
       "type": "dare",
       "level": "intimate",
       "content": "Dùng môi hôn vào hai vài của đối phương"
+    },
+    {
+      "id": "x-cloth-3-04",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Đứng đối mặt nhau, mỗi người cởi giúp đối phương 1 món đồ cùng một lúc.",
+      "phaseTag": "intimate",
+      "heat": 6
+    },
+    {
+      "id": "x-frame-d3-both-01",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Ôm eo người kia từ phía sau và hôn nhẹ lên cổ",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:d297c527e0d15c476087de2d8cd67c67d08af3f9e21fa7b7ecd0d39d4b704f70",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 6
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-both-02",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Bịt mắt một người, người kia dùng ngón tay chạm nhẹ lên các vị trí trên cơ thể",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:4e44ce23f4594e9ff1935393cb2ea66c62e78efc5f9faee20bc3f1ffe01a6be8",
+      "appearance": {
+        "iconScale": 1.5,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-female-01",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Bạn nhẹ nhàng chạm tay lên ngực bạn nam",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:0a4e8dc122ca6bc6278fe5e1e2a45e5d6cc91fd496f0a3c31bdd9f95bae3628c",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "timerSeconds": 30,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-female-02",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Ngồi vào lòng bạn trai và vòng tay qua cổ anh ấy",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:2a8c876c63d9da86b0403da1cf923b20dbd666dfee2ffd3a50ffba0be38d5ca2",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-female-03",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Bịt mắt bạn nam và hôn 3 vị trí bất kì",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:bad26e07f53c51f6b67b9d0a566e07447d90929da7e46633ae3b0d90150782f3",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-female-04",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Thổi nhẹ vào 2 tai của anh ấy",
+      "icon": "location",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-female-05",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Bạn hãy hôn nhẹ vào sau tai rồi xuống cổ của anh ấy",
+      "icon": "kiss_hug",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-male-01",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Ngồi lên đùi đối phương và nhìn nhau, có thể ôm nhau",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:ddcc2e3a28dfd209f8bcb65c1fa056cad0bdf7b1cb88fd6d53049fc953a1fbb6",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-male-02",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Cho người kia tựa lưng vào ngực mình và ôm từ phía sau",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:fda90760cc7a308d5d55f08bf1036a82b3d137aed65419ada3ff9374a3a73846",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-male-03",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Vuốt tóc hoặc massage da đầu cho người kia",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:2eadf55b0c81da83566aa4ab26aa40eac36cee4b0c584dce9f36656c7d52f636",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-male-04",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Dùng miệng thổi nhẹ lên tai hoặc cổ người kia",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:ab4695204646f311c4947ef0d9e1e8fab4f0398a63a1278bef09f17443392f03",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-d3-male-05",
+      "type": "dare",
+      "level": "intimate",
+      "content": "Kề má vào má bạn nữ",
+      "phaseTag": "intimate",
+      "heat": 5,
+      "customImageId": "asset:b683d8e24f245eaea01bde1d92ec8b895f3d6761a5d83a54cc878f56d216d352",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
       "id": "i-t-13",
@@ -3295,11 +3511,28 @@
       "id": "p-d-5",
       "type": "dare",
       "level": "passionate",
-      "content": "Ngồi lên đùi đối phương trong 2 lượt.",
+      "content": "Ngồi lên đùi đối phương trong 1 lượt.",
+      "phaseTag": "passionate",
+      "heat": 8,
       "progression": {
         "difficultyStars": 4,
         "audience": "both"
       }
+    },
+    {
+      "id": "p-d-8",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Trao một nụ hôn cháy bỏng kéo dài 30 giây không ngắt quãng.",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "customImageId": "asset:03653aa27fe243615bb8a3985a704d6bcb5e0370ea2f4837f06b95cf3acad629",
+      "appearance": {
+        "iconScale": 1.4,
+        "textScale": 1,
+        "iconTextGap": 8
+      },
+      "illustrationOverride": true
     },
     {
       "id": "p-d-9",
@@ -3315,52 +3548,199 @@
       "hint": "Bạn vẫn có thể hủy hoặc chọn phương án khác."
     },
     {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ nâng khuỷu tay lên, hai chân hơi dang ra và giữ thẳng người, đầu cúi xuống. bạn nam quỳ giữa hai chân bạn nữ sao cho bàn chân cô ấy đặt trên đầu gối mình. Anh ta cúi người về phía trước và nắm lấy đùi người tình, vừa vuốt ve vừa kích thích cobe bằng một tay hoặc dùng ngón tay vuốt ve cobe  của người tình để giúp nàng đạt cực khoái nhanh hơn.",
-      "customImageId": "card-image:pos-blowjob-male",
-      "hint": "Tư thế Forbidden Fruit",
-      "id": "pos-blowjob-male",
-      "illustrationOverride": true,
+      "id": "x-frame-d4-female-01",
+      "type": "dare",
       "level": "passionate",
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
+      "content": "Bạn hãy mát-xa đùi trong cho bạn nam",
+      "icon": "kiss_temple",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "illustrationOverride": true
     },
     {
+      "id": "x-frame-d4-female-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn hãy hôn nhẹ 2 núm rồi dần xuống dưới rốn bạn nam",
+      "phaseTag": "passionate",
+      "heat": 8
+    },
+    {
+      "id": "x-frame-d4-male-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn hãy hôn nhẹ vào sau tai và  dần xuống cổ của cô ấy",
+      "phaseTag": "passionate",
+      "heat": 8
+    },
+    {
+      "id": "x-frame-d4-male-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nam nắm hai tay bạn nữ ép nhẹ lên đầu khi hôn cô ấy 15 giây",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "timerSeconds": 15
+    },
+    {
+      "id": "x-frame-pos-blowjob-female-7-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nam ngồi thẳng trên ghế, bạn nữ nằm lên trên đùi bạn nam và bắt đầu bú caube",
+      "phaseTag": "passionate",
+      "heat": 9
+    },
+    {
+      "id": "x-frame-pos-blowjob-female-7-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nam đứng cạnh mép giường. Bạn nữ nằm ngửa, trượt người ra mép cho đến khi đầu ngửa hẳn ra ngoài không khí, miệng ngang tầm caube; anh ta đỡ đầu cô ấy bằng hai tay.",
+      "phaseTag": "passionate",
+      "heat": 9,
+      "hint": "Tư thế The Waterfall"
+    },
+    {
+      "id": "x-frame-pos-blowjob-female-8-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm ngửa trên sofa, đầu ngửa ra ngoài mép. Bạn nam đứng phía trên đầu cô ấy, hai tay giữ vai, hông đẩy và đút cu vào mồm chậm; cô ấy dùng một tay vuốt phần gốc.",
+      "phaseTag": "passionate",
+      "heat": 10,
+      "hint": "Tư thế The Bat"
+    },
+    {
+      "id": "x-frame-pos-blowjob-female-9-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nam ngồi trên ghế, hai tay để đằng sau. Bạn nữ quỳ giữa hai chân, chỉ dùng miệng và hơi thở, không dùng tay, chậm rãi liếm và bú",
+      "icon": "kiss_rain",
+      "phaseTag": "passionate",
+      "heat": 10,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-pos-blowjob-male-6-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm ngửa hai chân giơ lên, bạn nam liếm cobe",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "customImageId": "asset:e149dc13104d0e9b978de1afd53a8e7ae857ad6b7d371ff5a5cae1c2a51bed24",
       "appearance": {
         "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
+        "textScale": 1,
+        "iconTextGap": 8
       },
-      "content": "Bạn nữ ngồi lên bụng bạn nam, hướng mặt về phía chân anh ấy, để anh ấy có thể dễ dàng nhìn/sờ vào mông bạn.",
-      "customImageId": "card-image:pos-handjob-female",
-      "hint": "Tư thế The Rear View",
-      "id": "pos-handjob-female",
-      "illustrationOverride": true,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-pos-blowjob-male-6-02",
+      "type": "dare",
       "level": "passionate",
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 6,
-        "partnerStages": [
-          "empty"
-        ]
+      "content": "Bạn nữ nằm ngửa, bạn nam nằm úp lên người bạn nữ và bú vú",
+      "phaseTag": "passionate",
+      "heat": 8
+    },
+    {
+      "id": "x-frame-pos-blowjob-male-7-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm sấp, gối kê dưới hông để mông hơi nhô cao, hai chân hơi dang. Bạn nam quỳ phía sau, hai tay nâng đùi cô ấy lên, cúi đầu xuống và bú từ phía sau.",
+      "phaseTag": "passionate",
+      "heat": 9,
+      "hint": "Tư thế Prone Feast"
+    },
+    {
+      "id": "x-frame-pos-blowjob-male-8-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm ngửa trên mép giường, mông sát rìa, hai chân gác lên vai bạn nam khi anh ấy quỳ dưới sàn. Anh ta kéo hông cô ấy sát miệng mình, hai tay luồn dưới mông đỡ lấy; cô ấy buông một tay xuống vuốt tóc anh ta.",
+      "phaseTag": "passionate",
+      "heat": 10
+    },
+    {
+      "id": "x-frame-pos-handjob-male-6-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm sấp nửa người, nửa tỉnh. Bạn nam nằm nghiêng phía sau, một tay vòng qua hông, tay kia luồn xuống dưới từ phía sau, cằm tựa vai cô ấy.",
+      "phaseTag": "passionate",
+      "heat": 8
+    },
+    {
+      "id": "x-frame-pos-handjob-male-7-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm ngửa, hai tay bị một tay bạn nam giữ trên đầu. Tay còn lại anh ta dùng để làm cô ấy, không cho cô ấy che lại.",
+      "phaseTag": "passionate",
+      "heat": 9,
+      "hint": "Tư thế One Hand Tied"
+    },
+    {
+      "id": "x-frame-pos-handjob-male-8-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ quỳ chống bốn điểm trên giường. Bạn nam quỳ phía sau, ngực áp sát lưng cô ấy, một tay giữ hông, tay kia luồn xuống từ phía sau.",
+      "phaseTag": "passionate",
+      "heat": 10,
+      "hint": "Tư thế The Rear Altar"
+    },
+    {
+      "id": "x-frame-pos-handjob-male-8-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ ngồi trên đùi bạn nam, quay lưng tựa vào ngực anh ta, hai chân vòng ra ngoài đùi anh ta. Hai tay anh ta vòng qua hông: một tay phía trước, một tay giữ đùi.",
+      "phaseTag": "passionate",
+      "heat": 10
+    },
+    {
+      "id": "x-frame-pos-oral-both-6-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Hai bạn nằm nghiêng ngược chiều nhau, đầu mỗi người kẹp giữa hai đùi người kia, chân trên gác qua hông đối phương. Cùng dùng miệng, một tay giữ hông người kia, nhịp chậm rồi tăng dần.",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "hint": "Tư thế Broken Compass"
+    },
+    {
+      "id": "x-frame-pos-oral-both-6-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "2 bạn nằm nghiêng ngược nhau và bú của nhau",
+      "icon": "infinity",
+      "phaseTag": "passionate",
+      "heat": 8,
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-pos-oral-both-7-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nam nằm ngửa, bạn nữ nằm ngửa lên trên người bạn nam. Bạn nữ hơi nghiêng đầu ra để bú cu còn bạn nam rướn đầu lên để bú lồn",
+      "phaseTag": "passionate",
+      "heat": 9
+    },
+    {
+      "id": "x-frame-pos-oral-both-7-02",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Cả 2 bạn thudam cho nhau xem",
+      "phaseTag": "passionate",
+      "heat": 9,
+      "customImageId": "asset:27dadb1a0ed6cb134266341afc72d4cca2e2bc759233aff3b0e987b7bbbd479d",
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 1,
+        "iconTextGap": 10
       },
-      "type": "dare"
+      "illustrationOverride": true
+    },
+    {
+      "id": "x-frame-pos-oral-both-8-01",
+      "type": "dare",
+      "level": "passionate",
+      "content": "Bạn nữ nằm ngửa trên sàn, gối kê dưới hông. Bạn nam chống hai tay hai bên hông cô ấy, hạ người xuống tư thế chống đẩy phía trên cô ấy theo chiều ngược, hai khuỷu tay chống nệm, hông hạ dần theo nhịp và bắt đầu bú",
+      "phaseTag": "passionate",
+      "heat": 10
     },
     {
       "id": "i-d-13",
@@ -3428,19 +3808,69 @@
       }
     },
     {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nữ nâng khuỷu tay lên, hai chân hơi dang ra và giữ thẳng người, đầu cúi xuống. bạn nam quỳ giữa hai chân bạn nữ sao cho bàn chân cô ấy đặt trên đầu gối mình. Anh ta cúi người về phía trước và nắm lấy đùi người tình, vừa vuốt ve vừa kích thích cobe bằng một tay hoặc dùng ngón tay vuốt ve cobe  của người tình để giúp nàng đạt cực khoái nhanh hơn.",
+      "customImageId": "card-image:pos-blowjob-male",
+      "hint": "Tư thế Forbidden Fruit",
+      "id": "pos-blowjob-male",
+      "illustrationOverride": true,
+      "level": "passionate",
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nữ ngồi lên bụng bạn nam, hướng mặt về phía chân anh ấy, để anh ấy có thể dễ dàng nhìn/sờ vào mông bạn.",
+      "customImageId": "card-image:pos-handjob-female",
+      "hint": "Tư thế The Rear View",
+      "id": "pos-handjob-female",
+      "illustrationOverride": true,
+      "level": "passionate",
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
       "id": "i-d-10",
       "type": "dare",
       "level": "passionate",
       "content": "Bạn nam ôm bạn nữ từ phía sau và thò tay vào hẳn bên trong sờ, massage cobe trong 1 phút",
+      "phaseTag": "intimate",
+      "heat": 5,
       "progression": {
         "difficultyStars": 5,
         "audience": "male"
       },
-      "customImageId": "asset:b0f7b893f5d365098305f932870fc8e23ddaf95af706067b117e5e3c1616b274",
+      "customImageId": "asset:4cb80c35e5c4c722e5322c16ee646f27c9a1ac1e5adcfc0fedc46dfcf2803455",
       "appearance": {
-        "iconScale": 1.8,
-        "textScale": 0.9,
-        "iconTextGap": 14
+        "iconScale": 1.5,
+        "textScale": 1,
+        "iconTextGap": 10
       },
       "timerSeconds": 60,
       "illustrationOverride": true
@@ -3491,7 +3921,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 6,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -3499,36 +3929,38 @@
       "type": "dare"
     },
     {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 0,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ nằm ngửa, hai chân khép lại và hơi cong ở đầu gối. bạn nam nằm trên người bạn tình nữ, mặt anh ta ở giữa hai chân cô ấy, anh ta dùng tay ôm lấy đùi cô ấy và hơi mở rộng hai chân, để lộ caube của mình",
-      "customImageId": "card-image:pos-close-embrace-2",
-      "deck": "position",
-      "hint": "Tư thế Speaker",
       "id": "pos-close-embrace-2",
-      "illustrationOverride": true,
+      "type": "dare",
       "level": "passionate",
-      "position": {
-        "difficultyStars": 7,
-        "family": "oral",
-        "orderGroup": 1,
-        "rarity": "luxury",
-        "recipient": "both"
-      },
+      "deck": "position",
+      "content": "Bạn nữ nằm ngửa, hai chân khép lại và hơi cong ở đầu gối. bạn nam nằm trên người bạn tình nữ, mặt anh ta ở giữa hai chân cô ấy, anh ta dùng tay ôm lấy đùi cô ấy và hơi mở rộng hai chân, để lộ caube của mình",
+      "hint": "Tư thế Speaker",
       "progression": {
         "actorStages": [
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 7,
+        "difficultyStars": 3,
         "partnerStages": [
           "empty"
         ]
       },
-      "type": "dare"
+      "position": {
+        "difficultyStars": 8,
+        "family": "oral",
+        "orderGroup": 1,
+        "rarity": "luxury",
+        "recipient": "both"
+      },
+      "phaseTag": "passionate",
+      "heat": 8,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 0.9,
+        "iconTextGap": 0
+      },
+      "customImageId": "asset:bfe1cf69fd23f0da973867e4a49c21ca689997296890354cbd53ba47ee27520e",
+      "illustrationOverride": true
     },
     {
       "appearance": {
@@ -3555,71 +3987,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 14,
-        "textScale": 0.9
-      },
-      "content": "bạn nữ ngồi trên mép giường, hơi co chân và dang rộng ra. bạn nam quỳ xuống giữa hai chân cô ấy. Anh ta nghiêng người về phía trước, dang rộng vòng tay ôm lấy eo người yêu. Cô ấy hơi ngả người ra sau, đặt chân lên lưng người yêu và vuốt ve đầu anh ta, luồn những ngón tay vào tóc anh ta.",
-      "customImageId": "card-image:pos-blowjob-female",
-      "deck": "position",
-      "hint": "Tư thế Hunger",
-      "id": "pos-blowjob-female",
-      "illustrationOverride": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 7,
-        "family": "blowjob",
-        "orderGroup": 2,
-        "rarity": "luxury",
-        "recipient": "male"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 7,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ nằm thoải mái trên lưng, mở rộng hai chân và hơi cong đầu gối. bạn nam nằm sấp giữa hai chân cô ấy, hai chân cũng cong ở đầu gối và nâng lên, anh ta dùng tay giữ lấy mông của người tình, và phần còn lại thì tùy thuộc vào trí tưởng tượng của anh ta",
-      "customImageId": "card-image:pos-guided-touch-4",
-      "deck": "position",
-      "hint": "Tư thế Inquisitor",
-      "id": "pos-guided-touch-4",
-      "illustrationOverride": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 8,
-        "family": "blowjob",
-        "orderGroup": 2,
-        "rarity": "luxury",
-        "recipient": "male"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
+        "difficultyStars": 3,
         "partnerStages": [
           "empty"
         ]
@@ -3640,7 +4008,7 @@
       "illustrationOverride": true,
       "level": "passionate",
       "position": {
-        "difficultyStars": 9,
+        "difficultyStars": 10,
         "family": "blowjob",
         "orderGroup": 2,
         "rarity": "luxury",
@@ -3651,7 +4019,39 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 9,
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 14,
+        "textScale": 0.9
+      },
+      "content": "bạn nữ ngồi trên mép giường, hơi co chân và dang rộng ra. bạn nam quỳ xuống giữa hai chân cô ấy. Anh ta nghiêng người về phía trước, dang rộng vòng tay ôm lấy eo người yêu. Cô ấy hơi ngả người ra sau, đặt chân lên lưng người yêu và vuốt ve đầu anh ta, luồn những ngón tay vào tóc anh ta.",
+      "customImageId": "card-image:pos-blowjob-female",
+      "deck": "position",
+      "hint": "Tư thế Hunger",
+      "id": "pos-blowjob-female",
+      "illustrationOverride": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 10,
+        "family": "blowjob",
+        "orderGroup": 2,
+        "rarity": "luxury",
+        "recipient": "male"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -3664,13 +4064,49 @@
         "iconTextGap": 8,
         "textScale": 0.9
       },
-      "content": "Bạn nam nằm nghiêng, và bạn nữ nằm phía sau anh ấy (ở tư thế ôm nhau) và với tay qua người anh ấy để kích thích caube anh ấy theo cách đó.",
-      "customImageId": "card-image:pos-oral-both",
+      "content": "Bạn nữ nằm thoải mái trên lưng, mở rộng hai chân và hơi cong đầu gối. bạn nam nằm sấp giữa hai chân cô ấy, hai chân cũng cong ở đầu gối và nâng lên, anh ta dùng tay giữ lấy mông của người tình, và phần còn lại thì tùy thuộc vào trí tưởng tượng của anh ta",
+      "customImageId": "card-image:pos-guided-touch-4",
       "deck": "position",
-      "hint": "Tư thế The Little Spoon",
-      "id": "pos-oral-both",
+      "hint": "Tư thế Inquisitor",
+      "id": "pos-guided-touch-4",
       "illustrationOverride": true,
       "level": "passionate",
+      "position": {
+        "difficultyStars": 10,
+        "family": "blowjob",
+        "orderGroup": 2,
+        "rarity": "luxury",
+        "recipient": "male"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "id": "pos-handjob-male",
+      "type": "dare",
+      "level": "passionate",
+      "deck": "position",
+      "content": "Bạn nữ sẽ sử dụng cả ngực của mình vào để vuốt caube",
+      "hint": "Tư thế The Tittyfuck",
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
       "position": {
         "difficultyStars": 6,
         "family": "handjob",
@@ -3678,17 +4114,15 @@
         "rarity": "luxury",
         "recipient": "female"
       },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 6,
-        "partnerStages": [
-          "empty"
-        ]
+      "phaseTag": "passionate",
+      "heat": 8,
+      "appearance": {
+        "iconScale": 1.8,
+        "textScale": 0.9,
+        "iconTextGap": 8
       },
-      "type": "dare"
+      "customImageId": "asset:fdc4f63e29ee38773fd489b44f0c86c5ac59a8d2bda93cfedf1ea6e41b7db9ce",
+      "illustrationOverride": true
     },
     {
       "id": "pos-oral-female",
@@ -3698,7 +4132,7 @@
       "content": "Hai bạn đối mặt và chạm vào nhau. Vuốt ve mông và lưng của nhau nữa. Bạn nữ  dựa vào tường, cô ấy có thể nâng một chân lên và quấn quanh hông bạn nam. Điều đó giúp bạn nam dễ dàng chạm và đưa tay vào cobe",
       "hint": "Close together",
       "progression": {
-        "difficultyStars": 7,
+        "difficultyStars": 5,
         "audience": "both",
         "actorStages": [
           "empty"
@@ -3728,6 +4162,70 @@
         "iconTextGap": 8,
         "textScale": 0.9
       },
+      "content": "Bạn nam sẽ chống đỡ cơ thể bằng đầu gối, chừa một khoảng trống giữa hai chân, và bạn nữ nằm xuống bên dưới anh ấy, mặt bạn nữ ở phía dưới caube của anh ấy. Bạn nữ được dùng cả miệng",
+      "customImageId": "card-image:pos-massage-6",
+      "deck": "position",
+      "hint": "Tư thế London Bridge",
+      "id": "pos-massage-6",
+      "illustrationOverride": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "handjob",
+        "orderGroup": 3,
+        "rarity": "luxury",
+        "recipient": "female"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
+      "content": "Bạn nam nằm nghiêng, và bạn nữ nằm phía sau anh ấy (ở tư thế ôm nhau) và với tay qua người anh ấy để kích thích caube anh ấy theo cách đó.",
+      "customImageId": "card-image:pos-oral-both",
+      "deck": "position",
+      "hint": "Tư thế The Little Spoon",
+      "id": "pos-oral-both",
+      "illustrationOverride": true,
+      "level": "passionate",
+      "position": {
+        "difficultyStars": 7,
+        "family": "handjob",
+        "orderGroup": 3,
+        "rarity": "luxury",
+        "recipient": "female"
+      },
+      "progression": {
+        "actorStages": [
+          "empty"
+        ],
+        "audience": "both",
+        "difficultyStars": 5,
+        "partnerStages": [
+          "empty"
+        ]
+      },
+      "type": "dare"
+    },
+    {
+      "appearance": {
+        "iconScale": 1.8,
+        "iconTextGap": 8,
+        "textScale": 0.9
+      },
       "content": "Bạn nam đang ở tư thế chống bốn điểm (bằng tay và đầu gối, hoặc khuỷu tay và đầu gối), bạn nữ dùng cả hai tay kích thích caube của anh ấy.",
       "customImageId": "card-image:pos-handjob-both",
       "deck": "position",
@@ -3741,70 +4239,6 @@
         "orderGroup": 3,
         "rarity": "luxury",
         "recipient": "female"
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nữ sẽ sử dụng cả ngực của mình vào để vuốt caube",
-      "customImageId": "card-image:pos-handjob-male",
-      "deck": "position",
-      "hint": "Tư thế The Tittyfuck",
-      "id": "pos-handjob-male",
-      "illustrationOverride": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 8,
-        "family": "handjob",
-        "orderGroup": 3,
-        "rarity": "luxury",
-        "recipient": "female"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
-      },
-      "type": "dare"
-    },
-    {
-      "appearance": {
-        "iconScale": 1.8,
-        "iconTextGap": 8,
-        "textScale": 0.9
-      },
-      "content": "Bạn nam sẽ chống đỡ cơ thể bằng đầu gối, chừa một khoảng trống giữa hai chân, và bạn nữ nằm xuống bên dưới anh ấy, mặt bạn nữ ở phía dưới caube của anh ấy. Bạn nữ được dùng cả miệng",
-      "customImageId": "card-image:pos-massage-6",
-      "deck": "position",
-      "hint": "Tư thế London Bridge",
-      "id": "pos-massage-6",
-      "illustrationOverride": true,
-      "level": "passionate",
-      "position": {
-        "difficultyStars": 8,
-        "family": "handjob",
-        "orderGroup": 3,
-        "rarity": "luxury",
-        "recipient": "female"
-      },
-      "progression": {
-        "actorStages": [
-          "empty"
-        ],
-        "audience": "both",
-        "difficultyStars": 8,
-        "partnerStages": [
-          "empty"
-        ]
       },
       "type": "dare"
     },
@@ -3833,7 +4267,7 @@
           "empty"
         ],
         "audience": "both",
-        "difficultyStars": 10,
+        "difficultyStars": 5,
         "partnerStages": [
           "empty"
         ]
@@ -3933,7 +4367,7 @@
       "4": 6,
       "5": 7
     },
-    "cardRemovalBonus": 2
+    "cardRemovalBonus": 3
   },
   "luxuryProgressionConfig": {
     "bands": [
@@ -3989,25 +4423,55 @@
           "7": 10,
           "8": 30,
           "9": 60,
-          "10": 25
+          "10": 0
         }
       }
     ],
     "starGains": {
-      "6": 7,
-      "7": 8,
-      "8": 9,
-      "9": 10,
+      "6": 9,
+      "7": 10,
+      "8": 11,
+      "9": 12,
       "10": 0
     },
     "finalCardChance": 5
   },
   "assets": [
     {
+      "id": "asset:03653aa27fe243615bb8a3985a704d6bcb5e0370ea2f4837f06b95cf3acad629",
+      "sha256": "03653aa27fe243615bb8a3985a704d6bcb5e0370ea2f4837f06b95cf3acad629",
+      "mimeType": "image/png",
+      "size": 29162
+    },
+    {
+      "id": "asset:070c9a43dc1ec12e45f3dc50d0579890e6b216f46122c3fdf04464476a987393",
+      "sha256": "070c9a43dc1ec12e45f3dc50d0579890e6b216f46122c3fdf04464476a987393",
+      "mimeType": "image/png",
+      "size": 27030
+    },
+    {
+      "id": "asset:095409c67936a7c636dada93ff10c59ec518f7f467924c6f69c8d80af8a3bccc",
+      "sha256": "095409c67936a7c636dada93ff10c59ec518f7f467924c6f69c8d80af8a3bccc",
+      "mimeType": "image/png",
+      "size": 31974
+    },
+    {
+      "id": "asset:0a4e8dc122ca6bc6278fe5e1e2a45e5d6cc91fd496f0a3c31bdd9f95bae3628c",
+      "sha256": "0a4e8dc122ca6bc6278fe5e1e2a45e5d6cc91fd496f0a3c31bdd9f95bae3628c",
+      "mimeType": "image/png",
+      "size": 25912
+    },
+    {
       "id": "asset:0c2d7a9cd84f086341c8974d04f1a38a33834c437abc25458750f6116be6bbdc",
       "sha256": "0c2d7a9cd84f086341c8974d04f1a38a33834c437abc25458750f6116be6bbdc",
       "mimeType": "image/png",
       "size": 28754
+    },
+    {
+      "id": "asset:0cbc2a36d7507ad835627a3461a52fcf0c43ce548970718ad61b7e69629cdd90",
+      "sha256": "0cbc2a36d7507ad835627a3461a52fcf0c43ce548970718ad61b7e69629cdd90",
+      "mimeType": "image/png",
+      "size": 33995
     },
     {
       "id": "asset:0ed2a900e6edd91261aadbf70d1d70bec09666fa3763a9e3ce5024f385bbd5a2",
@@ -4016,16 +4480,118 @@
       "size": 34132
     },
     {
+      "id": "asset:150fef300b6a9d2bc179cb9c0dc0271452402105bfdef29787916b2d24e12047",
+      "sha256": "150fef300b6a9d2bc179cb9c0dc0271452402105bfdef29787916b2d24e12047",
+      "mimeType": "image/png",
+      "size": 28709
+    },
+    {
+      "id": "asset:1d3e2eb6987ef526936d8bc3989656e362792200a9c95ca2ce6af2acac2fc58d",
+      "sha256": "1d3e2eb6987ef526936d8bc3989656e362792200a9c95ca2ce6af2acac2fc58d",
+      "mimeType": "image/png",
+      "size": 28277
+    },
+    {
+      "id": "asset:1e08b2be0ec0854646a9cbf62020d1c633a54c8d13f82f05dc9347056b2283f0",
+      "sha256": "1e08b2be0ec0854646a9cbf62020d1c633a54c8d13f82f05dc9347056b2283f0",
+      "mimeType": "image/png",
+      "size": 43720
+    },
+    {
+      "id": "asset:2189dd48efd00a88ba00b97a68b9376da2c204e4580b9e5ae48c781fb934a1d5",
+      "sha256": "2189dd48efd00a88ba00b97a68b9376da2c204e4580b9e5ae48c781fb934a1d5",
+      "mimeType": "image/png",
+      "size": 33406
+    },
+    {
+      "id": "asset:223d1fae1dfd8d30d26fcd6bc35cf67e3b86db91b537fbcb0277b29fc938fca5",
+      "sha256": "223d1fae1dfd8d30d26fcd6bc35cf67e3b86db91b537fbcb0277b29fc938fca5",
+      "mimeType": "image/png",
+      "size": 27242
+    },
+    {
+      "id": "asset:259820f5dfc7d6ce80aadd1885c326b3690188b727bf18d80f694f148016355b",
+      "sha256": "259820f5dfc7d6ce80aadd1885c326b3690188b727bf18d80f694f148016355b",
+      "mimeType": "image/png",
+      "size": 26073
+    },
+    {
+      "id": "asset:27dadb1a0ed6cb134266341afc72d4cca2e2bc759233aff3b0e987b7bbbd479d",
+      "sha256": "27dadb1a0ed6cb134266341afc72d4cca2e2bc759233aff3b0e987b7bbbd479d",
+      "mimeType": "image/png",
+      "size": 31015
+    },
+    {
+      "id": "asset:2955852ccbf5d3e72736754e7502a049c87b1716bff6549727e628cc41883cde",
+      "sha256": "2955852ccbf5d3e72736754e7502a049c87b1716bff6549727e628cc41883cde",
+      "mimeType": "image/png",
+      "size": 28109
+    },
+    {
+      "id": "asset:2a8c876c63d9da86b0403da1cf923b20dbd666dfee2ffd3a50ffba0be38d5ca2",
+      "sha256": "2a8c876c63d9da86b0403da1cf923b20dbd666dfee2ffd3a50ffba0be38d5ca2",
+      "mimeType": "image/png",
+      "size": 31095
+    },
+    {
+      "id": "asset:2dfd568dfa848bab8549c0b2fca72c733d3917d786741a71df16641594a84590",
+      "sha256": "2dfd568dfa848bab8549c0b2fca72c733d3917d786741a71df16641594a84590",
+      "mimeType": "image/png",
+      "size": 22616
+    },
+    {
+      "id": "asset:2eadf55b0c81da83566aa4ab26aa40eac36cee4b0c584dce9f36656c7d52f636",
+      "sha256": "2eadf55b0c81da83566aa4ab26aa40eac36cee4b0c584dce9f36656c7d52f636",
+      "mimeType": "image/png",
+      "size": 23255
+    },
+    {
+      "id": "asset:3a8b03a07ff65ceafd227a58aeb108d0492455a05fc1f426ad327bbee6bc6b1e",
+      "sha256": "3a8b03a07ff65ceafd227a58aeb108d0492455a05fc1f426ad327bbee6bc6b1e",
+      "mimeType": "image/png",
+      "size": 21338
+    },
+    {
       "id": "asset:3ef421a1272be45efff7d730fd7ad472a2e7969fba570a4ba2e8e6d39a6c4010",
       "sha256": "3ef421a1272be45efff7d730fd7ad472a2e7969fba570a4ba2e8e6d39a6c4010",
       "mimeType": "image/png",
       "size": 22679
     },
     {
+      "id": "asset:436a18a0fb06c98397e6d19c740135b9e3cb4fc26cde721a51f20b8d323097f7",
+      "sha256": "436a18a0fb06c98397e6d19c740135b9e3cb4fc26cde721a51f20b8d323097f7",
+      "mimeType": "image/png",
+      "size": 20622
+    },
+    {
       "id": "asset:47a30431d33b679f3c62392be1fdec5601adb2eb87211502df531584327c4c60",
       "sha256": "47a30431d33b679f3c62392be1fdec5601adb2eb87211502df531584327c4c60",
       "mimeType": "image/png",
       "size": 31550
+    },
+    {
+      "id": "asset:4cb80c35e5c4c722e5322c16ee646f27c9a1ac1e5adcfc0fedc46dfcf2803455",
+      "sha256": "4cb80c35e5c4c722e5322c16ee646f27c9a1ac1e5adcfc0fedc46dfcf2803455",
+      "mimeType": "image/png",
+      "size": 39402
+    },
+    {
+      "id": "asset:4e44ce23f4594e9ff1935393cb2ea66c62e78efc5f9faee20bc3f1ffe01a6be8",
+      "sha256": "4e44ce23f4594e9ff1935393cb2ea66c62e78efc5f9faee20bc3f1ffe01a6be8",
+      "mimeType": "image/png",
+      "size": 30416
+    },
+    {
+      "id": "asset:57eefff060c367bd8e8d6e5f8656c09603416a4f0e326980259e005c9c0c6a8e",
+      "sha256": "57eefff060c367bd8e8d6e5f8656c09603416a4f0e326980259e005c9c0c6a8e",
+      "mimeType": "image/png",
+      "size": 32190
+    },
+    {
+      "id": "asset:61ee6b327f0b60015ed051c518776fb81bf9dbe09ae65c9f8c4f1ed32e9ccf3d",
+      "sha256": "61ee6b327f0b60015ed051c518776fb81bf9dbe09ae65c9f8c4f1ed32e9ccf3d",
+      "mimeType": "image/png",
+      "size": 31120
     },
     {
       "id": "asset:6cf895da262fd0678497b95e2de703a7e4bf826f41c0c995109c7d9a5a7c9754",
@@ -4040,6 +4606,30 @@
       "size": 34333
     },
     {
+      "id": "asset:85d22d14209dec84d04a893a9a2665ea3e6b18d466fa70f44e514fdb844264f9",
+      "sha256": "85d22d14209dec84d04a893a9a2665ea3e6b18d466fa70f44e514fdb844264f9",
+      "mimeType": "image/png",
+      "size": 27180
+    },
+    {
+      "id": "asset:8e5386e899072ed1785004c9a1bd3d28c36a54c13eff92f38519e553466e78da",
+      "sha256": "8e5386e899072ed1785004c9a1bd3d28c36a54c13eff92f38519e553466e78da",
+      "mimeType": "image/png",
+      "size": 11627
+    },
+    {
+      "id": "asset:8f0e3da8f152015d80b138b7af8739354c18c665a35b9e7f4217a9be1f6d7a2f",
+      "sha256": "8f0e3da8f152015d80b138b7af8739354c18c665a35b9e7f4217a9be1f6d7a2f",
+      "mimeType": "image/png",
+      "size": 33607
+    },
+    {
+      "id": "asset:94532f7185a0ee072f7b890e942167fd0d741dad206455f9a1998cf56fdaa3ad",
+      "sha256": "94532f7185a0ee072f7b890e942167fd0d741dad206455f9a1998cf56fdaa3ad",
+      "mimeType": "image/png",
+      "size": 28358
+    },
+    {
       "id": "asset:96941d95c2841b45111f84b79e25bae16310642a2f6f5876b2b93df2ffcfa286",
       "sha256": "96941d95c2841b45111f84b79e25bae16310642a2f6f5876b2b93df2ffcfa286",
       "mimeType": "image/png",
@@ -4052,10 +4642,40 @@
       "size": 44572
     },
     {
+      "id": "asset:9d8370162a86f00ae7d64f66c5fa0ced142c549c1c31bc162dddcc1c13555b0d",
+      "sha256": "9d8370162a86f00ae7d64f66c5fa0ced142c549c1c31bc162dddcc1c13555b0d",
+      "mimeType": "image/png",
+      "size": 27322
+    },
+    {
+      "id": "asset:9f3e5df29b17420093ef8a91c202426592f5019e628151b36ea925a053395784",
+      "sha256": "9f3e5df29b17420093ef8a91c202426592f5019e628151b36ea925a053395784",
+      "mimeType": "image/png",
+      "size": 24848
+    },
+    {
+      "id": "asset:9ff4eef97d2cf82ca2c7d72cbf0915e5c6e2ce20857a92fabf13f760fb425a7c",
+      "sha256": "9ff4eef97d2cf82ca2c7d72cbf0915e5c6e2ce20857a92fabf13f760fb425a7c",
+      "mimeType": "image/png",
+      "size": 29654
+    },
+    {
+      "id": "asset:a2600398b1aeb4cb188dbfd5c36cf687580c39c98a34211a8ae2f8d655d2d2cc",
+      "sha256": "a2600398b1aeb4cb188dbfd5c36cf687580c39c98a34211a8ae2f8d655d2d2cc",
+      "mimeType": "image/png",
+      "size": 24953
+    },
+    {
       "id": "asset:a9e7643669df30479b2e4bc84dd1b8d245db1b900829b6325dbcc6c7c1d7c9dd",
       "sha256": "a9e7643669df30479b2e4bc84dd1b8d245db1b900829b6325dbcc6c7c1d7c9dd",
       "mimeType": "image/png",
       "size": 18994
+    },
+    {
+      "id": "asset:ab4695204646f311c4947ef0d9e1e8fab4f0398a63a1278bef09f17443392f03",
+      "sha256": "ab4695204646f311c4947ef0d9e1e8fab4f0398a63a1278bef09f17443392f03",
+      "mimeType": "image/png",
+      "size": 21650
     },
     {
       "id": "asset:b0f7b893f5d365098305f932870fc8e23ddaf95af706067b117e5e3c1616b274",
@@ -4064,10 +4684,22 @@
       "size": 34393
     },
     {
+      "id": "asset:b1081f77ecb437e47d272fd64a52b419e801b070c4c40766ee3ca5d593b88544",
+      "sha256": "b1081f77ecb437e47d272fd64a52b419e801b070c4c40766ee3ca5d593b88544",
+      "mimeType": "image/png",
+      "size": 35999
+    },
+    {
       "id": "asset:b24ee95469e1b3be43e40154fa41d08d506ab71337efe719c675d4f6b7f9515c",
       "sha256": "b24ee95469e1b3be43e40154fa41d08d506ab71337efe719c675d4f6b7f9515c",
       "mimeType": "image/png",
       "size": 28555
+    },
+    {
+      "id": "asset:b683d8e24f245eaea01bde1d92ec8b895f3d6761a5d83a54cc878f56d216d352",
+      "sha256": "b683d8e24f245eaea01bde1d92ec8b895f3d6761a5d83a54cc878f56d216d352",
+      "mimeType": "image/png",
+      "size": 26878
     },
     {
       "id": "asset:ba5e52b17db7991ef406682b1dcb5ad30a8662526e6031bce50d82ed27da5dba",
@@ -4076,10 +4708,88 @@
       "size": 29628
     },
     {
+      "id": "asset:bad26e07f53c51f6b67b9d0a566e07447d90929da7e46633ae3b0d90150782f3",
+      "sha256": "bad26e07f53c51f6b67b9d0a566e07447d90929da7e46633ae3b0d90150782f3",
+      "mimeType": "image/png",
+      "size": 31999
+    },
+    {
       "id": "asset:bd9040e022daf18f6719087c40d7ff86f0340e442f43f4a40b3870d2bcac477f",
       "sha256": "bd9040e022daf18f6719087c40d7ff86f0340e442f43f4a40b3870d2bcac477f",
       "mimeType": "image/png",
       "size": 35349
+    },
+    {
+      "id": "asset:bf279339b8fa43b24f08a60bf28d8dca325659b6c5d71373985d7c8748e2ba49",
+      "sha256": "bf279339b8fa43b24f08a60bf28d8dca325659b6c5d71373985d7c8748e2ba49",
+      "mimeType": "image/png",
+      "size": 30785
+    },
+    {
+      "id": "asset:bfe1cf69fd23f0da973867e4a49c21ca689997296890354cbd53ba47ee27520e",
+      "sha256": "bfe1cf69fd23f0da973867e4a49c21ca689997296890354cbd53ba47ee27520e",
+      "mimeType": "image/png",
+      "size": 30231
+    },
+    {
+      "id": "asset:d297c527e0d15c476087de2d8cd67c67d08af3f9e21fa7b7ecd0d39d4b704f70",
+      "sha256": "d297c527e0d15c476087de2d8cd67c67d08af3f9e21fa7b7ecd0d39d4b704f70",
+      "mimeType": "image/png",
+      "size": 21605
+    },
+    {
+      "id": "asset:d3ff42f7e43e476f099c076c62b92e5195a8d3be6bdb718b7780cf3de8cf39e3",
+      "sha256": "d3ff42f7e43e476f099c076c62b92e5195a8d3be6bdb718b7780cf3de8cf39e3",
+      "mimeType": "image/png",
+      "size": 28069
+    },
+    {
+      "id": "asset:dd4b5254d5d514139a7603df43de66155318fc53f5578c5502527fcd8fdaee6a",
+      "sha256": "dd4b5254d5d514139a7603df43de66155318fc53f5578c5502527fcd8fdaee6a",
+      "mimeType": "image/png",
+      "size": 35989
+    },
+    {
+      "id": "asset:dd4d2d7aa6233d728cb4aef37c08663d2f91131ac7a665e28454c92638474ac1",
+      "sha256": "dd4d2d7aa6233d728cb4aef37c08663d2f91131ac7a665e28454c92638474ac1",
+      "mimeType": "image/png",
+      "size": 31798
+    },
+    {
+      "id": "asset:ddcc2e3a28dfd209f8bcb65c1fa056cad0bdf7b1cb88fd6d53049fc953a1fbb6",
+      "sha256": "ddcc2e3a28dfd209f8bcb65c1fa056cad0bdf7b1cb88fd6d53049fc953a1fbb6",
+      "mimeType": "image/png",
+      "size": 52807
+    },
+    {
+      "id": "asset:debb94a33d927a2fedb69a1ebf09a2177f9fa267394e0d05626f4c04bc49d37e",
+      "sha256": "debb94a33d927a2fedb69a1ebf09a2177f9fa267394e0d05626f4c04bc49d37e",
+      "mimeType": "image/png",
+      "size": 20877
+    },
+    {
+      "id": "asset:e149dc13104d0e9b978de1afd53a8e7ae857ad6b7d371ff5a5cae1c2a51bed24",
+      "sha256": "e149dc13104d0e9b978de1afd53a8e7ae857ad6b7d371ff5a5cae1c2a51bed24",
+      "mimeType": "image/png",
+      "size": 37855
+    },
+    {
+      "id": "asset:e1557c697ef1e1a9053ce3d7d656e1c9e624c122575538425c1baccb5c32fec4",
+      "sha256": "e1557c697ef1e1a9053ce3d7d656e1c9e624c122575538425c1baccb5c32fec4",
+      "mimeType": "image/png",
+      "size": 21546
+    },
+    {
+      "id": "asset:f26b0a6d11ade2a7152170197ba6d3e667e513295d2ca1abbe728a9c6b4cdfcf",
+      "sha256": "f26b0a6d11ade2a7152170197ba6d3e667e513295d2ca1abbe728a9c6b4cdfcf",
+      "mimeType": "image/png",
+      "size": 27671
+    },
+    {
+      "id": "asset:f7a4c75cb9734a72206f8edfd7945302a7f6a616a5652eb3e90c91eb09f0271e",
+      "sha256": "f7a4c75cb9734a72206f8edfd7945302a7f6a616a5652eb3e90c91eb09f0271e",
+      "mimeType": "image/png",
+      "size": 34819
     },
     {
       "id": "asset:fb40576305e3a1fa8eaa6fa46c4e7e24cc08a6eaf62a9b33340e86fd86164dc2",
@@ -4098,6 +4808,18 @@
       "sha256": "fd2e7030dcb00e4069433721f1ffa23a768089e83183cf5f87dfd61710d40aed",
       "mimeType": "image/png",
       "size": 15476
+    },
+    {
+      "id": "asset:fda90760cc7a308d5d55f08bf1036a82b3d137aed65419ada3ff9374a3a73846",
+      "sha256": "fda90760cc7a308d5d55f08bf1036a82b3d137aed65419ada3ff9374a3a73846",
+      "mimeType": "image/png",
+      "size": 23488
+    },
+    {
+      "id": "asset:fdc4f63e29ee38773fd489b44f0c86c5ac59a8d2bda93cfedf1ea6e41b7db9ce",
+      "sha256": "fdc4f63e29ee38773fd489b44f0c86c5ac59a8d2bda93cfedf1ea6e41b7db9ce",
+      "mimeType": "image/png",
+      "size": 28193
     },
     {
       "id": "card-image:custom-1787197977369",
