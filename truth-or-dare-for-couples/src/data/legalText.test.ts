@@ -16,7 +16,7 @@ test('each document has its own address', () => {
 });
 
 test('the only address in the text is the contact the owner fills in', () => {
-  const emails = textOf(LEGAL_DOCUMENTS).match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? [];
+  const emails = textOf(LEGAL_DOCUMENTS).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? [];
   assert.ok(emails.every((email) => LEGAL_CONTACT.includes(email)), emails.join(', '));
   assert.ok(textOf(PRIVACY_POLICY).includes(LEGAL_CONTACT));
 });

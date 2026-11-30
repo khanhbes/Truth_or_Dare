@@ -11,7 +11,7 @@
 
 export const LEGAL_DRAFT = true;
 /** Filled in by the owner; never a personal address taken from elsewhere. */
-export const LEGAL_CONTACT = '[email liên hệ]';
+export const LEGAL_CONTACT = 'khanhnhim21102004@gmail.com';
 export const LEGAL_UPDATED = '30/11/2026';
 
 export interface LegalSection {
