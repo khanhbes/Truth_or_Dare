@@ -1467,3 +1467,59 @@
   .welcome-tour__heart { display: none; }
   .welcome-tour__panel { transition: none; }
 }
+
+/* ===== Hover: the pointer says "this can be pressed" =====
+ * Tailwind v4 leaves buttons with the arrow cursor, and most buttons had no hover of their own.
+ * One rule for the whole site (game and Admin), so new buttons get it too:
+ *  - every enabled button, link and control shows the hand;
+ *  - with a real mouse, a button lifts 1px and brightens, and sinks a little when pressed;
+ *  - a clickable row (a full-width, left-aligned button, a menu item, `.hover-row`) does not lift:
+ *    its background lights up instead;
+ *  - phones never get hover (it would stick after a tap), and reduced motion keeps the light, not the lift.
+ * Unlayered with :where(), so any class that sets its own hover still wins. The lift uses
+ * `transform`, which Tailwind v4's translate/scale utilities never set, so centred buttons stay put.
+ * Opt out with data-no-hover.
+ */
+:where(button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="radio"], [role="switch"], a[href], summary, label[for], .hover-row):not(:disabled, [aria-disabled="true"]) {
+  cursor: pointer;
+}
+:where(button, [role="button"]):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(button, [role="button"], a[href]):not(:disabled, [aria-disabled="true"], [data-no-hover]) {
+    transition-property: transform, filter, box-shadow, background-color, border-color, color, opacity, scale, translate;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :where(button, [role="button"]):not(:disabled, [aria-disabled="true"], [data-no-hover], [class~="w-full"][class~="text-left"], [role="menuitem"], [role="option"], .hover-row):hover {
+    transform: translateY(-1px);
+    filter: brightness(1.12);
+  }
+  :where(button, [role="button"]):not(:disabled, [aria-disabled="true"], [data-no-hover], [class~="w-full"][class~="text-left"], [role="menuitem"], [role="option"], .hover-row):active {
+    transform: translateY(0) scale(0.97);
+    filter: brightness(0.98);
+    transition-duration: 80ms;
+  }
+
+  /* Rows: a light wash over whatever background they have (an inset shadow paints over it, under the text). */
+  :where(button[class~="w-full"][class~="text-left"], [role="menuitem"], [role="option"], .hover-row):not(:disabled, [aria-disabled="true"], [data-no-hover]) {
+    transition-property: box-shadow, background-color, border-color, color;
+    transition-duration: 160ms;
+  }
+  :where(button[class~="w-full"][class~="text-left"], [role="menuitem"], [role="option"], .hover-row):not(:disabled, [aria-disabled="true"], [data-no-hover]):hover {
+    box-shadow: inset 0 0 0 100vmax rgba(255, 236, 214, 0.08);
+  }
+  /* A table row cannot paint a shadow in every browser: it takes a background instead. */
+  tr.hover-row:hover { background-color: rgba(255, 236, 214, 0.05); }
+  :where(button[class~="w-full"][class~="text-left"], [role="menuitem"], [role="option"], .hover-row):not(:disabled, [aria-disabled="true"], [data-no-hover]):active {
+    box-shadow: inset 0 0 0 100vmax rgba(255, 236, 214, 0.12);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"]):not(:disabled, [aria-disabled="true"], [data-no-hover]):is(:hover, :active) {
+    transform: none;
+  }
+}

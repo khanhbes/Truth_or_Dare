@@ -486,7 +486,8 @@ export const AdminAccounts: React.FC = () => {
               </thead>
               <tbody className="text-neutral-200">
                 {rows.map((row) => (
-                  <tr key={row.id} className={`border-t border-white/[0.06] ${selected === row.id ? 'bg-amber-200/[0.06]' : ''}`}>
+                  // The whole row opens the account (the name stays the button for the keyboard).
+                  <tr key={row.id} onClick={() => setSelected(row.id)} className={`hover-row border-t border-white/[0.06] ${selected === row.id ? 'bg-amber-200/[0.06]' : ''}`}>
                     <td className="max-w-[14rem] py-2">
                       <button type="button" onClick={() => setSelected(row.id)} className="max-w-full truncate text-left font-semibold text-amber-100 underline-offset-2 hover:underline">
                         {row.couple_name}
