@@ -36,7 +36,7 @@ export const LIMITS_TITLE = 'Giới hạn của hai bạn';
 /** Cổ điển stays the default; Biến tấu is a branch for couples who want something new. */
 export const PLAY_STYLE_TITLE = 'Kiểu chơi';
 export const PLAY_STYLE_OPTIONS: readonly { value: PlayStyle; label: string; text: string }[] = [
-  { value: 'classic', label: 'Cổ điển', text: 'Như trước giờ: Tim Hồng, cởi đồ qua lá bài, rồi Bộ Tư thế.' },
+  { value: 'classic', label: 'Cổ điển', text: 'Bản gốc: Tim Hồng, cởi đồ qua lá bài, rồi Bộ Tư thế.' },
   { value: 'remix', label: 'Biến tấu', text: 'Vẫn hành trình đó, thêm sự kiện mới và lá hai bạn tự viết cho nhau.' },
 ];
 export const REMIX_OPTION_TEXT: Readonly<Record<keyof RemixOptions, { title: string; text: string }>> = {
@@ -51,9 +51,12 @@ export const describePlayStyle = (settings: Pick<GameSettings, 'playStyle' | 're
   return extras.length === 2 ? 'Biến tấu' : extras.length === 1 ? `Biến tấu · ${REMIX_OPTION_TEXT[extras[0]].title}` : 'Biến tấu · không thêm gì';
 };
 
-/** The two words of the game a couple meets at Setup before they have played. */
+/**
+ * The two words of the game a couple meets at Setup before they have played, and what the levels
+ * do not change: the Position deck comes at the end whatever levels are picked (App.tsx keeps it).
+ */
 export const SETUP_TERMS_TEXT =
-  '**Tim Hồng** đầy dần mỗi lá hai bạn làm xong. Đầy rồi thì tới **Bộ Tư thế**, phần thân mật cuối ván; giới hạn bên dưới dành cho phần đó.';
+  'Mức độ chỉ chọn lá Sự thật và Thử thách. **Tim Hồng** đầy dần mỗi lá hai bạn làm xong; đầy rồi thì tới **Bộ Tư thế**, phần thân mật cuối ván, có ở mọi mức. Giới hạn ngay bên dưới.';
 
 /** The Position families the couple can leave out, as the table names them. */
 export const POSITION_FAMILY_CHOICES: readonly { family: ExcludablePositionFamily; label: string; text: string }[] = [
@@ -63,26 +66,54 @@ export const POSITION_FAMILY_CHOICES: readonly { family: ExcludablePositionFamil
   { family: 'other', label: 'Tư thế khác', text: 'Các tư thế còn lại' },
 ];
 
-export const HAVE_SEX_LOCKED_TEXT = 'Lá cuối của ván, luôn có';
+export const HAVE_SEX_LOCKED_TEXT = 'Lá cuối của ván. Hai bạn khép lại ván lúc nào cũng được.';
+
+/** Over the family boxes, which stay open at Setup. */
+export const LIMITS_HINT = 'Bỏ chọn nhóm hai bạn không muốn gặp.';
+
+/** Said when the couple left nothing out: not "Không giới hạn", which reads as a warning. */
+export const NO_LIMITS_TEXT = 'Chưa đặt giới hạn';
 
 export const KEEP_UNDERWEAR_TITLE = 'Giữ đồ lót';
 export const KEEP_UNDERWEAR_TEXT =
   'Không lá bài hay luật phạt nào đòi cởi đồ lót. Hai bạn vào Bộ Tư thế khi chỉ còn đồ lót.';
 
-/** "Không giới hạn", or what the couple left out: "Bỏ Oral một người, Hand · Giữ đồ lót". */
+/** NO_LIMITS_TEXT, or what the couple left out: "Bỏ Oral một người, Hand · Giữ đồ lót". */
 export const describeLimits = (limits?: GameLimits | null): string => {
   const excluded = POSITION_FAMILY_CHOICES.filter((choice) => limits?.excludedPositionFamilies.includes(choice.family));
   const parts = [
     ...(excluded.length ? [`Bỏ ${excluded.map((choice) => choice.label).join(', ')}`] : []),
     ...(limits?.keepUnderwear ? [KEEP_UNDERWEAR_TITLE] : []),
   ];
-  return parts.length ? parts.join(' · ') : 'Không giới hạn';
+  return parts.length ? parts.join(' · ') : NO_LIMITS_TEXT;
 };
 
 /** Asked again before every game, at Setup or on the "as last time" card: never remembered. */
 export const CONSENT_TITLE = 'Xác nhận 18+ và đồng thuận';
 export const CONSENT_TEXT =
   'Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn cũng như từ dừng.';
+
+/** Under the consent at Setup: the consent names a stop word the game never sets. */
+export const STOP_WORD_TEXT = 'Từ dừng: một từ hai bạn hẹn trước, nói ra là dừng ngay, không cần giải thích. Chưa có thì dùng "Đèn đỏ".';
+
+/** The penalty switch at Setup, shared with the app. */
+export const PENALTY_CLOTHING_TITLE = 'Hỏi cởi 1 món khi bỏ lá';
+export const PENALTY_CLOTHING_TEXT = 'Khi ván đã ấm lên (Tim Hồng từ 20%), người bỏ lá được chọn: không phạt, hoặc cởi 1 món của mình.';
+
+/** Setup's folded group for the choices about this device and screen, not about the game. */
+export const PRIVATE_GROUP_TITLE = 'Riêng tư trên máy này';
+export const PRIVACY_DEFAULT_TITLE = 'Che nội dung lá bài';
+export const PRIVACY_DEFAULT_TEXT = 'Lá bài úp cho tới khi bấm "Xem nội dung", người kia không đọc trộm được.';
+
+/** "Che lá · Gửi số liệu": what is on in that group, or "Tắt hết". */
+export const describePrivateGroup = (on: { privacyDefault: boolean; quickHide: boolean; sendMetrics: boolean }): string => {
+  const parts = [
+    ...(on.privacyDefault ? ['Che lá'] : []),
+    ...(on.quickHide ? ['Ẩn nhanh'] : []),
+    ...(on.sendMetrics ? ['Gửi số liệu'] : []),
+  ];
+  return parts.length ? parts.join(' · ') : 'Tắt hết';
+};
 
 const LEVEL_NAMES: Readonly<Record<CardLevel, string>> = {
   gentle: 'Nhẹ nhàng',

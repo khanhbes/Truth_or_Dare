@@ -156,6 +156,30 @@ Bảy chỉnh sửa từ góc nhìn người chơi. Web làm trước, app theo 
 6. **Web và app cùng chữ**: "Bộ Tư thế" thay cho "Luxury" ở mọi chỗ người chơi thấy, quy tắc "Lá nhẹ hơn" chỉ một câu, Thiết lập của app dùng chữ và kiểm tra của web.
 7. **Góp ý từng lá** ("Không hợp với tụi mình", "Lá này có lỗi"): xem 8.2c. Bảng tổng kết đếm số lá đã đánh dấu trong ván.
 
+### 3.2f. Thiết lập cho người chơi mới (30/11)
+Đánh giá màn Thiết lập từ góc nhìn người chơi lần đầu. Chủ dự án chọn hướng sửa; web và app cùng làm, chữ chung ở `data/gameOptions.ts`.
+- **Mức độ không đổi hành trình:** Bộ Tư thế và Have Sex luôn có, dù chỉ chọn Nhẹ nhàng (`App.tsx` giữ bộ `position`). Chủ dự án giữ như vậy, và `SETUP_TERMS_TEXT` giờ nói rõ điều này.
+- **Giới hạn luôn mở**, không gập:
+  - 4 nhóm xếp lưới 2 cột, Have Sex chiếm cả hàng, cộng thêm "Giữ đồ lót".
+  - Have Sex ghi "Hai bạn khép lại ván lúc nào cũng được" (`HAVE_SEX_LOCKED_TEXT`).
+  - Khi chưa bỏ nhóm nào thì ghi **"Chưa đặt giới hạn"** (`NO_LIMITS_TEXT`), thay cho "Không giới hạn".
+- **Từ dừng:** thêm một dòng giải thích (`STOP_WORD_TEXT`, gợi ý "Đèn đỏ"):
+  - web: dưới ô 18+;
+  - app: cuối khung giới hạn, vì thanh 18+ của app không còn chỗ.
+- **Tùy chọn thêm:**
+  - Kiểu chơi, Độ dài, Sự thật hay Thử thách và Hỏi cởi khi bỏ lá vẫn nằm ngoài.
+  - Che lá, Ẩn nhanh và Gửi số liệu ẩn danh gom vào hàng gập **"Riêng tư trên máy này"**, có tóm tắt (`describePrivateGroup`).
+  - Gửi số liệu vẫn bật sẵn.
+- **Chữ:**
+  - Cổ điển "Bản gốc: …".
+  - Câu phạt "Khi ván đã ấm lên (Tim Hồng từ 20%)".
+  - Tên kiểu trang phục chuyển sang tiếng Việt và đứng được một mình, ví dụ "Quần jean", "Quần lót boxer ôm", "Áo ngực ren mỏng". `id` giữ nguyên nên thiết lập cũ vẫn đọc được.
+- **Web, màn hẹp (dưới `lg`):**
+  - Bỏ khung tóm tắt, vì các bước nằm ngay phía trên.
+  - Bỏ dòng phụ của 4 ô nhóm.
+  - Bỏ chip "3/3"; bước 2 hiện số thay vì dấu tick.
+  - Ở 390×844 trang dài 2.914 px (trước là 3.074), dù giới hạn giờ luôn mở.
+
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
 - **Màu ba cấp độ** (một bảng dùng chung cho huy hiệu, mặt lá, Thiết lập, Luật): Nhẹ nhàng hồng, Thân mật vàng, Nồng nhiệt đỏ rượu. Xanh chỉ dành cho **Sự thật**.

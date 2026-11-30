@@ -258,8 +258,8 @@ test('the words for the choices cover every option and read well', () => {
   assert.deepEqual(PACE_OPTIONS.map((option) => option.value), ['slower', 'steady', 'hotter']);
   assert.deepEqual(Object.keys(PACE_NOTICE).sort(), ['hotter', 'slower', 'steady']);
 
-  assert.equal(describeLimits(undefined), 'Không giới hạn');
-  assert.equal(describeLimits({ excludedPositionFamilies: [], keepUnderwear: false }), 'Không giới hạn');
+  assert.equal(describeLimits(undefined), 'Chưa đặt giới hạn');
+  assert.equal(describeLimits({ excludedPositionFamilies: [], keepUnderwear: false }), 'Chưa đặt giới hạn');
   assert.equal(describeLimits({ excludedPositionFamilies: ['handjob', 'oral'], keepUnderwear: true }), 'Bỏ Oral cùng lúc, Hand · Giữ đồ lót');
   assert.equal(describeLimits({ excludedPositionFamilies: [], keepUnderwear: true }), 'Giữ đồ lót');
 });

@@ -16,22 +16,33 @@ import type {
   PlayerPresentation, PlayStyle, RemixOptions,
 } from '@/shared/types';
 import {
+  CONSENT_TEXT,
+  CONSENT_TITLE,
   GAME_LENGTH_OPTIONS,
   HAVE_SEX_LOCKED_TEXT,
   KEEP_UNDERWEAR_TEXT,
   KEEP_UNDERWEAR_TITLE,
+  LIMITS_HINT,
   LIMITS_TITLE,
+  PENALTY_CLOTHING_TEXT,
+  PENALTY_CLOTHING_TITLE,
   PLAY_METRICS_TEXT,
   PLAY_METRICS_TITLE,
   PLAY_STYLE_OPTIONS,
   PLAY_STYLE_TITLE,
   POSITION_FAMILY_CHOICES,
+  PRIVACY_DEFAULT_TEXT,
+  PRIVACY_DEFAULT_TITLE,
+  PRIVATE_GROUP_TITLE,
   REMIX_OPTION_TEXT,
+  SETUP_TERMS_TEXT,
+  STOP_WORD_TEXT,
+  describePrivateGroup,
   QUICK_HIDE_TEXT,
   QUICK_HIDE_TITLE,
-  describeLimits,
   getGameLengthOption,
 } from '@/shared/data/gameOptions';
+import { splitEmphasis } from '@/shared/data/rulesGuide';
 import { isPlayMetricsOff, setPlayMetricsOff } from '@/shared/utils/playMetrics';
 import { deviceStorage } from '@/platform/deviceStorage';
 import { LEVEL_INFO } from '@/shared/data/cards';
@@ -244,7 +255,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [playStyle, setPlayStyle] = useState<PlayStyle>(initialSettings.playStyle === 'remix' ? 'remix' : 'classic');
   const [remix, setRemix] = useState<RemixOptions>(() => hydrateRemixOptions(initialSettings.remix));
   const [limits, setLimits] = useState<GameLimits>(() => hydrateGameLimits(initialSettings.limits));
-  const [showLimits, setShowLimits] = useState(false);
+  // Che lá, Ẩn nhanh and Gửi số liệu sit folded in one row, as on the web; the summary says what is on.
+  const [showPrivate, setShowPrivate] = useState(false);
   const [consentConfirmed, setConsentConfirmed] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [activeOutfitTab, setActiveOutfitTab] = useState<0 | 1>(0);
@@ -441,6 +453,97 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             );
           })}
         </View>
+        <Text testID="setup-terms" style={{ fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: COLORS.neutral300, marginTop: 10 }}>
+          {splitEmphasis(SETUP_TERMS_TEXT).map((part, index) => (part.strong
+            ? <Text key={index} style={{ fontFamily: FONTS.bodySemiBold, color: '#ffe4e6' }}>{part.text}</Text>
+            : part.text))}
+        </Text>
+      </View>
+
+      {/* The couple's limits: open from the start, the part of consent a cautious couple looks for first */}
+      <View testID="setup-limits" style={{ borderRadius: 16, borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)', backgroundColor: COLORS.glassDark, padding: 12, marginBottom: 12, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <HeartHandshake size={20} color="#fb7185" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{LIMITS_TITLE} · Bộ Tư thế</Text>
+            <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{LIMITS_HINT}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {POSITION_FAMILY_CHOICES.map((choice) => {
+            const included = !limits.excludedPositionFamilies.includes(choice.family);
+            return (
+              <Pressable
+                key={choice.family}
+                testID={`limit-${choice.family}`}
+                accessibilityRole="checkbox"
+                aria-checked={included}
+                accessibilityLabel={`${choice.label}: ${choice.text}`}
+                onPress={() => toggleFamily(choice.family)}
+                style={{
+                  flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44,
+                  borderColor: included ? 'rgba(253,164,175,0.4)' : 'rgba(255,255,255,0.1)',
+                  backgroundColor: included ? 'rgba(244,63,94,0.1)' : 'rgba(255,255,255,0.02)',
+                }}
+              >
+                <View style={{
+                  width: 18, height: 18, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
+                  borderColor: included ? '#fb7185' : COLORS.neutral500,
+                  backgroundColor: included ? '#fb7185' : 'transparent',
+                }}>
+                  {included && <Check size={11} color="#fff" strokeWidth={3} />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: included ? '#fff' : COLORS.neutral400, textDecorationLine: included ? 'none' : 'line-through' }}
+                  >
+                    {choice.label}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{choice.text}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          <View
+            accessibilityLabel={`Have Sex: ${HAVE_SEX_LOCKED_TEXT}`}
+            style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44, borderColor: 'rgba(253,230,138,0.25)', backgroundColor: 'rgba(253,230,138,0.06)' }}
+          >
+            <Lock size={14} color="#fde68a" />
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#fff' }}>Have Sex</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{HAVE_SEX_LOCKED_TEXT}</Text>
+            </View>
+          </View>
+        </View>
+        {onlyHaveSex && (
+          <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#fde68a' }}>
+            Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.
+          </Text>
+        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <Shirt size={20} color="#fb7185" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{KEEP_UNDERWEAR_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{KEEP_UNDERWEAR_TEXT}</Text>
+            </View>
+          </View>
+          <Pressable
+            testID="limit-keep-underwear"
+            accessibilityRole="switch"
+            aria-checked={limits.keepUnderwear}
+            accessibilityLabel={KEEP_UNDERWEAR_TITLE}
+            onPress={() => setLimits({ ...limits, keepUnderwear: !limits.keepUnderwear })}
+            style={{
+              width: 48, height: 24, borderRadius: 12, padding: 2, justifyContent: 'center',
+              backgroundColor: limits.keepUnderwear ? '#e11d48' : COLORS.neutral700,
+            }}
+          >
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: limits.keepUnderwear ? 'flex-end' : 'flex-start' }} />
+          </Pressable>
+        </View>
+        <Text testID="stop-word" style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, lineHeight: 15, color: COLORS.neutral300 }}>{STOP_WORD_TEXT}</Text>
       </View>
 
       {/* Section 4: Options */}
@@ -511,115 +614,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           ))}
         </View>
 
-        {/* Privacy toggle */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <EyeOff size={20} color="#fbbf24" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>Chế độ bảo mật</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Che nội dung lá bài</Text>
-            </View>
-          </View>
-          <Pressable onPress={() => setPrivacyDefault(!privacyDefault)} style={{
-            width: 48, height: 24, borderRadius: 12, padding: 2,
-            backgroundColor: privacyDefault ? '#fbbf24' : COLORS.neutral700,
-            justifyContent: 'center',
-          }}>
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: privacyDefault ? 'flex-end' : 'flex-start' }} />
-          </Pressable>
-        </View>
-
-        {/* Draw mode */}
-        <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <Shuffle size={20} color="#fb7185" />
-            <View>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>Cách chọn thể loại</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Tự chọn hay ngẫu nhiên</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {(['random', 'choose'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setDrawMode(m)} style={{
-                paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
-                backgroundColor: drawMode === m ? '#e11d48' : COLORS.neutral800,
-              }}>
-                <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 12, color: drawMode === m ? '#fff' : COLORS.neutral400 }}>
-                  {m === 'random' ? 'Ngẫu nhiên' : 'Tự chọn'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* Clothing penalty */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <Shirt size={20} color="#fb7185" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>Luật phạt cởi 1 món</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Khi bỏ lượt</Text>
-            </View>
-          </View>
-          <Pressable onPress={() => setPenaltyClothingEnabled(!penaltyClothingEnabled)} style={{
-            width: 48, height: 24, borderRadius: 12, padding: 2,
-            backgroundColor: penaltyClothingEnabled ? '#e11d48' : COLORS.neutral700,
-            justifyContent: 'center',
-          }}>
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: penaltyClothingEnabled ? 'flex-end' : 'flex-start' }} />
-          </Pressable>
-        </View>
-
-        {/* The Ẩn nhanh button, off unless turned on */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <EyeOff size={20} color="#6ee7b7" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{QUICK_HIDE_TITLE}</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{QUICK_HIDE_TEXT}</Text>
-            </View>
-          </View>
-          <Pressable
-            testID="toggle-quick-hide"
-            accessibilityRole="switch"
-            accessibilityLabel={QUICK_HIDE_TITLE}
-            aria-checked={quickHide}
-            onPress={() => setQuickHide(!quickHide)}
-            style={{
-              width: 48, height: 24, borderRadius: 12, padding: 2,
-              backgroundColor: quickHide ? '#10b981' : COLORS.neutral700,
-              justifyContent: 'center',
-            }}
-          >
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: quickHide ? 'flex-end' : 'flex-start' }} />
-          </Pressable>
-        </View>
-
-        {/* The anonymous numbers after each game (shared/utils/playMetrics.ts), on unless turned off */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <BarChart3 size={20} color="#7dd3fc" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PLAY_METRICS_TITLE}</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{PLAY_METRICS_TEXT}</Text>
-            </View>
-          </View>
-          <Pressable
-            testID="toggle-play-metrics"
-            accessibilityRole="switch"
-            accessibilityLabel={PLAY_METRICS_TITLE}
-            aria-checked={sendMetrics}
-            onPress={() => changeSendMetrics(!sendMetrics)}
-            style={{
-              width: 48, height: 24, borderRadius: 12, padding: 2,
-              backgroundColor: sendMetrics ? '#0ea5e9' : COLORS.neutral700,
-              justifyContent: 'center',
-            }}
-          >
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: sendMetrics ? 'flex-end' : 'flex-start' }} />
-          </Pressable>
-        </View>
-
         {/* Game length */}
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
@@ -650,104 +644,152 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </View>
         </View>
 
-        {/* The couple's limits, folded until asked for */}
+        {/* Draw mode */}
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <Shuffle size={20} color="#fb7185" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>Sự thật hay Thử thách</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Để game chọn ngẫu nhiên, hoặc người chơi tự chọn trước mỗi lượt.</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {(['random', 'choose'] as const).map((m) => (
+              <Pressable key={m} onPress={() => setDrawMode(m)} style={{
+                paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
+                backgroundColor: drawMode === m ? '#e11d48' : COLORS.neutral800,
+              }}>
+                <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 12, color: drawMode === m ? '#fff' : COLORS.neutral400 }}>
+                  {m === 'random' ? 'Ngẫu nhiên' : 'Tự chọn'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* Clothing penalty */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <Shirt size={20} color="#fb7185" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PENALTY_CLOTHING_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{PENALTY_CLOTHING_TEXT}</Text>
+            </View>
+          </View>
+          <Pressable
+            testID="toggle-penalty"
+            accessibilityRole="switch"
+            accessibilityLabel={PENALTY_CLOTHING_TITLE}
+            aria-checked={penaltyClothingEnabled}
+            onPress={() => setPenaltyClothingEnabled(!penaltyClothingEnabled)}
+            style={{
+            width: 48, height: 24, borderRadius: 12, padding: 2,
+            backgroundColor: penaltyClothingEnabled ? '#e11d48' : COLORS.neutral700,
+            justifyContent: 'center',
+          }}>
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: penaltyClothingEnabled ? 'flex-end' : 'flex-start' }} />
+          </Pressable>
+        </View>
+
+        {/* Choices about this screen and device, not about the game: folded, with what is on. */}
         <View style={{ borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(0,0,0,0.15)' }}>
           <Pressable
-            testID="toggle-limits"
+            testID="toggle-private"
             accessibilityRole="button"
-            aria-expanded={showLimits}
-            onPress={() => setShowLimits(!showLimits)}
+            aria-expanded={showPrivate}
+            onPress={() => setShowPrivate(!showPrivate)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: 48 }}
           >
-            <HeartHandshake size={20} color="#fb7185" />
+            <Lock size={20} color="#6ee7b7" />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{LIMITS_TITLE}</Text>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{describeLimits(limits)}</Text>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PRIVATE_GROUP_TITLE}</Text>
+              <Text testID="private-summary" style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>
+                {describePrivateGroup({ privacyDefault, quickHide, sendMetrics })}
+              </Text>
             </View>
-            <View style={{ transform: [{ rotate: showLimits ? '180deg' : '0deg' }] }}>
+            <View style={{ transform: [{ rotate: showPrivate ? '180deg' : '0deg' }] }}>
               <ChevronDown size={16} color={COLORS.neutral400} />
             </View>
           </Pressable>
-          {showLimits && (
-            <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>
-              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>Nhóm trong Bộ Tư thế: bỏ chọn nhóm hai bạn không muốn gặp.</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {POSITION_FAMILY_CHOICES.map((choice) => {
-                  const included = !limits.excludedPositionFamilies.includes(choice.family);
-                  return (
-                    <Pressable
-                      key={choice.family}
-                      testID={`limit-${choice.family}`}
-                      accessibilityRole="checkbox"
-                      aria-checked={included}
-                      accessibilityLabel={`${choice.label}: ${choice.text}`}
-                      onPress={() => toggleFamily(choice.family)}
-                      style={{
-                        flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44,
-                        borderColor: included ? 'rgba(253,164,175,0.4)' : 'rgba(255,255,255,0.1)',
-                        backgroundColor: included ? 'rgba(244,63,94,0.1)' : 'rgba(255,255,255,0.02)',
-                      }}
-                    >
-                      <View style={{
-                        width: 18, height: 18, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-                        borderColor: included ? '#fb7185' : COLORS.neutral500,
-                        backgroundColor: included ? '#fb7185' : 'transparent',
-                      }}>
-                        {included && <Check size={11} color="#fff" strokeWidth={3} />}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          numberOfLines={1}
-                          style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: included ? '#fff' : COLORS.neutral400, textDecorationLine: included ? 'none' : 'line-through' }}
-                        >
-                          {choice.label}
-                        </Text>
-                        <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{choice.text}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-                <View
-                  accessibilityLabel={`Have Sex: ${HAVE_SEX_LOCKED_TEXT}`}
-                  style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6, minHeight: 44, borderColor: 'rgba(253,230,138,0.25)', backgroundColor: 'rgba(253,230,138,0.06)' }}
-                >
-                  <Lock size={14} color="#fde68a" />
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#fff' }}>Have Sex</Text>
-                    <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{HAVE_SEX_LOCKED_TEXT}</Text>
-                  </View>
+          {showPrivate && (
+            <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <EyeOff size={20} color="#fbbf24" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PRIVACY_DEFAULT_TITLE}</Text>
+                  <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{PRIVACY_DEFAULT_TEXT}</Text>
                 </View>
               </View>
-              {onlyHaveSex && (
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#fde68a' }}>
-                  Bộ Tư thế chỉ còn Have Sex: vào bộ là chọn lá cuối ngay.
-                </Text>
-              )}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <Shirt size={20} color="#fb7185" />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{KEEP_UNDERWEAR_TITLE}</Text>
-                    <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{KEEP_UNDERWEAR_TEXT}</Text>
-                  </View>
+              <Pressable
+                testID="toggle-privacy"
+                accessibilityRole="switch"
+                accessibilityLabel={PRIVACY_DEFAULT_TITLE}
+                aria-checked={privacyDefault}
+                onPress={() => setPrivacyDefault(!privacyDefault)}
+                style={{
+                  width: 48, height: 24, borderRadius: 12, padding: 2,
+                  backgroundColor: privacyDefault ? '#fbbf24' : COLORS.neutral700,
+                  justifyContent: 'center',
+                }}
+              >
+                <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: privacyDefault ? 'flex-end' : 'flex-start' }} />
+              </Pressable>
+            </View>
+
+            {/* The Ẩn nhanh button, off unless turned on */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <EyeOff size={20} color="#6ee7b7" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{QUICK_HIDE_TITLE}</Text>
+                  <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{QUICK_HIDE_TEXT}</Text>
                 </View>
-                <Pressable
-                  testID="limit-keep-underwear"
-                  accessibilityRole="switch"
-                  aria-checked={limits.keepUnderwear}
-                  accessibilityLabel={KEEP_UNDERWEAR_TITLE}
-                  onPress={() => setLimits({ ...limits, keepUnderwear: !limits.keepUnderwear })}
-                  style={{
-                    width: 48, height: 24, borderRadius: 12, padding: 2, justifyContent: 'center',
-                    backgroundColor: limits.keepUnderwear ? '#e11d48' : COLORS.neutral700,
-                  }}
-                >
-                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: limits.keepUnderwear ? 'flex-end' : 'flex-start' }} />
-                </Pressable>
               </View>
+              <Pressable
+                testID="toggle-quick-hide"
+                accessibilityRole="switch"
+                accessibilityLabel={QUICK_HIDE_TITLE}
+                aria-checked={quickHide}
+                onPress={() => setQuickHide(!quickHide)}
+                style={{
+                  width: 48, height: 24, borderRadius: 12, padding: 2,
+                  backgroundColor: quickHide ? '#10b981' : COLORS.neutral700,
+                  justifyContent: 'center',
+                }}
+              >
+                <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: quickHide ? 'flex-end' : 'flex-start' }} />
+              </Pressable>
+            </View>
+            {/* The anonymous numbers after each game (shared/utils/playMetrics.ts), on unless turned off */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <BarChart3 size={20} color="#7dd3fc" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PLAY_METRICS_TITLE}</Text>
+                  <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{PLAY_METRICS_TEXT}</Text>
+                </View>
+              </View>
+              <Pressable
+                testID="toggle-play-metrics"
+                accessibilityRole="switch"
+                accessibilityLabel={PLAY_METRICS_TITLE}
+                aria-checked={sendMetrics}
+                onPress={() => changeSendMetrics(!sendMetrics)}
+                style={{
+                  width: 48, height: 24, borderRadius: 12, padding: 2,
+                  backgroundColor: sendMetrics ? '#0ea5e9' : COLORS.neutral700,
+                  justifyContent: 'center',
+                }}
+              >
+                <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: sendMetrics ? 'flex-end' : 'flex-start' }} />
+              </Pressable>
+            </View>
             </View>
           )}
         </View>
+
+
       </View>
 
       </ScrollView>
@@ -778,7 +820,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <ShieldCheck size={15} color="#6ee7b7" />
-                <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#fff' }} numberOfLines={1}>Xác nhận 18+ và đồng thuận</Text>
+                <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#fff' }} numberOfLines={1}>{CONSENT_TITLE}</Text>
               </View>
               <Text
                 style={{ fontFamily: FONTS.bodyRegular, fontSize: 12, color: needsConsent ? '#fecdd3' : COLORS.neutral300, marginTop: 2, lineHeight: 16 }}
@@ -787,7 +829,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               >
                 {needsConsent
                   ? 'Đánh dấu ô 18+ trước nhé, rồi bấm Vào bàn chơi.'
-                  : 'Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn.'}
+                  : CONSENT_TEXT}
               </Text>
             </View>
           </Pressable>

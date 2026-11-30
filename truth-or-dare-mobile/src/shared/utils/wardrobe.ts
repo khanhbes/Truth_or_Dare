@@ -47,45 +47,45 @@ export const GARMENT_CATALOG: GarmentCatalog = {
   male: {
     shirt: [
       { id: 't_shirt', label: 'Áo thun' },
-      { id: 'button_shirt', label: 'Sơ mi' },
-      { id: 'hoodie', label: 'Hoodie' },
+      { id: 'button_shirt', label: 'Áo sơ mi' },
+      { id: 'hoodie', label: 'Áo hoodie' },
     ],
     pants: [
-      { id: 'jeans', label: 'Jeans' },
+      { id: 'jeans', label: 'Quần jean' },
       { id: 'trousers', label: 'Quần tây' },
       { id: 'shorts', label: 'Quần short' },
     ],
     bra: [
-      { id: 'classic', label: 'Cổ điển' },
-      { id: 'bralette', label: 'Bralette' },
-      { id: 'sports_bra', label: 'Áo lót thể thao' },
+      { id: 'classic', label: 'Áo ngực cổ điển' },
+      { id: 'bralette', label: 'Áo ngực ren mỏng' },
+      { id: 'sports_bra', label: 'Áo ngực thể thao' },
     ],
     underwear: [
-      { id: 'briefs', label: 'Briefs' },
-      { id: 'boxer_briefs', label: 'Boxer briefs' },
-      { id: 'boxers', label: 'Boxers' },
+      { id: 'briefs', label: 'Quần lót tam giác' },
+      { id: 'boxer_briefs', label: 'Quần lót boxer ôm' },
+      { id: 'boxers', label: 'Quần đùi boxer' },
     ],
   },
   female: {
     shirt: [
       { id: 't_shirt', label: 'Áo thun' },
-      { id: 'blouse', label: 'Blouse' },
-      { id: 'camisole', label: 'Camisole' },
+      { id: 'blouse', label: 'Áo kiểu' },
+      { id: 'camisole', label: 'Áo hai dây' },
     ],
     pants: [
-      { id: 'jeans', label: 'Jeans' },
+      { id: 'jeans', label: 'Quần jean' },
       { id: 'trousers', label: 'Quần tây' },
       { id: 'shorts', label: 'Quần short' },
     ],
     bra: [
-      { id: 'classic', label: 'Cổ điển' },
-      { id: 'bralette', label: 'Bralette' },
-      { id: 'sports_bra', label: 'Áo lót thể thao' },
+      { id: 'classic', label: 'Áo ngực cổ điển' },
+      { id: 'bralette', label: 'Áo ngực ren mỏng' },
+      { id: 'sports_bra', label: 'Áo ngực thể thao' },
     ],
     underwear: [
-      { id: 'bikini', label: 'Bikini' },
-      { id: 'high_waist', label: 'Cạp cao' },
-      { id: 'boyshort', label: 'Boyshort' },
+      { id: 'bikini', label: 'Quần lót tam giác' },
+      { id: 'high_waist', label: 'Quần lót cạp cao' },
+      { id: 'boyshort', label: 'Quần lót dáng short' },
     ],
   },
 };

@@ -67,7 +67,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: [
         'Khi một ván kết thúc, trò chơi gửi một bản đếm: độ dài ván, kiểu chơi, cách kết thúc, số phút (làm tròn 5 phút), và với mỗi lá đã gặp: mở, hoàn thành, bỏ qua, đổi lá, thích hay "không hợp".',
         'Bản đếm không có tên, tài khoản, mã thiết bị hay nội dung lá. Lá hai bạn tự viết không bao giờ được gửi. Máy chủ chỉ cộng dồn theo ngày, nên không ai biết ván nào là của ai.',
-        'Hai bạn tắt việc gửi được ở mục "Gửi số liệu ẩn danh" trong Thiết lập.',
+        'Hai bạn tắt việc gửi được ở mục "Gửi số liệu ẩn danh" (nhóm "Riêng tư trên máy này") trong Thiết lập.',
       ],
     },
     {
