@@ -58,6 +58,10 @@ interface GameHeaderProps {
   difficultyBoostActive: boolean;
   /** The next completed card counts double. */
   doubleNext: boolean;
+  /** Biến tấu: the next card is done blindfolded. */
+  blindfoldNext?: boolean;
+  /** Biến tấu: the table rule in force, shown in place of the hint under Tim Hồng. */
+  tableRule?: { text: string; turnsLeft: number } | null;
   locked: boolean;
   isMuted: boolean;
   isMusicOn: boolean;
@@ -134,6 +138,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   luxuryProbabilities,
   difficultyBoostActive,
   doubleNext,
+  blindfoldNext = false,
+  tableRule = null,
   locked,
   isMuted,
   isMusicOn,
@@ -223,9 +229,15 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               <Heart className={`h-5 w-5 ${standard ? 'fill-rose-500/80 text-rose-300' : 'fill-[#d7b1ff]/40 text-[#f0d7ff]'}`} />
             </span>
             <span className="shrink-0">{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</span>
-            <span data-field="progress-hint" className="min-w-0 truncate text-xs font-normal text-neutral-300">
-              {progressHint}
-            </span>
+            {tableRule && standard ? (
+              <span data-field="table-rule" title={`Luật: ${tableRule.text}`} className="min-w-0 truncate text-xs font-semibold text-amber-100">
+                Luật: {tableRule.text}
+              </span>
+            ) : (
+              <span data-field="progress-hint" className="min-w-0 truncate text-xs font-normal text-neutral-300">
+                {progressHint}
+              </span>
+            )}
           </p>
           <span className="relative shrink-0">
             <AnimatePresence>
@@ -243,6 +255,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 </motion.span>
               )}
             </AnimatePresence>
+            {tableRule && standard && (
+              <span className="mr-2 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title={`Luật: ${tableRule.text}`}>
+                còn {tableRule.turnsLeft} lượt
+              </span>
+            )}
+            {blindfoldNext && standard && (
+              <span className="mr-2 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá kế tiếp làm khi bịt mắt">
+                Bịt mắt lá kế
+              </span>
+            )}
             {doubleNext && standardOdds && (
               <span className="mr-2 rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá hoàn thành kế tiếp cho gấp đôi % Tim Hồng">
                 ×2 lá kế

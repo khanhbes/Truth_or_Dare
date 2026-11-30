@@ -1522,6 +1522,54 @@ html[data-dialog-open] .game-header *::after {
   }
 }
 
+/* Short phones (390×664, 390×700): a tighter header and smaller figures, so the card and
+   the main button fit the window without scrolling. Taller phones keep the roomy layout. */
+@media (max-width: 767px) and (max-height: 760px) {
+  .game-root {
+    --card-h: clamp(18rem, calc(100svh - 21rem), 30rem);
+    padding-block: .5rem;
+  }
+
+  .game-header {
+    row-gap: .35rem;
+    padding: .45rem .75rem;
+  }
+
+  .game-header__avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.2rem;
+  }
+
+  .game-stage {
+    padding-top: .5rem;
+  }
+
+  .game-outfit-mobile {
+    margin-top: .5rem;
+  }
+
+  .player-panel--mobile {
+    min-height: 0;
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    padding-block: .15rem;
+  }
+
+  .player-panel--mobile .outfit-figure {
+    width: 3rem;
+  }
+
+  /* Event turns and the gate of the Position deck: their main button stays above the fold too. */
+  .table-panel {
+    padding: .85rem;
+  }
+
+  .table-panel__seal {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-header,
   .game-stage,

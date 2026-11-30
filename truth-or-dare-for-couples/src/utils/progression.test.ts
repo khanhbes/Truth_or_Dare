@@ -5,6 +5,7 @@ import { CardAudience, CardItem, DifficultyStars, PositionDifficultyStars } from
 import { createOutfitState, DEFAULT_GAME_SETTINGS, removeGarment } from './wardrobe';
 import { compareCollectionCards } from './cardOrdering';
 import { createCardDirectorState } from './cardDirector';
+import { createPlayHistory, recordGamePlayed } from './playHistory';
 import {
   DEFAULT_PROGRESSION_CONFIG,
   DEFAULT_LUXURY_PROGRESSION_CONFIG,
@@ -20,6 +21,7 @@ import {
   hydrateLuxuryProgressionConfig,
   isStandardJourneyCardEligible,
   selectJourneyCard,
+  selectFinalChoiceCandidates,
   selectJourneyPair,
   selectLighterJourneyCard,
   selectLuxuryPositionCard,
@@ -885,4 +887,125 @@ test('the game\'s weighted draw (with the director) also keeps "not for us" card
     if (picked === 'avoided') avoided += 1;
   }
   assert.ok(avoided < 40, `avoided drawn ${avoided}/400`);
+});
+
+test('Position and Have Sex cards marked "not for us" come up far less often too, never not at all', () => {
+  let seed = 13;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const cards = [makePositionCard('position-liked', 6), makePositionCard('position-avoided', 6)];
+  let avoided = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const picked = selectLuxuryPositionCard({
+      cards,
+      actorIndex: 0,
+      outfits,
+      usedCardIds: [],
+      luxuryPercent: 0,
+      config: DEFAULT_LUXURY_PROGRESSION_CONFIG,
+      avoidedCardIds: ['position-avoided'],
+      skipFinal: true,
+      random,
+    }).card?.id;
+    if (picked === 'position-avoided') avoided += 1;
+  }
+  assert.ok(avoided < 40, `avoided Position card drawn ${avoided}/400`);
+
+  const finals = ['a', 'b', 'c', 'd'].map((id) => makePositionCard(`final-${id}`, 10));
+  let offered = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const chosen = selectFinalChoiceCandidates(finals, [], 3, random, ['final-d']);
+    assert.equal(new Set(chosen.map((card) => card.id)).size, 3);
+    if (chosen.some((card) => card.id === 'final-d')) offered += 1;
+  }
+  // Unmarked it would lie among the three face-down cards 3 times in 4.
+  assert.ok(offered < 120, `avoided Have Sex card offered ${offered}/400`);
+  // Only three Have Sex cards left: all three still lie on the table.
+  assert.equal(selectFinalChoiceCandidates(finals.slice(1), [], 3, random, ['final-d']).length, 3);
+});
+
+test('Xoay vòng: the cards of the last game wait their turn; without a history every draw is unchanged', () => {
+  const seeded = (start: number) => {
+    let seed = start;
+    return () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+  };
+  const random = seeded(17);
+  // Every Position card already opened: only the rotation tells them apart.
+  const cards = ['p1', 'p2', 'p3', 'p4'].map((id) => makePositionCard(id, 6));
+  const base = {
+    cards,
+    actorIndex: 0 as const,
+    outfits,
+    usedCardIds: [] as string[],
+    luxuryPercent: 0,
+    config: DEFAULT_LUXURY_PROGRESSION_CONFIG,
+    accountUnlockedCardIds: cards.map((card) => card.id),
+    skipFinal: true,
+  };
+  const lastGame = recordGamePlayed(createPlayHistory(), ['p1', 'p2']);
+  let recent = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const id = selectLuxuryPositionCard({ ...base, playHistory: lastGame, random }).card?.id;
+    if (id === 'p1' || id === 'p2') recent += 1;
+  }
+  // Without the rotation they would come up half the time; with it about 1 draw in 11.
+  assert.ok(recent < 70, `cards of the last game drawn ${recent}/400`);
+
+  // An empty history changes nothing, draw for draw.
+  const a = seeded(5);
+  const b = seeded(5);
+  for (let i = 0; i < 60; i += 1) {
+    assert.equal(
+      selectLuxuryPositionCard({ ...base, random: a }).card?.id,
+      selectLuxuryPositionCard({ ...base, playHistory: createPlayHistory(), random: b }).card?.id,
+    );
+  }
+
+  // A card never opened still comes before one opened long ago.
+  let longAgo = createPlayHistory();
+  longAgo = recordGamePlayed(longAgo, ['p1']);
+  for (let game = 0; game < 9; game += 1) longAgo = recordGamePlayed(longAgo, ['p4']);
+  let opened = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const id = selectLuxuryPositionCard({
+      ...base,
+      cards: [cards[0], cards[1]],
+      accountUnlockedCardIds: ['p1'],
+      playHistory: longAgo,
+      random,
+    }).card?.id;
+    if (id === 'p1') opened += 1;
+  }
+  assert.ok(opened < 70, `opened card drawn ${opened}/400 against an unopened one`);
+
+  // The Have Sex card played last time is rarely among the three face down again.
+  const finals = ['a', 'b', 'c', 'd', 'e'].map((id) => makePositionCard(`final-${id}`, 10));
+  const lastFinal = recordGamePlayed(createPlayHistory(), ['final-a']);
+  let offered = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const chosen = selectFinalChoiceCandidates(finals, finals.map((card) => card.id), 3, random, [], lastFinal);
+    assert.equal(new Set(chosen.map((card) => card.id)).size, 3);
+    if (chosen.some((card) => card.id === 'final-a')) offered += 1;
+  }
+  // Without the rotation it would lie there 3 times in 5 (about 240/400).
+  assert.ok(offered < 120, `last game's Have Sex card offered ${offered}/400`);
+
+  // The ordinary deck too, with the director and without it.
+  const standard = [makeCard('s1', 'truth', 1), makeCard('s2', 'truth', 1)];
+  const met = recordGamePlayed(createPlayHistory(), ['s1']);
+  let directed = 0;
+  let plain = 0;
+  for (let i = 0; i < 400; i += 1) {
+    if (selectJourneyCard({ ...journeyOptions(standard, 0), directorState: createCardDirectorState(), playHistory: met, random }).card?.id === 's1') directed += 1;
+    if (selectJourneyCard({ ...journeyOptions(standard, 0), playHistory: met, random }).card?.id === 's1') plain += 1;
+  }
+  assert.ok(directed < 70, `standard card of the last game drawn ${directed}/400 (director)`);
+  assert.ok(plain < 70, `standard card of the last game drawn ${plain}/400`);
+  // Alone in its tier it still comes: the rotation never empties the deck.
+  assert.equal(selectJourneyCard({ ...journeyOptions([standard[0]], 0), playHistory: met, random }).card?.id, 's1');
 });

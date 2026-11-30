@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Check, EyeOff, Heart, HeartHandshake, Repeat2, Sparkles, type LucideIcon } from 'lucide-react-native';
+import { Check, Dices, EyeOff, Heart, HeartHandshake, Repeat2, ScrollText, Sparkles, type LucideIcon } from 'lucide-react-native';
 import type { Player } from '@/shared/types';
 import type { MatchQuestion } from '@/shared/data/eventQuestions';
+import type { DiceRoll } from '@/shared/data/eventDice';
+import type { TableRule } from '@/shared/data/tableRules';
 import {
+  BLINDFOLD_STAR_REWARD,
+  DICE_STAR_REWARD,
   DOUBLE_MULTIPLIER,
   MATCH_QUESTION_COUNT,
   MATCH_STAR_REWARD,
+  RULE_STAR_REWARD,
+  RULE_TURNS,
   countMatches,
   fillNames,
   type DueGameEvent,
@@ -28,18 +34,25 @@ interface EventTurnProps {
   seatNames: readonly [string, string];
   /** Questions of a running "Đoán ý" turn; null before it starts. */
   questions: readonly MatchQuestion[] | null;
+  /** What the dice said in a running "Xúc xắc" turn; null before they are rolled. */
+  dice: DiceRoll | null;
   /** Nobody may read over the shoulder after the table was hidden. */
   concealed: boolean;
   reduceMotion: boolean;
   onAccept: () => void;
   onRefuse: () => void;
   onMatchDone: (matches: number) => void;
+  /** "Xúc xắc" finished: done (stars) or skipped. */
+  onDiceDone: (done: boolean) => void;
 }
 
 const INTRO: Record<DueGameEvent['kind'], { icon: LucideIcon; title: string; action: string }> = {
   match: { icon: HeartHandshake, title: 'Đoán ý nhau', action: 'Bắt đầu' },
   swap: { icon: Repeat2, title: 'Đổi vai', action: 'Đổi vai' },
   double: { icon: Sparkles, title: 'Nhân đôi Tim Hồng', action: 'Nhận cơ hội' },
+  blindfold: { icon: EyeOff, title: 'Bịt mắt', action: 'Nhận thử thách' },
+  dice: { icon: Dices, title: 'Xúc xắc', action: 'Lắc xúc xắc' },
+  rule: { icon: ScrollText, title: 'Luật tạm thời', action: 'Rút luật' },
 };
 
 const introText = (event: DueGameEvent, player: string, partner: string): string => {
@@ -47,6 +60,9 @@ const introText = (event: DueGameEvent, player: string, partner: string): string
     return `${MATCH_QUESTION_COUNT} câu hỏi, mỗi người bí mật chọn một đáp án. Mỗi câu chọn giống nhau, cả hai được +${MATCH_STAR_REWARD}★.`;
   }
   if (event.kind === 'swap') return `${partner} xem trước hai lá và chọn lá nào ${player} sẽ làm.`;
+  if (event.kind === 'blindfold') return `Lá kế tiếp của ${player}: ${player} nhắm mắt, ${partner} đọc to lá bài. Làm xong được +${BLINDFOLD_STAR_REWARD}★.`;
+  if (event.kind === 'dice') return `Lắc ra một hành động, một chỗ và số giây. ${player} làm cho ${partner}, xong được +${DICE_STAR_REWARD}★.`;
+  if (event.kind === 'rule') return `Một luật nhỏ cho ${RULE_TURNS} lượt tới. Giữ được thì mỗi người +${RULE_STAR_REWARD}★.`;
   return `Lá hoàn thành kế tiếp cho gấp ${DOUBLE_MULTIPLIER === 2 ? 'đôi' : DOUBLE_MULTIPLIER} % Tim Hồng.`;
 };
 
@@ -202,6 +218,87 @@ const MatchTurn: React.FC<{
   );
 };
 
+/** "Xúc xắc": what the dice said, a countdown, then done or skipped. */
+const DiceTurn: React.FC<{
+  roll: DiceRoll;
+  player: string;
+  partner: string;
+  reduceMotion: boolean;
+  onDone: (done: boolean) => void;
+}> = ({ roll, player, partner, reduceMotion, onDone }) => {
+  /** Seconds left; null until "Bắt đầu". */
+  const [left, setLeft] = useState<number | null>(null);
+  const guarded = useActionGuard(left === null);
+  useEffect(() => {
+    soundEngine.play('match');
+  }, []);
+  useEffect(() => {
+    if (left === null || left <= 0) return undefined;
+    const tick = setTimeout(() => setLeft((value) => (value === null ? null : value - 1)), 1000);
+    return () => clearTimeout(tick);
+  }, [left]);
+  useEffect(() => {
+    if (left === 0) soundEngine.playTimerAlarm(1500);
+  }, [left]);
+  useEffect(() => () => soundEngine.stopTimerAlarm(), []);
+
+  return (
+    <EventPanel
+      key="dice"
+      reduceMotion={reduceMotion}
+      footer={(
+        <>
+          <View style={styles.row}>
+            <TableButton testID="dice-skip" label="Bỏ qua" onPress={guarded(() => onDone(false))} style={styles.flex} />
+            {left === null ? (
+              <TableButton testID="dice-start" variant="primary" label={`Bắt đầu · ${roll.seconds} giây`} onPress={guarded(() => setLeft(roll.seconds))} style={styles.flex} />
+            ) : (
+              <TableButton testID="dice-done" variant="primary" label={`Xong · +${DICE_STAR_REWARD}★`} onPress={guarded(() => onDone(true))} style={styles.flex} />
+            )}
+          </View>
+          <SmallText>Không hợp thì bỏ qua, không bị phạt.</SmallText>
+        </>
+      )}
+    >
+      <EventSeal icon={Dices} />
+      <Text style={styles.kicker}>Xúc xắc · {player} làm cho {partner}</Text>
+      <Text style={[styles.title, { fontSize: 26 }]} accessibilityRole="header">{roll.action} {roll.place}</Text>
+      <Text style={styles.countdown} accessibilityLiveRegion="polite">
+        {left === null ? `${roll.seconds} giây` : left > 0 ? `Còn ${left} giây` : 'Hết giờ'}
+      </Text>
+    </EventPanel>
+  );
+};
+
+/** The table rule ran its turns: did the couple keep it? Kept, both earn stars. */
+export const RuleCheck: React.FC<{
+  rule: TableRule;
+  reduceMotion: boolean;
+  onAnswer: (kept: boolean) => void;
+}> = ({ rule, reduceMotion, onAnswer }) => {
+  const guarded = useActionGuard(rule.id);
+  useEffect(() => {
+    soundEngine.play('event');
+  }, []);
+  return (
+    <EventPanel
+      key={`rule-${rule.id}`}
+      reduceMotion={reduceMotion}
+      footer={(
+        <View style={styles.row}>
+          <TableButton testID="rule-broken" label="Chưa giữ được" onPress={guarded(() => onAnswer(false))} style={styles.flex} />
+          <TableButton testID="rule-kept" variant="primary" label={`Giữ được · +${RULE_STAR_REWARD}★`} onPress={guarded(() => onAnswer(true))} style={styles.flex} />
+        </View>
+      )}
+    >
+      <EventSeal icon={ScrollText} />
+      <Text style={styles.kicker}>Hết {RULE_TURNS} lượt của luật</Text>
+      <Text style={[styles.title, { fontSize: 26 }]} accessibilityRole="header">Giữ được luật chứ?</Text>
+      <Text style={tableText.body}>“{rule.text}”. Cả hai cùng giữ được thì mỗi người +{RULE_STAR_REWARD}★.</Text>
+    </EventPanel>
+  );
+};
+
 /** An event turn: what it is, and the choice to play it or not. */
 export const EventTurn: React.FC<EventTurnProps> = ({
   event,
@@ -209,13 +306,15 @@ export const EventTurn: React.FC<EventTurnProps> = ({
   partner,
   seatNames,
   questions,
+  dice,
   concealed,
   reduceMotion,
   onAccept,
   onRefuse,
   onMatchDone,
+  onDiceDone,
 }) => {
-  const running = event.kind === 'match' && questions !== null;
+  const running = (event.kind === 'match' && questions !== null) || (event.kind === 'dice' && dice !== null);
   useEffect(() => {
     if (running) return;
     soundEngine.play('event');
@@ -223,7 +322,10 @@ export const EventTurn: React.FC<EventTurnProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event.index]);
 
-  if (running) {
+  if (running && event.kind === 'dice' && dice) {
+    return <DiceTurn roll={dice} player={player.name} partner={partner.name} reduceMotion={reduceMotion} onDone={onDiceDone} />;
+  }
+  if (running && questions) {
     return (
       <MatchTurn
         questions={questions}
@@ -295,6 +397,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', maxWidth: 440, width: '100%' },
   flex: { flex: 1 },
   wide: { alignSelf: 'stretch', maxWidth: 440, width: '100%' },
+  countdown: { fontFamily: FONTS.bodySemiBold, fontSize: 15, color: '#ffe4e6', fontVariant: ['tabular-nums'] },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch', justifyContent: 'center' },
   option: {
     flexBasis: '46%',

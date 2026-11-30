@@ -35,7 +35,7 @@ const STEPS: readonly GuideStep[] = [
   {
     anchor: 'progress',
     title: 'Làm lá nào, Tim Hồng đầy thêm',
-    text: 'Mỗi lá hoàn thành còn cho sao để đổi lá. Tim đầy 100% và cởi hết đồ qua lá bài thì Bộ Tư thế mở.',
+    text: 'Tim đầy 100% và cởi hết đồ qua lá bài thì Bộ Tư thế mở. Mỗi lá làm xong còn cho sao: chạm Độ nóng để xem sao dùng làm gì.',
   },
   {
     anchor: 'tools',

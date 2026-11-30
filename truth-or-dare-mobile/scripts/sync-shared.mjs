@@ -29,6 +29,7 @@ const SYNCED = [
   'types.ts',
   'components/outfitGeometry.ts',
   'data/cards.ts',
+  'data/eventDice.ts',
   'data/eventQuestions.ts',
   'data/expansionCards.ts',
   'data/gameOptions.ts',
@@ -36,10 +37,12 @@ const SYNCED = [
   'data/quickNotes.ts',
   'data/rulesGuide.ts',
   'data/soundBank.ts',
+  'data/tableRules.ts',
   'data/welcomeGuide.ts',
   'utils/accountCatalog.ts',
   'utils/cardDensity.ts',
   'utils/cardDirector.ts',
+  'utils/cardFeedback.ts',
   'utils/cardFrames.ts',
   'utils/cardOrdering.ts',
   'utils/cardSchema.ts',
@@ -54,6 +57,9 @@ const SYNCED = [
   'utils/gameResolution.ts',
   'utils/gameSession.ts',
   'utils/motionTokens.ts',
+  'utils/partnerCards.ts',
+  'utils/playHistory.ts',
+  'utils/playMetrics.ts',
   'utils/playerSession.ts',
   'utils/playerStorage.ts',
   'utils/positionStarMigration.ts',
@@ -178,13 +184,15 @@ const APP_OWNED = {
   'components/WelcomeTour.tsx': ['components/WelcomeTour.tsx'],
   'components/PenaltyPrompt.tsx': ['components/dialogs/PenaltyPrompt.tsx'],
   'components/SummaryModal.tsx': ['components/SummaryModal.tsx'],
+  // The 18+ tick of "Chơi lại như cũ" (the summary and the first screen).
+  'components/ConsentCheck.tsx': ['components/ConsentCheck.tsx'],
   // The three garment dialogs share an app-only frame, components/dialogs/GarmentDialogParts.tsx.
   'components/GarmentRemovalDialog.tsx': ['components/dialogs/GarmentRemovalDialog.tsx'],
   'components/DualGarmentRemovalDialog.tsx': ['components/dialogs/DualGarmentRemovalDialog.tsx'],
   'components/GarmentSwapDialog.tsx': ['components/dialogs/GarmentSwapDialog.tsx'],
   ...Object.fromEntries([
-    'CardBack.tsx', 'CardSpark.tsx', 'ChooseType.tsx', 'EventTurn.tsx', 'FamilyPicker.tsx',
-    'FinalChoice.tsx', 'GameHeader.tsx', 'PaceCheck.tsx', 'PairChoice.tsx', 'PauseDialog.tsx', 'PlayerPanel.tsx',
+    'CardBack.tsx', 'CardFeedbackMenu.tsx', 'CardSpark.tsx', 'ChooseType.tsx', 'EventTurn.tsx', 'FamilyPicker.tsx',
+    'FinalChoice.tsx', 'GameHeader.tsx', 'PaceCheck.tsx', 'PairChoice.tsx', 'PartnerCardsWriter.tsx', 'PauseDialog.tsx', 'PlayerPanel.tsx',
     'PositionConsent.tsx', 'PositionEmpty.tsx', 'TableActions.tsx', 'TableCard.tsx', 'TableDeck.tsx',
     'TableGuide.tsx', 'TableToast.tsx', 'TurnStrip.tsx', 'tableStyles.ts', 'useActionGuard.ts',
     'useHoldToConfirm.ts', 'useUndoWindow.ts', 'useWakeLock.ts',
@@ -196,7 +204,7 @@ const APP_OWNED = {
  * is ported, move it to APP_OWNED and run --accept for it.
  */
 const NOT_YET_PORTED = {
-  'components/IntroScreen.tsx': 'accounts on the first screen (step 4)',
+  'components/IntroScreen.tsx': 'accounts on the first screen (step 4); "Chơi như lần trước" is in',
   'components/SetupScreen.tsx': 'the words and order of the four steps (the app has the same choices in its August layout)',
   'components/CardCollection.tsx': 'opened and locked cards in the Collection (step 4)',
   'components/CoupleAccountModal.tsx': 'accounts (step 4)',

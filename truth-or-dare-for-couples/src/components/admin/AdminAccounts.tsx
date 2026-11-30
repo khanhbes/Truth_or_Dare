@@ -208,7 +208,7 @@ const AccountDetail: React.FC<{
       {!deleted && account && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="Lá đã mở" value={account.total_cards_opened ?? 0} />
+            <Stat label="Lá đã mở" value={account.total_cards_opened ?? 0} hint={`${account.games_played ?? 0} ván`} />
             <Stat label="Lá tự viết" value={account.custom_cards ?? 0} hint={`Ẩn ${account.hidden_cards ?? 0} lá`} />
             <Stat label="Ảnh riêng" value={account.images} />
             <Stat label="Lần đăng nhập" value={account.login_count ?? 0} />
@@ -470,7 +470,7 @@ export const AdminAccounts: React.FC = () => {
         {rows?.length === 0 && <p className="text-xs text-neutral-400">Không có tài khoản nào khớp.</p>}
         {rows && rows.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-xs">
+            <table className="w-full min-w-[760px] text-left text-xs">
               <thead className="text-neutral-400">
                 <tr>
                   <th className="py-2 font-medium">Tên</th>
@@ -478,6 +478,7 @@ export const AdminAccounts: React.FC = () => {
                   <th className="py-2 font-medium">Dùng gần nhất</th>
                   <th className="py-2 text-right font-medium">Đăng nhập</th>
                   <th className="py-2 text-right font-medium">Máy</th>
+                  <th className="py-2 text-right font-medium">Ván</th>
                   <th className="py-2 text-right font-medium">Lá đã mở</th>
                   <th className="py-2 text-right font-medium">Lá riêng</th>
                   <th className="py-2 pl-3 font-medium">Trạng thái</th>
@@ -495,6 +496,7 @@ export const AdminAccounts: React.FC = () => {
                     <td className="py-2 text-neutral-400">{formatRelative(row.last_seen_at ?? row.last_login_at)}</td>
                     <td className="py-2 text-right tabular-nums">{row.login_count ?? 0}</td>
                     <td className="py-2 text-right tabular-nums">{row.active_sessions}</td>
+                    <td className="py-2 text-right tabular-nums">{row.games_played ?? 0}</td>
                     <td className="py-2 text-right tabular-nums">{row.total_cards_opened ?? 0}</td>
                     <td className="py-2 text-right tabular-nums">{row.custom_cards ?? 0}</td>
                     <td className="py-2 pl-3"><StatusBadge row={row} /></td>

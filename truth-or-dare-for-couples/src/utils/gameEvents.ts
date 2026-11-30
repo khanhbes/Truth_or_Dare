@@ -1,22 +1,50 @@
 import { MATCH_QUESTIONS, type MatchQuestion } from '../data/eventQuestions';
+import { EVENT_DICE, type DiceRoll } from '../data/eventDice';
+import { TABLE_RULES, type TableRule } from '../data/tableRules';
 
 /**
- * Event turns at 25, 50 and 75% Tim Hồng. Each game plays every kind once, in an order
- * drawn at the start. They are offered before a draw and can always be refused.
+ * Event turns at 25, 50 and 75% Tim Hồng. They are offered before a draw and can always be refused.
  *
+ * Cổ điển plays the three classic kinds once each, in an order drawn at the start:
  * - match: both pick an answer in secret; the same pick earns stars for both.
  * - swap: the partner looks at two cards and picks the one the player will do.
  * - double: the next completed card fills Tim Hồng twice as much. Never at 75%: from there
  *   it would fill the heart before the clothing schedule is through.
+ *
+ * Biến tấu with "Sự kiện mới" plays two of the new kinds and one classic kind, shuffled:
+ * - blindfold: the player does the next card with eyes closed while the partner reads it out.
+ * - dice: an action, a place and a number of seconds, rolled for the milestone.
+ * - rule: a small table rule for the next turns; kept, it earns stars for both.
+ * None of the new kinds changes Tim Hồng, so the length of a game stays the same.
  */
-export type GameEventKind = 'match' | 'swap' | 'double';
+export type ClassicEventKind = 'match' | 'swap' | 'double';
+export type RemixEventKind = 'blindfold' | 'dice' | 'rule';
+export type GameEventKind = ClassicEventKind | RemixEventKind;
+/** Which events a game plans: the classic three, or the Biến tấu mix. */
+export type EventSet = 'classic' | 'remix';
 
 export const EVENT_MILESTONES = [25, 50, 75] as const;
-export const EVENT_KINDS: readonly GameEventKind[] = ['match', 'swap', 'double'];
+export const EVENT_KINDS: readonly ClassicEventKind[] = ['match', 'swap', 'double'];
+export const REMIX_EVENT_KINDS: readonly RemixEventKind[] = ['blindfold', 'dice', 'rule'];
+const ALL_EVENT_KINDS: readonly GameEventKind[] = [...EVENT_KINDS, ...REMIX_EVENT_KINDS];
 export const MATCH_QUESTION_COUNT = 2;
 /** Stars for each player and each matched answer. */
 export const MATCH_STAR_REWARD = 2;
 export const DOUBLE_MULTIPLIER = 2;
+/** Stars for the player who did the blindfolded card. */
+export const BLINDFOLD_STAR_REWARD = 1;
+/** Stars for the player who did what the dice said. */
+export const DICE_STAR_REWARD = 2;
+/** Stars for each player when the table rule was kept. */
+export const RULE_STAR_REWARD = 1;
+/** Turns a table rule lasts before "Giữ được luật chứ?". */
+export const RULE_TURNS = 3;
+
+/** A table rule in force: it counts down with every finished turn. */
+export interface ActiveTableRule {
+  id: string;
+  turnsLeft: number;
+}
 
 export interface GameEventsState {
   /** The kind that waits at each milestone. */
@@ -25,8 +53,12 @@ export interface GameEventsState {
   done: number;
   /** The next completed card counts double. */
   doubleNext: boolean;
-  /** Questions already asked in this game. */
+  /** Questions (and table rules) already used in this game. */
   askedIds: string[];
+  /** Biến tấu: the next card of the player is done blindfolded. */
+  blindfoldNext: boolean;
+  /** Biến tấu: the table rule in force; at 0 turns left the couple is asked if they kept it. */
+  activeRule: ActiveTableRule | null;
 }
 
 export interface DueGameEvent {
@@ -45,9 +77,8 @@ const shuffled = <T>(items: readonly T[], random: () => number): T[] => {
   return result;
 };
 
-/** Every order in which "double" is not the last one, all equally likely. */
-const planEvents = (random: () => number): GameEventsState['plan'] => {
-  const plan = shuffled(EVENT_KINDS, random) as GameEventsState['plan'];
+/** "double" never waits at 75%: it trades places with one of the earlier two, either equally likely. */
+const keepDoubleEarly = (plan: GameEventsState['plan'], random: () => number): GameEventsState['plan'] => {
   if (plan[2] === 'double') {
     const earlier = random() < 0.5 ? 0 : 1;
     [plan[earlier], plan[2]] = [plan[2], plan[earlier]];
@@ -55,12 +86,30 @@ const planEvents = (random: () => number): GameEventsState['plan'] => {
   return plan;
 };
 
+/**
+ * Cổ điển: every order of the three classic kinds in which "double" is not the last one, all
+ * equally likely (the same draws as before Biến tấu existed). Biến tấu: two of the three new
+ * kinds and one classic kind, shuffled.
+ */
+const planEvents = (random: () => number, set: EventSet): GameEventsState['plan'] => {
+  if (set === 'classic') return keepDoubleEarly(shuffled(EVENT_KINDS, random) as GameEventsState['plan'], random);
+  const fresh = shuffled(REMIX_EVENT_KINDS, random).slice(0, 2);
+  const classic = EVENT_KINDS[Math.min(EVENT_KINDS.length - 1, Math.floor(random() * EVENT_KINDS.length))];
+  return keepDoubleEarly(shuffled<GameEventKind>([...fresh, classic], random) as GameEventsState['plan'], random);
+};
+
 /** A game that is already further along starts with the milestones it has passed behind it. */
-export const createGameEvents = (intimacyPercent = 0, random: () => number = Math.random): GameEventsState => ({
-  plan: planEvents(random),
+export const createGameEvents = (
+  intimacyPercent = 0,
+  random: () => number = Math.random,
+  set: EventSet = 'classic',
+): GameEventsState => ({
+  plan: planEvents(random, set),
   done: EVENT_MILESTONES.filter((milestone) => intimacyPercent >= milestone).length,
   doubleNext: false,
   askedIds: [],
+  blindfoldNext: false,
+  activeRule: null,
 });
 
 /** The event to offer now, or null. Passing two milestones at once offers only the later one. */
@@ -94,13 +143,56 @@ export const pickMatchQuestions = (
   ].slice(0, count);
 };
 
+/** The dice of the milestone: an action, a place and seconds, each picked on its own. */
+export const rollEventDice = (milestone: number, random: () => number = Math.random): DiceRoll => {
+  const dice = EVENT_DICE.find((set) => set.milestone === milestone) ?? EVENT_DICE[0];
+  const pick = <T>(items: readonly T[]): T => items[Math.min(items.length - 1, Math.floor(random() * items.length))];
+  return { milestone: dice.milestone, action: pick(dice.actions), place: pick(dice.places), seconds: pick(dice.seconds) };
+};
+
+/** A rule of the milestone the couple has not had in this game, while one is left. */
+export const pickTableRule = (milestone: number, usedIds: readonly string[] = [], random: () => number = Math.random): TableRule => {
+  const pool = TABLE_RULES.filter((rule) => rule.milestone === milestone);
+  const fresh = pool.filter((rule) => !usedIds.includes(rule.id));
+  const from = fresh.length > 0 ? fresh : pool.length > 0 ? pool : TABLE_RULES;
+  return from[Math.min(from.length - 1, Math.floor(random() * from.length))];
+};
+
+export const startTableRule = (state: GameEventsState, rule: TableRule): GameEventsState => ({
+  ...state,
+  activeRule: { id: rule.id, turnsLeft: RULE_TURNS },
+  askedIds: state.askedIds.includes(rule.id) ? state.askedIds : [...state.askedIds, rule.id],
+});
+
+/** A turn ended (a card done or skipped): the rule in force has one turn less. */
+export const countRuleTurn = (state: GameEventsState): GameEventsState =>
+  state.activeRule && state.activeRule.turnsLeft > 0
+    ? { ...state, activeRule: { ...state.activeRule, turnsLeft: state.activeRule.turnsLeft - 1 } }
+    : state;
+
+/** The rule ran its turns: time to ask "Giữ được luật chứ?". */
+export const isRuleCheckDue = (state: GameEventsState): boolean => state.activeRule !== null && state.activeRule.turnsLeft <= 0;
+
+export const endTableRule = (state: GameEventsState): GameEventsState => ({ ...state, activeRule: null });
+
+export const findTableRule = (id: string | null | undefined): TableRule | null =>
+  TABLE_RULES.find((rule) => rule.id === id) ?? null;
+
 export const fillNames = (text: string, names: readonly [string, string]): string =>
   text.replaceAll('{p1}', names[0]).replaceAll('{p2}', names[1]);
 
 export const countMatches = (first: readonly number[], second: readonly number[]): number =>
   first.filter((answer, index) => answer === second[index]).length;
 
-const isKind = (value: unknown): value is GameEventKind => EVENT_KINDS.includes(value as GameEventKind);
+const isKind = (value: unknown): value is GameEventKind => ALL_EVENT_KINDS.includes(value as GameEventKind);
+
+const hydrateRule = (value: unknown): ActiveTableRule | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const rule = value as Partial<Record<keyof ActiveTableRule, unknown>>;
+  if (typeof rule.id !== 'string' || !findTableRule(rule.id)) return null;
+  const turnsLeft = typeof rule.turnsLeft === 'number' && Number.isFinite(rule.turnsLeft) ? Math.floor(rule.turnsLeft) : RULE_TURNS;
+  return { id: rule.id, turnsLeft: Math.max(0, Math.min(RULE_TURNS, turnsLeft)) };
+};
 
 /** Reads events from a saved game; a save without them only plays the milestones still ahead. */
 export const hydrateGameEvents = (value: unknown, intimacyPercent: number): GameEventsState => {
@@ -113,5 +205,7 @@ export const hydrateGameEvents = (value: unknown, intimacyPercent: number): Game
     done: typeof saved.done === 'number' && saved.done >= 0 ? Math.min(EVENT_MILESTONES.length, Math.floor(saved.done)) : fresh.done,
     doubleNext: saved.doubleNext === true,
     askedIds: Array.isArray(saved.askedIds) ? saved.askedIds.filter((id): id is string => typeof id === 'string') : [],
+    blindfoldNext: saved.blindfoldNext === true,
+    activeRule: hydrateRule(saved.activeRule),
   };
 };

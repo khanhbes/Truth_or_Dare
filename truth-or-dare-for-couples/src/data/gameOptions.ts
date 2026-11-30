@@ -1,4 +1,4 @@
-import type { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GamePace, GameSettings } from '../types';
+import type { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GamePace, GameSettings, PlayStyle, RemixOptions } from '../types';
 import {
   DIFFICULTY_BOOST_STAR_COST,
   FINAL_FLIP_TWO_STAR_COST,
@@ -32,6 +32,24 @@ export const describeGameLength = (length?: GameLength | null): string =>
   `Khoảng ${getGameLengthOption(length).minutes} phút`;
 
 export const LIMITS_TITLE = 'Giới hạn của hai bạn';
+
+/** Cổ điển stays the default; Biến tấu is a branch for couples who want something new. */
+export const PLAY_STYLE_TITLE = 'Kiểu chơi';
+export const PLAY_STYLE_OPTIONS: readonly { value: PlayStyle; label: string; text: string }[] = [
+  { value: 'classic', label: 'Cổ điển', text: 'Như trước giờ: Tim Hồng, cởi đồ qua lá bài, rồi Bộ Tư thế.' },
+  { value: 'remix', label: 'Biến tấu', text: 'Vẫn hành trình đó, thêm sự kiện mới và lá hai bạn tự viết cho nhau.' },
+];
+export const REMIX_OPTION_TEXT: Readonly<Record<keyof RemixOptions, { title: string; text: string }>> = {
+  newEvents: { title: 'Sự kiện mới', text: 'Bịt mắt, Xúc xắc và Luật tạm thời thay cho hai trong ba lượt sự kiện.' },
+  partnerCards: { title: 'Lá tự viết cho nhau', text: 'Trước lá đầu, mỗi người viết tối đa 3 lá cho người kia. Lá sẽ tới đúng lúc trong ván.' },
+};
+
+/** "Biến tấu", "Biến tấu · Sự kiện mới", or nothing for Cổ điển. */
+export const describePlayStyle = (settings: Pick<GameSettings, 'playStyle' | 'remix'>): string => {
+  if (settings.playStyle !== 'remix') return '';
+  const extras = (['newEvents', 'partnerCards'] as const).filter((extra) => settings.remix?.[extra] !== false);
+  return extras.length === 2 ? 'Biến tấu' : extras.length === 1 ? `Biến tấu · ${REMIX_OPTION_TEXT[extras[0]].title}` : 'Biến tấu · không thêm gì';
+};
 
 /** The two words of the game a couple meets at Setup before they have played. */
 export const SETUP_TERMS_TEXT =
@@ -73,8 +91,9 @@ const LEVEL_NAMES: Readonly<Record<CardLevel, string>> = {
 };
 
 /** "Nhẹ nhàng, Thân mật · Khoảng 70 phút · Không giới hạn": a game's setup in one line. */
-export const describeSetup = (settings: Pick<GameSettings, 'levels' | 'gameLength' | 'limits'>): string =>
+export const describeSetup = (settings: Pick<GameSettings, 'levels' | 'gameLength' | 'limits' | 'playStyle' | 'remix'>): string =>
   [
+    describePlayStyle(settings),
     (['gentle', 'intimate', 'passionate'] as const).filter((level) => settings.levels.includes(level)).map((level) => LEVEL_NAMES[level]).join(', '),
     describeGameLength(settings.gameLength),
     describeLimits(settings.limits),
@@ -148,6 +167,11 @@ export const STAR_USES: readonly string[] = [
 export const QUICK_HIDE_TITLE = 'Nút Ẩn nhanh';
 export const QUICK_HIDE_TEXT =
   'Thêm nút con mắt trên bàn chơi: một chạm là màn hình thành trang ghi chú và tắt tiếng.';
+
+/** The switch for the anonymous numbers after each game (playMetrics.ts); on by default, kept on this device. */
+export const PLAY_METRICS_TITLE = 'Gửi số liệu ẩn danh';
+export const PLAY_METRICS_TEXT =
+  'Sau mỗi ván chỉ gửi số đếm: ván dài bao lâu, lá nào được làm, bỏ qua hay đổi. Không có tên, tài khoản hay nội dung lá.';
 
 export const PACE_CHECK_TITLE = 'Nửa chặng rồi';
 export const PACE_CHECK_TEXT = 'Hai bạn muốn nửa còn lại thế nào?';

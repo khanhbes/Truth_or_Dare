@@ -40,6 +40,8 @@ export interface AdminAccountRow {
   pin_reset_required: number | null;
   active_sessions: number;
   custom_cards: number | null;
+  /** Finished games recorded for Xoay vòng; only the number. */
+  games_played?: number | null;
   hidden_cards: number | null;
   images: number;
 }

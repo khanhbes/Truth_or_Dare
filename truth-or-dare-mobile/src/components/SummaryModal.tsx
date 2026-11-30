@@ -1,6 +1,7 @@
 /**
  * The summary: in the middle of a game ("Thống kê ván này", back to the table) and at its end
- * ("Tổng kết cuộc chơi", a new game or the first screen). Same words and numbers as the web's
+ * ("Tổng kết cuộc chơi": the same game again after the 18+ tick, a new Setup, or the first
+ * screen). Same words and numbers as the web's
  * SummaryModal, laid out for a landscape phone: the head and the buttons stay in place, the
  * numbers between them scroll when the screen is low.
  */
@@ -19,8 +20,10 @@ import type {
   RewardEvent,
 } from '@/shared/types';
 import { getPresentGarmentSlots } from '@/shared/utils/wardrobe';
+import { REPLAY_TEXT } from '@/shared/data/gameOptions';
 import { FONTS } from '@/theme';
 import { AppModal } from './AppModal';
+import { ConsentCheck } from './ConsentCheck';
 import { ConfirmDialog } from './game/ConfirmDialog';
 import { TableButton } from './game/TableButton';
 import { TABLE } from './game/tableStyles';
@@ -39,7 +42,10 @@ export interface SummaryModalProps {
   journeyPhase?: JourneyPhase;
   playerRewards?: [PlayerRewardState, PlayerRewardState];
   rewardEvents?: RewardEvent[];
+  /** To Setup for a new game. */
   onRestart: () => void;
+  /** After a finished game: the same couple and setup again, once they ticked 18+. */
+  onReplay?: () => void;
   onClose: () => void;
   onHome?: () => void;
   /** The game is over: no going back to the table. */
@@ -47,6 +53,8 @@ export interface SummaryModalProps {
   endReason?: GameEndReason | null;
   /** The closing ritual kept this game in the journal. */
   journalSaved?: boolean;
+  /** Cards the couple marked in this game ("Không hợp với tụi mình", "Lá này có lỗi"). */
+  markedCount?: number;
 }
 
 const ENDING_COPY: Record<GameEndReason, string> = {
@@ -85,16 +93,32 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   playerRewards,
   rewardEvents = [],
   onRestart,
+  onReplay,
   onClose,
   onHome,
   terminal = false,
   endReason,
   journalSaved = false,
+  markedCount = 0,
 }) => {
   const [confirmRestart, setConfirmRestart] = useState(false);
+  // "Chơi lại như cũ" asks for the 18+ tick again, every game. The tick only shows once the game is
+  // over, and every way out of that summary leaves the game screen, so it never carries over.
+  const [consent, setConsent] = useState(false);
+  const [consentAttention, setConsentAttention] = useState(false);
+  const [consentNudge, setConsentNudge] = useState(0);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   if (!visible) return null;
+
+  const handleReplay = () => {
+    if (!consent) {
+      setConsentAttention(true);
+      setConsentNudge((count) => count + 1);
+      return;
+    }
+    onReplay?.();
+  };
 
   const panelWidth = Math.min(760, width - insets.left - insets.right - 24);
   const panelHeight = height - insets.top - insets.bottom - 16;
@@ -127,6 +151,10 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   const eventStars = rewardEvents
     .filter((event) => event.kind === 'event_stars' && event.playerIndex === 0)
     .reduce((sum, event) => sum + event.amount, 0);
+  // Biến tấu: the blindfold and the dice reward one player, a kept rule both.
+  const remixStars = ([0, 1] as const).map((playerIndex) => rewardEvents
+    .filter((event) => event.kind === 'remix_stars' && event.playerIndex === playerIndex)
+    .reduce((sum, event) => sum + event.amount, 0));
 
   const renderRewards = (playerIndex: 0 | 1) => {
     const reward = playerRewards?.[playerIndex];
@@ -201,6 +229,12 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
       {eventStars > 0 && (
         <Text style={styles.fact}>Đoán trùng ý nhau: <Text style={styles.gold}>+{eventStars}★</Text> mỗi người.</Text>
       )}
+      {remixStars.some((stars) => stars > 0) && (
+        <Text style={styles.fact}>Sự kiện Biến tấu: {player1.name} <Text style={styles.gold}>+{remixStars[0]}★</Text> · {player2.name} <Text style={styles.gold}>+{remixStars[1]}★</Text>.</Text>
+      )}
+      {markedCount > 0 && (
+        <Text testID="summary-marked" style={styles.fact}>Hai bạn đã đánh dấu {markedCount} lá trong ván này. Lá không hợp sẽ ít ra hơn ở các ván sau.</Text>
+      )}
       {sharedSpending.length > 0 && <Text style={styles.fact}>Ví chung: {sharedSpending.join(', ')}.</Text>}
     </View>
   );
@@ -274,7 +308,36 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
 
         {/* While a game is running, going back to it is the main choice. */}
         <View style={styles.actions}>
-          {terminal ? (
+          {terminal && onReplay ? (
+            <View style={[styles.replay, !wide && styles.replayNarrow]}>
+              <ConsentCheck
+                compact
+                checked={consent}
+                attention={consentAttention}
+                nudge={consentNudge}
+                onChange={(checked) => {
+                  setConsent(checked);
+                  if (checked) setConsentAttention(false);
+                }}
+                style={wide ? styles.flex : undefined}
+              />
+              <View style={[styles.replayButtons, wide && styles.replayButtonsWide]}>
+                <TableButton
+                  testID="replay-again"
+                  variant="primary"
+                  icon={<RotateCcw size={17} color="#171717" />}
+                  label={REPLAY_TEXT.again}
+                  accessibilityHint={consent ? undefined : 'Cần đánh dấu ô xác nhận 18+ trước'}
+                  onPress={handleReplay}
+                  style={!consent && styles.waiting}
+                />
+                <View style={styles.replayRow}>
+                  <TableButton testID="replay-change" label={REPLAY_TEXT.change} onPress={onRestart} style={styles.flex} />
+                  <TableButton testID="summary-home" variant="quiet" label="Về trang đầu" onPress={() => onHome?.()} style={styles.flex} />
+                </View>
+              </View>
+            </View>
+          ) : terminal ? (
             <>
               <TableButton testID="summary-home" label="Về trang đầu" onPress={() => onHome?.()} style={styles.flex} />
               <TableButton
@@ -400,4 +463,11 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.1)',
   },
   flex: { flex: 1 },
+  // The 18+ tick beside "Chơi lại như cũ", as in Setup; stacked on a narrow panel.
+  replay: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  replayNarrow: { flexDirection: 'column', alignItems: 'stretch' },
+  replayButtons: { gap: 6 },
+  replayButtonsWide: { width: '46%' },
+  replayRow: { flexDirection: 'row', gap: 6 },
+  waiting: { opacity: 0.8 },
 });

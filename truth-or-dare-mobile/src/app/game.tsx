@@ -35,6 +35,12 @@ import {
 } from '@/shared/utils/gameSession';
 import { addJournalEntry, getGameMinutes, pickHighlights } from '@/shared/utils/gameJournal';
 import { soundEngine } from '@/utils/audio';
+import { reportDiscardedGame, reportGame } from '@/utils/playReports';
+import type { PlayReportEnd } from '@/shared/utils/playMetrics';
+import { markLastSetup } from '@/shared/data/gameOptions';
+import { cardsOfGame, loadPlayHistory, recordGamePlayed, savePlayHistory, type PlayHistory } from '@/shared/utils/playHistory';
+import { countCardFeedbackSince, loadCardFeedback } from '@/shared/utils/cardFeedback';
+import { deviceStorage } from '@/platform/deviceStorage';
 
 /** A game stopped by hand before this many cards ends without the closing ritual. */
 const CLOSING_MIN_CARDS = 5;
@@ -44,7 +50,7 @@ export default function GameScreen() {
   const focused = useIsFocused();
   const reduceMotion = Boolean(useReducedMotion());
   const data = useAppData();
-  const { takeGameStart, setGameOpen, setPlayers, unlockCard, toggleFavorite } = data;
+  const { takeGameStart, requestGameStart, setGameOpen, setPlayers, setSettings, unlockCard, toggleFavorite } = data;
 
   // How this game starts: new from Setup, or the saved one. Opened directly (a reload on the
   // web), the saved game continues if there is one.
@@ -102,9 +108,31 @@ export default function GameScreen() {
     if (!start) router.replace('/');
   }, [start, router]);
 
-  // A new game starts with nothing saved from the last one.
+  // Anonymous numbers for the admin (utils/playReports.ts): only cards of the shared catalog.
+  const publicCardIds = useMemo(() => new Set(data.allCards.map((card) => card.id)), [data.allCards]);
+  // "Thích" counts the cards made favourite during this game only.
+  const [favoritesAtStart] = useState(() => new Set(data.favorites));
+  // Xoay vòng: the cards of the last games, read once when the game starts (shared/utils/playHistory.ts).
+  // The app has no accounts yet, so the history is the device's own, as for a guest on the web.
+  const [playHistory] = useState<PlayHistory>(() => loadPlayHistory(deviceStorage(), null));
+  const recordedGameRef = useRef(false);
+  const recordPlayedGame = () => {
+    if (recordedGameRef.current) return;
+    const cards = cardsOfGame(session.cardResolutionEvents);
+    if (cards.length === 0) return;
+    recordedGameRef.current = true;
+    const storage = deviceStorage();
+    savePlayHistory(storage, recordGamePlayed(loadPlayHistory(storage, null), cards), null);
+  };
+
+  // A new game starts with nothing saved from the last one; a stored game it replaces was abandoned.
+  // From the first new game on, the first screen offers this setup again ("Chơi như lần trước").
   useEffect(() => {
-    if (start && !start.saved) clearGameSession();
+    if (!start || start.saved) return;
+    reportDiscardedGame(loadGameSession(), publicCardIds);
+    clearGameSession();
+    markLastSetup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
 
   const patch = useCallback(<K extends keyof SessionCheckpoint>(key: K, value: SessionCheckpoint[K] | ((current: SessionCheckpoint[K]) => SessionCheckpoint[K])) => {
@@ -178,6 +206,21 @@ export default function GameScreen() {
 
   // ----- The end of a game. -----
   const finishedAtRef = useRef(0);
+  const reportThisGame = (endReason: PlayReportEnd, endedAt = Date.now()) => reportGame(endReason, {
+    startedAt: session.startedAt,
+    endedAt,
+    resolutions: session.cardResolutionEvents,
+    gameLength: session.settings.gameLength,
+    playStyle: session.settings.playStyle,
+    likedCardIds: data.favorites.filter((id) => !favoritesAtStart.has(id)),
+  }, publicCardIds);
+  // Sent after the render that ends the game, so the last card's result is in.
+  useEffect(() => {
+    if (gameEndReason === null) return;
+    reportThisGame(gameEndReason, finishedAtRef.current || Date.now());
+    recordPlayedGame();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameEndReason]);
   const handleFinishGame = (reason: GameEndReason) => {
     forgetGame();
     finishedAtRef.current = Date.now();
@@ -224,8 +267,22 @@ export default function GameScreen() {
     router.replace('/');
   };
   const handleRestartSession = () => {
+    // "Bỏ ván, chơi lại" while the game is still running.
+    if (gameEndReason === null) reportThisGame('abandoned');
     forgetGame();
     router.replace('/setup');
+  };
+  /** "Chơi lại như cũ": the same couple and setup, without Setup (they ticked 18+ in the summary). */
+  const handleReplaySetup = () => {
+    forgetGame();
+    setPlayers(
+      { ...session.player1, completedCount: 0, skippedCount: 0 },
+      { ...session.player2, completedCount: 0, skippedCount: 0 },
+    );
+    setSettings(session.settings);
+    requestGameStart({ kind: 'new' });
+    // A new game screen in place of this one, so everything on the table starts afresh.
+    router.replace('/game');
   };
 
   // Android Back: closes what is open, or asks before leaving the game.
@@ -276,6 +333,7 @@ export default function GameScreen() {
         concealed={quickHidden || appHidden}
         onQuickHide={session.settings.quickHide ? () => setQuickHidden(true) : undefined}
         guideRequestId={guideRequestId}
+        playHistory={playHistory}
         onCheckpoint={getCheckpoint}
         onRestoreCheckpoint={putSession}
         onNavigationLockChange={setNavigationLocked}
@@ -339,6 +397,7 @@ export default function GameScreen() {
         playerRewards={session.playerRewards}
         rewardEvents={session.rewardEvents}
         onRestart={handleRestartSession}
+        onReplay={handleReplaySetup}
         onClose={() => {
           if (!gameEndReason) setShowSummary(false);
         }}
@@ -346,6 +405,7 @@ export default function GameScreen() {
         terminal={gameEndReason !== null}
         endReason={gameEndReason}
         journalSaved={gameEndReason !== null && journalSaved}
+        markedCount={showSummary ? countCardFeedbackSince(loadCardFeedback(deviceStorage()), session.startedAt) : 0}
       />
 
       <RulesModal

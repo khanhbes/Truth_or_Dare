@@ -11,6 +11,7 @@ import {
   OutfitStage,
   OutfitState,
   PlayerPresentation,
+  RemixOptions,
 } from '../types';
 
 export interface GarmentStyleOption {
@@ -131,6 +132,21 @@ export const DEFAULT_OUTFITS: [OutfitConfig, OutfitConfig] = [
   cloneOutfit(FEMALE_DEFAULT),
 ];
 
+/** Both extras of Biến tấu are on until the couple turns one off. */
+export const DEFAULT_REMIX_OPTIONS: RemixOptions = { newEvents: true, partnerCards: true };
+
+export const hydrateRemixOptions = (value: unknown): RemixOptions => {
+  const saved = isRecord(value) ? value : {};
+  return {
+    newEvents: saved.newEvents !== false,
+    partnerCards: saved.partnerCards !== false,
+  };
+};
+
+/** The game plays Biến tấu with this extra on. */
+export const usesRemix = (settings: Pick<GameSettings, 'playStyle' | 'remix'>, extra: keyof RemixOptions): boolean =>
+  settings.playStyle === 'remix' && (settings.remix ?? DEFAULT_REMIX_OPTIONS)[extra];
+
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
   levels: ['gentle', 'intimate', 'passionate'],
   roundsMode: 'unlimited',
@@ -140,6 +156,8 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   outfits: [cloneOutfit(MALE_DEFAULT), cloneOutfit(FEMALE_DEFAULT)],
   penaltyClothingEnabled: true,
   quickHide: false,
+  playStyle: 'classic',
+  remix: { ...DEFAULT_REMIX_OPTIONS },
 };
 
 /** Underwear the couple may keep on (GameLimits.keepUnderwear). */
@@ -249,6 +267,9 @@ export const hydrateGameSettings = (value: unknown): GameSettings => {
     limits: hydrateGameLimits(value.limits),
     // Off unless turned on: settings saved before the switch existed get it off.
     quickHide: value.quickHide === true,
+    // Settings saved before Biến tấu existed play Cổ điển.
+    playStyle: value.playStyle === 'remix' ? 'remix' : 'classic',
+    remix: hydrateRemixOptions(value.remix),
   };
 };
 

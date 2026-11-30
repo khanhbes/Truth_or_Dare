@@ -63,6 +63,12 @@ import {
 } from '../_shared/adminAccounts';
 import { buildPlayReportStatements, readMetricsOverview } from '../_shared/metrics';
 import { parsePlayReport } from '../../src/utils/playMetrics';
+import {
+  applyPlayHistorySync,
+  carriesPlayHistory,
+  readStoredPlayHistory,
+  storedPlayHistoryValues,
+} from '../_shared/playHistoryStore';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
@@ -446,9 +452,11 @@ const handleCouple = async (
       'UPDATE couple_accounts SET last_login_at = ?, last_seen_at = ?, login_count = COALESCE(login_count, 0) + 1 WHERE id = ?',
     ).bind(now, now, account.id));
     const session = await startSession(account.id, statements);
+    const playHistory = await readStoredPlayHistory(env.DB, account.id).catch(() => null);
 
     return reply(jsonResponse({
       ...sessionPayload(account, unlockedCardIds),
+      ...(playHistory && playHistory.gamesPlayed > 0 ? { playHistory } : {}),
       ...(isAppClient(request) ? { sessionToken: session.token } : {}),
     }, { headers: NO_STORE }));
   }
@@ -513,7 +521,8 @@ const handleCouple = async (
   }
 
   if (parts[1] === 'sync-unlocked' && request.method === 'POST') {
-    const body = await readJson(request, 100_000);
+    // Room for the opened cards and the play history (at most PLAY_HISTORY_MAX_CARDS cards).
+    const body = await readJson(request, 400_000);
     if (!isRecord(body) || !Array.isArray(body.unlockedCardIds)) {
       return reply(errorResponse(400, 'INVALID_PAYLOAD', 'Danh sách thẻ không hợp lệ.'));
     }
@@ -521,14 +530,25 @@ const handleCouple = async (
       (item): item is string => typeof item === 'string' && item.length > 0 && item.length <= 120,
     );
     const unionIds = Array.from(new Set([...parseUnlockedCards(account.unlocked_cards), ...incomingCardIds]));
-    await env.DB.prepare(
-      'UPDATE couple_accounts SET unlocked_cards = ?, total_cards_opened = ?, last_seen_at = ? WHERE id = ?',
-    ).bind(JSON.stringify(unionIds), unionIds.length, now, account.id).run();
+    // Xoay vòng: the device's copy of the history and the game it just finished, if it sent them.
+    const playHistory = carriesPlayHistory(body)
+      ? applyPlayHistorySync(await readStoredPlayHistory(env.DB, account.id), body)
+      : null;
+    if (playHistory) {
+      await env.DB.prepare(
+        'UPDATE couple_accounts SET unlocked_cards = ?, total_cards_opened = ?, last_seen_at = ?, card_history = ?, games_played = ? WHERE id = ?',
+      ).bind(JSON.stringify(unionIds), unionIds.length, now, ...storedPlayHistoryValues(playHistory), account.id).run();
+    } else {
+      await env.DB.prepare(
+        'UPDATE couple_accounts SET unlocked_cards = ?, total_cards_opened = ?, last_seen_at = ? WHERE id = ?',
+      ).bind(JSON.stringify(unionIds), unionIds.length, now, account.id).run();
+    }
 
     return reply(jsonResponse({
       success: true,
       unlockedCardIds: unionIds,
       totalCardsOpened: unionIds.length,
+      ...(playHistory ? { playHistory } : {}),
     }, { headers: NO_STORE }));
   }
 
@@ -1142,14 +1162,16 @@ export const onRequest: AppPagesFunction = async ({ request, env }) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
   const parts = pathParts(request);
   try {
-    if (parts[0] === 'catalog' && request.method === 'GET') return handleCatalog(request, env);
+    // `return await`: a handler that throws (a body too large, bad JSON) lands in the catch below,
+    // not in a bare 500 page.
+    if (parts[0] === 'catalog' && request.method === 'GET') return await handleCatalog(request, env);
     if (parts[0] === 'assets' && parts[1] && (request.method === 'GET' || request.method === 'HEAD')) {
-      return handleAsset(request, env, decodeURIComponent(parts[1]));
+      return await handleAsset(request, env, decodeURIComponent(parts[1]));
     }
-    if (parts[0] === 'player') return handlePlayer(request, env, parts);
-    if (parts[0] === 'couple') return handleCouple(request, env, parts);
-    if (parts[0] === 'metrics') return handleMetrics(request, env);
-    if (parts[0] === 'admin') return handleAdmin(request, env, parts);
+    if (parts[0] === 'player') return await handlePlayer(request, env, parts);
+    if (parts[0] === 'couple') return await handleCouple(request, env, parts);
+    if (parts[0] === 'metrics') return await handleMetrics(request, env);
+    if (parts[0] === 'admin') return await handleAdmin(request, env, parts);
     return errorResponse(404, 'API_ROUTE_NOT_FOUND', 'Không tìm thấy API.');
   } catch (error) {
     const code = error instanceof Error ? error.message : 'INTERNAL_ERROR';

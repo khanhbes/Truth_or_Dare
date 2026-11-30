@@ -10,10 +10,10 @@
  * Shared with the app (synced to truth-or-dare-mobile/src/shared/utils): edit it here.
  */
 
-import type { CardResolutionEvent, GameEndReason, GameLength } from '../types';
+import type { CardResolutionEvent, GameEndReason, GameLength, PlayStyle } from '../types';
 import type { CardFeedback } from './cardFeedback';
 
-export type PlayStyle = 'classic' | 'remix';
+export type { PlayStyle };
 export type PlayReportEnd = GameEndReason | 'abandoned';
 
 export interface PlayReportCard {

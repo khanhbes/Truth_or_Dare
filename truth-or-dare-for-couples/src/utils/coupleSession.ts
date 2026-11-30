@@ -2,6 +2,7 @@ import type { CardItem } from '../types';
 import { ACCOUNT_ASSET_ID_PATTERN, type AccountCatalog } from './accountCatalog';
 import { browserCardImageStore, hydrateCardImages } from './cardImageStore';
 import { fetchWithTimeout } from './fetchWithTimeout';
+import type { PlayHistory } from './playHistory';
 
 export interface CoupleSession {
   loggedIn: boolean;
@@ -13,6 +14,8 @@ export interface CoupleSession {
   mustChangePin?: boolean;
   /** The server could not be reached, so "not signed in" is only a guess. */
   unreachable?: boolean;
+  /** Xoay vòng: the account's play history, sent on login (read it with hydratePlayHistory). */
+  playHistory?: unknown;
 }
 
 /** A device signed in to the account, as the account page lists it. */
@@ -92,15 +95,20 @@ export const loginCouple = async (
   );
 };
 
+/**
+ * Sends the opened cards. With `history`, also the device's play history and the cards of the
+ * game it just finished (Xoay vòng); the answer then carries the account's merged history.
+ */
 export const syncCoupleUnlockedCards = async (
   unlockedCardIds: string[],
-): Promise<{ success: boolean; unlockedCardIds: string[]; totalCardsOpened: number } | null> => {
+  history?: { playHistory: PlayHistory; gameCardIds: string[] },
+): Promise<{ success: boolean; unlockedCardIds: string[]; totalCardsOpened: number; playHistory?: unknown } | null> => {
   try {
     const response = await fetchWithTimeout('/api/couple/sync-unlocked', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ unlockedCardIds }),
+      body: JSON.stringify(history ? { unlockedCardIds, ...history } : { unlockedCardIds }),
     });
     if (!response.ok) return null;
     return await response.json();

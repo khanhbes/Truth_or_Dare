@@ -41,6 +41,7 @@
 | Luật phạt trang phục (`penaltyClothingEnabled`) | `true` | Từ **20% Tim Hồng**, khi chọn **Bỏ qua**, đề xuất cởi 1 món đồ hợp lệ (luôn tùy chọn, có thể từ chối). Trước 20% bỏ qua không bị phạt |
 | Độ dài ván (`gameLength`) | `'standard'` | `'standard'` (Vừa, khoảng 70 phút) hoặc `'short'` (Ngắn, khoảng 40 phút). Xem 4.2c |
 | Giới hạn (`limits`) | không giới hạn | Bỏ nhóm tư thế (Oral cùng nhau, Oral, Hand, Tư thế khác; Have Sex luôn có) và **Giữ đồ lót**. Xem 4.2c |
+| Kiểu chơi (`playStyle`, `remix`) | `'classic'` | `'classic'` (Cổ điển, như trước giờ) hoặc `'remix'` (Biến tấu) với hai công tắc `remix.newEvents` và `remix.partnerCards`, cả hai bật khi chọn Biến tấu. Cài đặt và ván lưu trước đây đọc là Cổ điển (`hydrateRemixOptions`, `usesRemix`). Xem 4.2d |
 | Nút Ẩn nhanh (`quickHide`) | `false` | Bật thì có nút con mắt trên bàn và phím `H` (xem 3.2d). Cài đặt lưu trước đây không có trường này: tắt |
 | Trang phục (`outfits`) | `[MALE_DEFAULT, FEMALE_DEFAULT]` | Tùy chỉnh từng món đồ (kiểu dáng + màu trong 8 màu chuẩn) |
 
@@ -130,10 +131,36 @@ Trò chơi gồm 4 trạng thái hành trình:
 - **Âm thanh** (`audio.ts`): mỗi sự kiện một tiếng riêng; nhạc nền tổng hợp tại chỗ, đổi sắc thái theo độ nóng của ván (ba bậc), nhỏ lại khi tạm dừng, có nút nhạc trên thanh đầu. Rung có công tắc riêng, không phụ thuộc tắt tiếng.
   - Cao độ, độ dài và âm lượng của các tiếng ngắn (lật bài, xáo bài, cởi đồ, hoàn thành, tích, chuông hết giờ và các tiếng sự kiện) nằm trong `data/soundBank.ts`. App dùng chung file này và phát bản WAV dựng sẵn từ đó. Sửa file này thì chạy `npm run render:sounds` trong app; nếu quên, `check:shared` sẽ báo. App chưa có nhạc nền.
 
+### 3.2e. Chơi lại nhanh, Thiết lập và thanh đầu bàn chơi (Đợt 1, 30/11)
+Bảy chỉnh sửa từ góc nhìn người chơi. Web làm trước, app theo sau; chữ chung nằm ở `data/gameOptions.ts`.
+1. **Chơi lại nhanh** (`REPLAY_TEXT`):
+   - Màn đầu có thẻ **"Chơi như lần trước"** với một dòng tóm tắt (`describeSetup`: kiểu chơi, cấp độ, độ dài, giới hạn), ô tick 18+ ngay trên thẻ và nút **"Vào bàn"**.
+   - Thẻ chỉ hiện sau khi đã có một ván bắt đầu từ Thiết lập (khóa `tod_couples_last_setup`).
+   - Bảng tổng kết cuối ván tách thành **"Chơi lại như cũ"** và **"Đổi thiết lập"**.
+   - 18+ vẫn hỏi mỗi ván, không bao giờ nhớ (`ConsentCheck` dùng chung).
+2. **Thiết lập**:
+   - Giới hạn của hai bạn nằm trong bước 2 **"Mức độ và giới hạn"**, ngay sau cấp độ, kèm chip tóm tắt.
+   - Một dòng giải thích **Tim Hồng** và **Bộ Tư thế** (`SETUP_TERMS_TEXT`).
+   - Nhãn rõ hơn: **Oral cùng lúc** / **Oral một người**.
+   - Khung tóm tắt không còn lặp từng tùy chọn.
+3. **Thanh đầu bàn chơi**:
+   - Ngoài thanh chỉ còn Âm thanh, Ẩn nhanh (nếu bật), Tạm dừng và nút **"Thêm"** có chữ.
+   - Menu "Thêm" có ở mọi kích thước và mục nào cũng có chữ. Ở màn rộng giờ đã tắt được Rung.
+4. **Nói rõ tiến trình**:
+   - Dưới Tim Hồng luôn có một dòng gợi ý (`describeProgressHint`): "đầy thì mở Bộ Tư thế", "còn N món nữa là mở Bộ Tư thế", "đầy thì tới lá cuối".
+   - "Độ nóng" có câu giải thích trong popover.
+   - Ví sao có nhãn "Ví sao" cả trên điện thoại, và có mục "Sao để làm gì".
+5. **Tiêu sao có hoàn tác**:
+   - Tăng khó, Đổi lá và Đổi lá Tư thế hiện thông báo kèm **Hoàn tác 5 giây**, giống Hoàn thành/Bỏ qua (`TurnCheckpoint` loại `spend`).
+   - Lá cuối khép ván bằng **"Giữ để khép lại ván"** (giữ khoảng 1 giây), không bấm nhầm được.
+6. **Web và app cùng chữ**: "Bộ Tư thế" thay cho "Luxury" ở mọi chỗ người chơi thấy, quy tắc "Lá nhẹ hơn" chỉ một câu, Thiết lập của app dùng chữ và kiểm tra của web.
+7. **Góp ý từng lá** ("Không hợp với tụi mình", "Lá này có lỗi"): xem 8.2c. Bảng tổng kết đếm số lá đã đánh dấu trong ván.
+
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
 - **Màu ba cấp độ** (một bảng dùng chung cho huy hiệu, mặt lá, Thiết lập, Luật): Nhẹ nhàng hồng, Thân mật vàng, Nồng nhiệt đỏ rượu. Xanh chỉ dành cho **Sự thật**.
 - **Bố cục bàn chơi**: chiều cao lá tính theo cửa sổ (`game-table.css`, `--card-h`), nên từ 1366×650 trở lên nút chính luôn nằm trong màn hình và lá không xê dịch giữa các trạng thái. Chữ nhỏ nhất 12px; lá ngắn tự phóng chữ. Cửa sổ từ 2200×1150 trở lên phóng toàn bộ giao diện 125% để dễ đọc từ xa.
+  - Điện thoại thấp (rộng dưới 768px, cao tới 760px, như 375×667 hay 390×700): thanh đầu gọn hơn, hình nhân vật nhỏ lại, và lá cao `100svh − 21rem` (từ 18rem đến 30rem), nên nút chính vẫn nằm trong màn hình. Khung sự kiện và khung mở Bộ Tư thế cũng bớt lề, nên nút "Chơi tiếp" và "Cả hai đồng ý" không lọt dưới mép. Hàng nút phụ ("Lá nhẹ hơn", "Đổi lá") có thể nằm dưới mép, cuộn nhẹ là thấy, như trên mọi điện thoại.
 - **Thang sao liên tục không reset**:
   - **Standard (`1★–5★`)**: `1★` Khởi động → `2★` Flirt nhẹ → `3★` Thân mật → `4★` Nóng → `5★` Passionate cuối Standard.
   - **Position (`6★–10★`)**: `6★` Dạo đầu Tư thế → `7★` Kích thích sâu → `8★` Nồng nhiệt → `9★` Kỹ thuật cao → `10★` Tuyệt đỉnh / Finale.
@@ -208,6 +235,38 @@ Ba lựa chọn của cặp đôi. Mặc định chơi đúng như cũ (Vừa, k
   - **Đánh đổi của ván Ngắn**: chỉ khoảng 13 lá Tim Hồng cho 7 món đồ, nên sau 20% gần như lá Thử thách nào cũng kèm cởi 1 món. Tỉ lệ lá Sự thật theo dải 20–39 / 40–59 / 60–79 / 80–99% là **18 / 7 / 4 / 10%** (ván Vừa: 46 / 37 / 31 / 16%). Món đầu tiên cởi ở khoảng 21% (Vừa: 28%).
   - "Cởi hết trước 100%" = tỉ lệ ván không cần lượt kéo dài ở mốc 100%. Ván Vừa dao động 86–90% giữa các lần chạy.
 
+### 4.2d. Kiểu chơi Biến tấu (nhóm B, 30/11)
+**Cổ điển vẫn là mặc định** và chạy đúng như trước: cùng lịch sự kiện, cùng lượt rút ngẫu nhiên. Biến tấu giữ nguyên hành trình (Tim Hồng, cởi đồ qua lá bài, Bộ Tư thế, lá cuối) và thêm hai thứ, mỗi thứ tắt được ở Thiết lập.
+- **Sự kiện mới** (`remix.newEvents`, `gameEvents.ts`):
+  - Ba mốc 25 / 50 / 75% vẫn có ba lượt sự kiện. Biến tấu lấy **hai trong ba sự kiện mới** cùng **một sự kiện cổ điển**, rồi xáo. Luật "Nhân đôi không rơi vào 75%" vẫn giữ.
+  - **Bịt mắt** (`blindfold`): lá kế tiếp của người tới lượt, người đó nhắm mắt, người kia đọc to. Làm xong được **+1★** (`BLINDFOLD_STAR_REWARD`). Lá có dòng "Bịt mắt · Em đọc to"; thanh đầu ghi "Bịt mắt lá kế".
+  - **Xúc xắc** (`dice`, `data/eventDice.ts`): lắc ra một hành động, một chỗ và số giây theo mốc (10–20 / 15–30 / 20–45 giây). Người tới lượt làm cho người kia, có đếm ngược. Xong được **+2★** (`DICE_STAR_REWARD`); bỏ qua không bị phạt.
+  - **Luật tạm thời** (`rule`, `data/tableRules.ts`, 15 luật, 5 luật mỗi mốc, nóng dần): một luật nhỏ cho **3 lượt** tới (`RULE_TURNS`), hiện thay dòng gợi ý dưới Tim Hồng kèm "còn N lượt". Hết 3 lượt thì bàn hỏi "Giữ được luật chứ?" trước lượt rút kế; giữ được thì **+1★ mỗi người** (`RULE_STAR_REWARD`).
+  - Sao của Biến tấu ghi là `remix_stars`. Bảng tổng kết có dòng "Sự kiện Biến tấu: Anh +N★ · Em +N★".
+- **Lá tự viết cho nhau** (`remix.partnerCards`, `utils/partnerCards.ts`, `PartnerCardsWriter`):
+  - Trước lá đầu, mỗi người lần lượt viết **tối đa 3 lá** cho người kia, sau một màn "Đưa máy cho Em" để không ai đọc lá của nhau. Mỗi lá chọn loại (Thử thách / Sự thật), độ nóng (Nhẹ nhàng 2★ / Thân mật 3★ / Nồng nhiệt 4★) và tối đa 200 ký tự; có gợi ý sẵn. Bỏ qua được.
+  - **Khi nào lá tới** (`pickDuePartnerCard`): mỗi độ nóng có một dải Tim Hồng (Nhẹ nhàng 0–39%, Thân mật 35–69%, Nồng nhiệt 65–99%).
+    - Trong dải, ở lượt của người nhận, lá có **40%** cơ hội thay cho lượt rút.
+    - Còn cách cuối dải **10%** mà chưa tới thì lá được buộc ra.
+    - Lá Sự thật không ra khi lượt này đến hẹn cởi đồ. Vì vậy một lá Sự thật đang chờ sẽ ra ngay ở **lượt rảnh đầu tiên** của người nhận, không đợi 40%.
+    - Lá không ra khi đang chờ một lượt "Tăng khó".
+  - Lá tự viết tính sao, % và cởi đồ như lá trong bộ. Nhưng nó **không có tim, không có "⋯"**, không đổi được và không có "Lá nhẹ hơn". **Bỏ qua không bị phạt**. Lá không vào Bộ sưu tập và không bao giờ được gửi đi (`isPartnerCardId`).
+  - Lá chỉ nằm trong ván đang lưu trên máy (`TableSnapshot.partnerCards`) và mất khi ván kết thúc.
+- **Mô phỏng B4** (`simulate-journey.ts --style=remix`, 600 ván mỗi dòng, bộ bài staging 30/11):
+
+| Ván | Phút (p10–p90) | Cởi hết trước 100% | Ghi chú |
+| :--- | :---: | :---: | :--- |
+| Cổ điển | 69,2 (65,5–72,8) | 89,5% | 100% vào Bộ Tư thế, 0 ván kẹt. Cùng hạt giống thì ra đúng số cũ |
+| Biến tấu, không viết lá | 69,3 (65,1–73,6) | 92,5% | Mỗi ván: Bịt mắt 0,6 · Xúc xắc 0,5 · luật giữ 0,3 / không giữ 0,1. +2,3★ từ sự kiện Biến tấu |
+| Biến tấu, mỗi người 3 lá | 68,1 (63,8–72,2) chưa tính viết lá; **khoảng 73** khi tính | 91,5% | Viết 6 lá và đưa máy mất khoảng 5 phút trước lá đầu |
+
+  - Không viết lá: Biến tấu dài hơn Cổ điển 0–0,1 phút, trong mục tiêu 0–3 phút.
+  - Viết đủ 6 lá: phần chơi ngắn hơn khoảng 1 phút, vì lá tự viết thay chỗ một lượt rút và ra 2–4★. Nhưng cộng khoảng 5 phút viết lá thì cả buổi **dài hơn khoảng 4 phút**, hơi quá mục tiêu. Con số này dựa trên giả định 45 giây cho mỗi lá; viết ít lá hơn thì ngắn hơn.
+  - **Chủ dự án chọn giữ như vậy (30/11)**: trung bình **1,1 trong 6 lá tự viết không kịp ra**, chủ yếu là lá **Sự thật Nồng nhiệt** (khoảng 0,3 lá mỗi người). Từ 65 đến 99% gần như lượt nào cũng đến hẹn cởi đồ, nên lá Sự thật ít có lượt rảnh.
+    - Nếu ép lá Sự thật ra cả khi đến hẹn cởi đồ thì "cởi hết trước 100%" rơi từ 92% xuống 69%.
+    - Bản đang chạy chọn "lượt rảnh đầu tiên": số lá không kịp ra giảm từ 1,3 xuống 1,1, và lịch cởi đồ không bị ảnh hưởng.
+  - Giả định thời gian (đặt trong script): Bịt mắt +10 giây, đọc to +15 giây, Xúc xắc 30 giây + số giây lắc ra, Luật 15 giây + 10 giây hỏi lại, viết một lá 45 giây, đưa máy 15 giây.
+
 ### 4.3. Trần sao & Phối trọng số theo Trang phục (`WardrobeDifficultyProfile`)
 Hệ thống lấy trạng thái trang phục của **người mặc NHIỀU đồ nhất** (`dressed` > `underwear_only` > `empty`) làm chuẩn để tránh việc một người bị phạt cởi đồ sớm kéo cả bàn chơi lên bài 4–5★ quá nhanh:
 
@@ -248,6 +307,33 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
 - **Cơ chế chống lặp (`usedCardIds`)**: Các lá đã rút được loại khỏi pool ứng viên; chỉ khi toàn bộ pool hợp lệ đã dùng hết mới tự động reset pool (`didResetPool = true`), vẫn tôn trọng `excludedCardIds` cứng (như lá vừa đổi bài).
 
 ---
+
+### 4.5. Xoay vòng: lá của ván trước ít ra lại (`playHistory.ts`, nhóm B3)
+- Sau mỗi ván kết thúc, máy ghi lại các lá đã gặp và số thứ tự của ván (`recordGamePlayed`). Khóa lưu là `tod_couples_play_history`, tách theo tài khoản, tối đa 3000 lá. Lá tự viết không được ghi.
+- **Hệ số xoay vòng** (`getRotationFactor`):
+  - Lá gặp ở ván ngay trước nhân **×0,1**.
+  - Hệ số tăng đều tới **×1** sau **7 ván** (`ROTATION_GAMES`).
+  - Hệ số này **nhân thêm** vào trọng số đang có. Nó không thay hệ số 0,1 của lá đã mở, không thay hệ số 0,05 của lá "không hợp", và không bao giờ làm bộ bài trống.
+  - Áp cho lá thường, lá Tư thế và ba lá Have Sex úp.
+- **Tài khoản**: `sync-unlocked` nhận thêm `playHistory` (bản trên máy) và `gameCardIds` (lá của ván vừa xong).
+  - Server gộp hai bản (với mỗi lá, ván muộn hơn thắng), rồi tính ván mới sau mọi ván đã biết. Kết quả lưu ở cột `card_history` và `games_played`.
+  - Đăng nhập trả lại `playHistory` khi đã có ván, nên hai máy của một cặp xoay vòng như nhau.
+  - Admin chỉ thấy **số ván**, không thấy danh sách lá.
+  - App chưa có tài khoản nên giữ lịch sử trên máy, như khách trên web.
+- **Mô phỏng 10 ván liên tiếp** (80 cặp, bộ bài staging 30/11, `--sessions=10`):
+
+| Ván thứ | Lá thường mới (bật / tắt) | Lá thường của ván trước (bật / tắt) | Lá Tư thế của ván trước (bật / tắt) |
+| :---: | :---: | :---: | :---: |
+| 2 | 99,9% / 98,2% | 0,2% / 3,1% | 14,6% / 16% |
+| 4 | 95,6% / 90,8% | 1,1% / 4,5% | 19% / 23,2% |
+| 6 | 83,8% / 79,4% | 1,3% / 6,5% | 19% / 24,4% |
+| 8 | 68,7% / 69% | 2,1% / 6,9% | 18,3% / 25% |
+| 10 | 54% / 54,2% | 2,2% / 9,5% | 19,6% / 27,4% |
+
+  - Lá thường gần như không còn lặp lại giữa hai ván liền nhau (dưới 3%, khi tắt là 3–9,5%).
+  - Bộ Tư thế nhỏ (mỗi ván cần khoảng 10 lá trong một bộ hẹp theo sao và theo lượt), nên vẫn còn 15–20% lá lặp lại; xoay vòng giảm được khoảng 5–8 điểm từ ván thứ 5.
+  - Lá Have Sex luôn khác ván trước.
+  - Tỉ lệ lá **mới** gần như không đổi: xoay vòng chỉ đẩy lá vừa gặp ra sau, không thêm lá cho bộ.
 
 ## 5. Hệ Thống Trang Phục & Lịch Trình Cởi Đồ
 
@@ -331,7 +417,7 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
 
 ## 7. Hệ Thống Ví Sao & Kỹ Năng Chiến Thuật (`rewards.ts`)
 
-- **Kiếm sao**: Ở giai đoạn Tim Hồng (`standard`), mỗi khi hoàn thành 1 thẻ, người rút nhận số sao bằng đúng bậc sao của thẻ đó (`1★` → `+1★`, ..., `5★` → `+5★`). Sự kiện "Đoán ý" cho thêm +2★ mỗi người cho mỗi câu trùng.
+- **Kiếm sao**: Ở giai đoạn Tim Hồng (`standard`), mỗi khi hoàn thành 1 thẻ, người rút nhận số sao bằng đúng bậc sao của thẻ đó (`1★` → `+1★`, ..., `5★` → `+5★`). Sự kiện "Đoán ý" cho thêm +2★ mỗi người cho mỗi câu trùng. Biến tấu: Bịt mắt +1★ và Xúc xắc +2★ cho người làm, giữ được Luật tạm thời +1★ mỗi người (`giftStarsTo`, `giftStars`).
 - **Tiêu sao**:
   1. **Đổi Bài (`reroll`) — Chi phí `8★`**:
      - Dùng khi đã rút lá bài nhưng không muốn làm (tối đa **1 lần/lượt**, `activeCardWasRerolled`).
@@ -365,6 +451,9 @@ npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗ
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
 #   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi
                              # --live=FILE: bộ bài đang chạy (lưu từ GET /api/catalog) · --events=0 --lighter=0 --spend=0: không có các phần mới
+#   --style=remix [--partner-cards=0..3] [--rule-kept=0.7]: Biến tấu (sự kiện mới, lá tự viết mỗi người)
+#   --sessions=10 --couples=80 [--rotation=0]: mỗi cặp chơi 10 ván liền, có (hoặc không) xoay vòng
+node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết lá, chơi Xúc xắc và Luật
 ```
 
 ### 8.2. Đồng bộ Catalog & Backup / Restore
@@ -395,6 +484,7 @@ npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả
   - Thao tác: khóa/mở khóa (khóa là thu hồi mọi phiên), đăng xuất mọi máy, PIN tạm 6 số (chỉ hiện một lần, lần đăng nhập sau bị nhắc đổi qua `mustChangePin`), gỡ khóa nhập sai, đổi tên, ghi chú, xóa.
   - Mọi thao tác ghi vào `admin_audit_log` trong cùng batch, kèm email Cloudflare Access của người làm. Không bao giờ ghi PIN tạm.
   - **Ranh giới riêng tư**: trang Admin chỉ hiện con số. Không hiện lá đã mở, lịch sử chơi, nội dung lá tự viết hay ảnh riêng.
+- **Lỗi của handler về đúng chỗ**: `onRequest` trong `functions/api/[[path]].ts` dùng `return await` cho mọi handler. Trước đây một handler ném lỗi (body quá lớn, JSON hỏng) thoát khỏi `catch` và trả trang 500 trống thay vì 413/400 có thông báo. `sync-unlocked` nhận body tối đa 400 KB.
 - **Bảng mới**: API tự tạo bảng và thêm cột khi thiếu (`coupleSchema.ts`), vì CI không chạy migration D1. `migrations/0005_release_and_rotation.sql` có cùng các bảng cho môi trường local; một test báo khi hai nơi lệch nhau.
 
 ### 8.2c. Số liệu ẩn danh và chính sách
@@ -403,7 +493,17 @@ npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả
   - Không có tên, tài khoản hay nội dung lá; lá tự viết không bao giờ gửi đi.
   - Server (`POST /api/metrics`, `metrics.ts`) kiểm tra báo cáo, giới hạn 30 báo cáo mỗi giờ mỗi máy, rồi cộng dồn vào `game_stats_daily`, `game_minutes_daily` và `card_stats_daily`. Mã máy không được lưu cùng số liệu.
   - Admin, mục **Số liệu**: số ván, thời lượng trung vị, cách kết thúc, kiểu chơi, bảng lá xếp theo tỉ lệ bỏ qua.
-  - **Còn thiếu:** bàn chơi chưa gửi báo cáo (`sendBeacon` khi hết ván) và Thiết lập chưa có công tắc "Gửi số liệu ẩn danh". Chính sách đã nhắc công tắc này, nên phải làm trước khi bỏ chữ "Bản nháp".
+  - **Web gửi khi nào** (`App.tsx` → `sendPlayReport.ts`, bằng `navigator.sendBeacon`, hỏng thì `fetch` có `keepalive`):
+    - Mỗi ván gửi một lần, khi ván kết thúc. Báo cáo được lập sau lần vẽ lại kết thúc ván, nên có cả lá cuối.
+    - Ván bị bỏ được gửi với cách kết thúc `abandoned`. Có ba trường hợp: "Bỏ ván, chơi lại" giữa ván, bấm "Bỏ" ván đã lưu ở màn đầu, và bắt đầu ván mới hay đăng xuất khi còn ván lưu. Ván lưu được tính tới lúc lưu cuối (`savedAt`).
+    - Không gửi khi: ván chưa có lá nào, đang ở chế độ Admin, hoặc công tắc **"Gửi số liệu ẩn danh"** trong Thiết lập đã tắt (khóa `tod_couples_metrics_off` trên máy, mặc định bật).
+    - Lá riêng của tài khoản và mọi lá không có trong catalog chung bị lọc trước khi gửi.
+    - "Thích" chỉ tính lá được thả tim trong chính ván đó.
+- **Góp ý từng lá** (`cardFeedback.ts`, lưu trên máy ở khóa `tod_couples_card_feedback`):
+  - Nút "⋯" trên dòng "Anh thực hiện" của lá đã mở có hai lựa chọn: "Không hợp với tụi mình" và "Lá này có lỗi". Bấm lại lựa chọn đang chọn là bỏ.
+  - Hộp "Bỏ qua lượt này?" cũng có nút "Không hợp với tụi mình".
+  - Lá "không hợp" vẫn còn trong bộ, nhưng nặng `AVOIDED_CARD_WEIGHT` (0,05) khi rút, ở lá thường, lá Tư thế và ba lá Have Sex úp. Không lựa chọn nào làm bộ bài trống.
+  - Cả hai loại góp ý đi vào báo cáo của ván (cột không hợp, báo lỗi).
 - **Quyền riêng tư và điều khoản** (`src/data/legalText.ts`, dùng chung với app):
   - Web: hộp thoại mở từ màn đăng nhập và từ Luật, và hai trang `/rieng-tu`, `/dieu-khoan` (`main.tsx` hiện `LegalPage` thay cho App).
   - App: mở trong Luật.

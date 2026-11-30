@@ -9,7 +9,8 @@
  *   npx tsx scripts/simulate-journey.ts [--runs=600] [--config=default|staging] [--live=FILE]
  *     [--skip=0.08] [--penalty=0.5] [--posskip=0.05]
  *     [--events=0.85] [--match=0.45] [--lighter=0.5] [--spend=0.5]
- *     [--sessions=10 --couples=200]   (multi-session novelty mode)
+ *     [--sessions=10 --couples=200 [--rotation=0]]   (multi-session novelty and Xoay vòng mode)
+ *     [--style=classic|remix] [--partner-cards=0..3] [--rule-kept=0.7]
  *     [--length=standard|short] [--pace=slower|steady|hotter] [--keep-underwear] [--exclude=oral,blowjob,handjob,other]
  *
  * --length, --pace, --keep-underwear and --exclude are the couple's Setup choices and their answer at
@@ -17,6 +18,12 @@
  *
  * --live=FILE reads a saved copy of GET /api/catalog instead of the snapshot in data/catalog.
  * --events=0 --lighter=0 --spend=0 plays without event turns, lighter cards and Position purchases.
+ *
+ * --style=remix plays Biến tấu: the remix event plan (blindfold, dice, rule; Classic keeps the very same
+ * random draws as before), and with --partner-cards=N each player writes N cards for the other.
+ * Writing happens before the first draw and is reported apart (minutes.writing).
+ * --sessions plays games in a row per couple with the play history (Xoay vòng); --rotation=0 turns it off
+ * to compare.
  *
  * Play style (all are assumptions): skip/posskip = cards refused; penalty = a refusal paid with a
  * garment; events = events accepted; match = an answer both picked; lighter = a refusal turned
@@ -70,13 +77,34 @@ import {
   updateDynamicClothingScheduler,
 } from '../src/utils/dynamicClothingScheduler';
 import {
+  BLINDFOLD_STAR_REWARD,
+  DICE_STAR_REWARD,
   DOUBLE_MULTIPLIER,
   MATCH_QUESTION_COUNT,
   MATCH_STAR_REWARD,
+  RULE_STAR_REWARD,
+  countRuleTurn,
   createGameEvents,
+  endTableRule,
   finishEvent,
   getDueEvent,
+  isRuleCheckDue,
+  pickTableRule,
+  rollEventDice,
+  startTableRule,
 } from '../src/utils/gameEvents';
+import {
+  PARTNER_CARD_LIMIT,
+  createPartnerCards,
+  addPartnerCard,
+  finishWriting,
+  markPartnerCardPlayed,
+  pickDuePartnerCard,
+  toPartnerCardItem,
+  type PartnerCardHeat,
+  type PartnerCardsState,
+} from '../src/utils/partnerCards';
+import { createPlayHistory, recordGamePlayed, type PlayHistory } from '../src/utils/playHistory';
 import {
   FINAL_FLIP_THREE_STAR_COST,
   FINAL_FLIP_TWO_STAR_COST,
@@ -85,6 +113,7 @@ import {
   POSITION_REROLL_STAR_COST,
   awardStars,
   createRewardStates,
+  giftStarsTo,
   getSharedStarBalance,
   giftStars,
   spendSharedStars,
@@ -117,6 +146,10 @@ const gameLength: GameLength = arg('length', 'standard') === 'short' ? 'short' :
 const paceAnswer: GamePace = (['slower', 'steady', 'hotter'] as const).find((pace) => pace === arg('pace', 'steady')) ?? 'steady';
 const keepUnderwear = process.argv.includes('--keep-underwear');
 const excludedFamilies = arg('exclude', '').split(',').filter(Boolean) as ExcludablePositionFamily[];
+const playStyle: 'classic' | 'remix' = arg('style', 'classic') === 'remix' ? 'remix' : 'classic';
+const partnerCardsEach = playStyle === 'remix' ? Math.max(0, Math.min(PARTNER_CARD_LIMIT, Number(arg('partner-cards', '0')) || 0)) : 0;
+const ruleKeptRate = Number(arg('rule-kept', '0.7'));
+const rotationOn = arg('rotation', '1') !== '0';
 
 const root = path.resolve(import.meta.dirname, '..');
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -180,6 +213,17 @@ const PAIR_SECONDS = 30;
 const FAMILY_SECONDS = 20;
 const REROLL_SECONDS = 10;
 const FLIP_SECONDS = 15;
+/** Biến tấu (assumptions): the blindfold notice, and the card read aloud for the blindfolded player. */
+const BLINDFOLD_SECONDS = 10;
+const BLINDFOLD_READ_SECONDS = 15;
+/** The dice: rolling and reading, plus the seconds it rolled. */
+const DICE_OVERHEAD = 30;
+/** A table rule: reading it out, and the "kept it?" question three turns later. */
+const RULE_SECONDS = 15;
+const RULE_CHECK_SECONDS = 10;
+/** Writing one card for the partner, and handing the phone over. */
+const WRITE_CARD_SECONDS = 45;
+const HANDOVER_SECONDS = 15;
 
 const standardSeconds = (card: CardItem, removal: boolean) =>
   (card.type === 'truth' ? TRUTH_SECONDS : DARE_OVERHEAD + (resolveCardTimerSeconds(card) ?? DARE_WITHOUT_TIMER))
@@ -218,9 +262,33 @@ interface SessionResult {
   positionSeconds: { free: number; hint: number };
   /** Tim Hồng when the couple answered the pace check-in. */
   paceCheckAt: number | null;
+  /** Biến tấu. */
+  remix: { blindfold: number; dice: number; rulesKept: number; rulesLost: number; partnerPlayed: number; partnerSkipped: number; stars: number };
+  /** Written cards that never came, by heat and by the player they were written for. */
+  partnerMissed: Record<string, number>;
+  /** Before the first draw: writing the partner cards. */
+  writingSeconds: number;
+  /** Every deck card met in the game, for the play history. */
+  cardIds: string[];
+  /** Cards met in the game right before (Xoay vòng). */
+  standardFromLastGame: number;
+  positionFromLastGame: number;
 }
 
-const simulateSession = (unlocked: Set<string>): SessionResult => {
+const HEATS: readonly PartnerCardHeat[] = ['gentle', 'intimate', 'passionate'];
+/** Each player writes N cards for the other: heat and type picked at random (an assumption). */
+const writePartnerCards = (count: number): PartnerCardsState => {
+  let state = createPartnerCards();
+  for (const writer of [0, 1] as const) {
+    for (let index = 0; index < count; index += 1) {
+      state = addPartnerCard(state, writer, { type: random() < 0.6 ? 'dare' : 'truth', heat: HEATS[Math.floor(random() * 3)], text: `Lá ${writer}-${index}` }, index);
+    }
+    state = finishWriting(state);
+  }
+  return state;
+};
+
+const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = null): SessionResult => {
   let outfits: [OutfitState, OutfitState] = [
     createOutfitState(DEFAULT_OUTFITS[0], 0, { keepUnderwear }),
     createOutfitState(DEFAULT_OUTFITS[1], 1, { keepUnderwear }),
@@ -231,7 +299,11 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
   let journey = createClothingJourney();
   let director = createCardDirectorState([...unlocked]);
   let rewards: [PlayerRewardState, PlayerRewardState] = createRewardStates();
-  let events = createGameEvents(0, random);
+  // Classic keeps exactly the same random draws as before Biến tấu existed.
+  let events = playStyle === 'remix' ? createGameEvents(0, random, 'remix') : createGameEvents(0, random);
+  let partner: PartnerCardsState | null = partnerCardsEach > 0 ? writePartnerCards(partnerCardsEach) : null;
+  const metIds = new Set<string>();
+  const fromLastGame = (id: string) => history !== null && history.gamesPlayed > 0 && history.lastPlayed[id] === history.gamesPlayed;
   let used: string[] = [];
   let intimacy = 0;
   let actor: PlayerIndex = 0;
@@ -248,6 +320,9 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     positionStart: 0, spent: { pair: 0, family: 0, reroll: 0, flips: 0 }, starsLeft: 0,
     positionDraws: 0, positionNew: 0, families: {}, finalId: null, finalNew: null, reachedPosition: false, stuck: false,
     standardSeconds: 0, positionSeconds: { free: 0, hint: 0 }, paceCheckAt: null,
+    remix: { blindfold: 0, dice: 0, rulesKept: 0, rulesLost: 0, partnerPlayed: 0, partnerSkipped: 0, stars: 0 },
+    writingSeconds: partnerCardsEach > 0 ? 2 * (partnerCardsEach * WRITE_CARD_SECONDS + HANDOVER_SECONDS) : 0,
+    cardIds: [], standardFromLastGame: 0, positionFromLastGame: 0, partnerMissed: {},
   };
   const markRemoval = (source: keyof SessionResult['removals']) => {
     result.removals[source] += 1;
@@ -269,6 +344,11 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     turnNumber += 1;
   };
   const bothEmpty = () => outfits.every((outfit) => getOutfitStage(outfit) === 'empty');
+  /** A standard turn ends (done, skipped or passed): a table rule counts down, the blindfold is over. */
+  const endStandardTurn = () => {
+    if (events.activeRule || events.blindfoldNext) events = { ...countRuleTurn(events), blindfoldNext: false };
+    advance();
+  };
 
   // ---------------- Standard (Tim Hồng) ----------------
   for (let turn = 0; turn < 400; turn += 1) {
@@ -279,8 +359,19 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       config: progressionConfig, difficultyBoost: false, accountUnlockedCardIds: unlocked,
       preferredClothingFamily: opportunity?.eventType === 'catch_up' ? 'opponent' as const : opportunity?.eventType ?? null,
       clothingHistory: journey.history, firstRemoval: journey.firstRemoval, directorState: director,
-      bandShift: getPaceBandShift(pace),
+      bandShift: getPaceBandShift(pace), playHistory: history,
     };
+    // "Giữ được luật chứ?" comes before the next draw.
+    if (isRuleCheckDue(events)) {
+      const kept = random() < ruleKeptRate;
+      events = endTableRule(events);
+      result.standardSeconds += RULE_CHECK_SECONDS;
+      if (kept) {
+        rewards = giftStars(rewards, RULE_STAR_REWARD);
+        result.remix.rulesKept += 1;
+        result.remix.stars += RULE_STAR_REWARD * 2;
+      } else result.remix.rulesLost += 1;
+    }
     let force = shouldForceClothingDare(due, waitedId, intimacy, timing);
 
     // An event comes before the draw that follows its milestone.
@@ -300,6 +391,19 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
         } else if (event.kind === 'double') {
           events = { ...events, doubleNext: true };
           result.standardSeconds += DOUBLE_SECONDS;
+        } else if (event.kind === 'blindfold') {
+          events = { ...events, blindfoldNext: true };
+          result.remix.blindfold += 1;
+          result.standardSeconds += BLINDFOLD_SECONDS;
+        } else if (event.kind === 'dice') {
+          const roll = rollEventDice(event.milestone, random);
+          rewards = giftStarsTo(rewards, actor, DICE_STAR_REWARD);
+          result.remix.dice += 1;
+          result.remix.stars += DICE_STAR_REWARD;
+          result.standardSeconds += DICE_OVERHEAD + roll.seconds;
+        } else if (event.kind === 'rule') {
+          events = startTableRule(events, pickTableRule(event.milestone, events.askedIds, random));
+          result.standardSeconds += RULE_SECONDS;
         } else {
           const pair = (force ? selectJourneyPair({ ...options, preferredType: 'dare' }) : null)
             ?? selectJourneyPair({ ...options, preferredType: null });
@@ -319,6 +423,16 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing);
       force = shouldForceClothingDare(due, waitedId, intimacy, timing);
     }
+    // Biến tấu: a card the partner wrote may take this draw.
+    let written = false;
+    if (!drawn && partner) {
+      const due = pickDuePartnerCard(partner, { recipient: actor, intimacyPercent: intimacy, clothingDue: getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing) !== null, random });
+      if (due) {
+        partner = markPartnerCardPlayed(partner, due.id);
+        drawn = { card: toPartnerCardItem(due), used };
+        written = true;
+      }
+    }
     if (!drawn) {
       let selection = force ? selectJourneyCard({ ...options, preferredType: 'dare' }) : null;
       if (!selection?.card) selection = selectJourneyCard({ ...options, preferredType: null });
@@ -327,9 +441,13 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     }
     let card = drawn.card;
     used = drawn.used;
-    if (!unlocked.has(card.id)) result.standardNew += 1;
-    if (seen.has(card.id)) result.repeats += 1;
-    seen.add(card.id);
+    if (!written) {
+      if (!unlocked.has(card.id)) result.standardNew += 1;
+      if (seen.has(card.id)) result.repeats += 1;
+      if (fromLastGame(card.id)) result.standardFromLastGame += 1;
+      seen.add(card.id);
+      metIds.add(card.id);
+    }
     let trigger = null as typeof due;
     if (due && shouldInjectClothingDirective(card)) {
       trigger = due;
@@ -346,12 +464,24 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     if (card.gameplayEffect?.kind === 'pass_turn') {
       unlocked.add(card.id);
       result.standardSeconds += PASS_SECONDS;
-      advance();
+      endStandardTurn();
       continue;
     }
 
     let refused = random() < skipRate;
-    if (refused && deriveDifficultyStars(card) >= 2 && !lighterUsed[actor] && random() < lighterRate) {
+    if (written) {
+      // Never a penalty, no lighter card, never in the collection.
+      if (refused) {
+        result.remix.partnerSkipped += 1;
+        result.standardSeconds += SKIP_SECONDS;
+        if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber);
+        if (intimacy >= 100 && bothEmpty()) break;
+        endStandardTurn();
+        continue;
+      }
+      result.remix.partnerPlayed += 1;
+    }
+    if (!written && refused && deriveDifficultyStars(card) >= 2 && !lighterUsed[actor] && random() < lighterRate) {
       const lighter = selectLighterJourneyCard({ ...options, usedCardIds: used, directorState: director, preferredType: null }, card);
       if (lighter.card) {
         lighterUsed[actor] = true;
@@ -366,11 +496,12 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
         card = lighter.card;
         used = lighter.nextUsedCardIds;
         director = recordDirectedCard(director, card);
+        metIds.add(card.id);
         refused = random() < skipRate;
         if (card.gameplayEffect?.kind === 'pass_turn') {
           unlocked.add(card.id);
           result.standardSeconds += PASS_SECONDS;
-          advance();
+          endStandardTurn();
           continue;
         }
       }
@@ -401,7 +532,12 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       const multiplier = events.doubleNext ? DOUBLE_MULTIPLIER : 1;
       if (events.doubleNext) events = { ...events, doubleNext: false };
       const gain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier, getGainScale(gameLength, pace));
-      unlocked.add(card.id);
+      if (!written) unlocked.add(card.id);
+      if (events.blindfoldNext) {
+        rewards = giftStarsTo(rewards, actor, BLINDFOLD_STAR_REWARD);
+        result.remix.stars += BLINDFOLD_STAR_REWARD;
+        result.standardSeconds += BLINDFOLD_READ_SECONDS;
+      }
       result.standardCompleted += 1;
       result.performed[actor] += 1;
       result.starsEarned[actor] += deriveDifficultyStars(card);
@@ -417,7 +553,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       intimacy = gain.nextPercent;
       result.standardSeconds += standardSeconds(card, includeBonus);
       if (intimacy >= 100 && bothEmpty()) break;
-      advance();
+      endStandardTurn();
     } else {
       result.standardSeconds += SKIP_SECONDS;
       if (intimacy >= 20 && getRemovableGarments(outfits[actor]).length > 0 && random() < penaltyRate) {
@@ -429,8 +565,13 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
       journey = active ? resolveClothingOpportunity(journey, active.index, 'skipped') : { ...journey, pityCounter: Math.min(5, journey.pityCounter + 1) };
       if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber);
       if (intimacy >= 100 && bothEmpty()) break;
-      advance();
+      endStandardTurn();
     }
+  }
+  for (const card of partner?.cards ?? []) {
+    if (card.played) continue;
+    const key = `${card.heat}:${card.type}:for${card.recipient}`;
+    result.partnerMissed[key] = (result.partnerMissed[key] ?? 0) + 1;
   }
   if (!(intimacy >= 100 && bothEmpty())) { result.stuck = true; return result; }
   result.allRemovedByCards = getPresentGarmentSlots(outfits[0]).length + getPresentGarmentSlots(outfits[1]).length === 0;
@@ -458,7 +599,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
   for (let turn = 0; turn < 200; turn += 1) {
     const options = {
       cards, actorIndex: actor, outfits, usedCardIds: positionUsed, luxuryPercent: luxury,
-      config: luxuryConfig, accountUnlockedCardIds: unlocked,
+      config: luxuryConfig, accountUnlockedCardIds: unlocked, playHistory: history,
     };
     let drawn: { card: CardItem; used: string[] } | null = null;
     if (luxury < 100 && random() < 0.4 * spendRate && getSharedStarBalance(rewards) >= POSITION_PAIR_STAR_COST) {
@@ -481,6 +622,7 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
           else buy('flips', FINAL_FLIP_TWO_STAR_COST, FLIP_SECONDS);
         }
         const chosen = pick(selection.finalCandidates)!;
+        metIds.add(chosen.id);
         result.finalId = chosen.id;
         result.finalNew = !unlocked.has(chosen.id);
         unlocked.add(chosen.id);
@@ -501,6 +643,8 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     }
     result.positionDraws += 1;
     if (!unlocked.has(card.id)) result.positionNew += 1;
+    if (fromLastGame(card.id)) result.positionFromLastGame += 1;
+    metIds.add(card.id);
     const family = `${card.position?.family}:${card.position?.turnAudience ?? card.position?.recipient ?? getCardTurnAudience(card)}`;
     result.families[family] = (result.families[family] ?? 0) + 1;
     if (random() < positionSkipRate) {
@@ -515,27 +659,51 @@ const simulateSession = (unlocked: Set<string>): SessionResult => {
     advance();
   }
   result.starsLeft = getSharedStarBalance(rewards);
+  result.cardIds = [...metIds];
   return result;
 };
 
 if (sessions > 0) {
-  const rows = Array.from({ length: sessions }, () => ({ standardNew: [] as number[], positionNew: [] as number[], finalNew: [] as number[] }));
+  const rows = Array.from({ length: sessions }, () => ({
+    standardNew: [] as number[], positionNew: [] as number[], finalNew: [] as number[],
+    standardLast: [] as number[], positionLast: [] as number[], finalLast: [] as number[],
+  }));
   for (let couple = 0; couple < couples; couple += 1) {
     const unlocked = new Set<string>();
+    let history: PlayHistory = createPlayHistory();
     for (let session = 0; session < sessions; session += 1) {
-      const outcome = simulateSession(unlocked);
+      const before = history;
+      const outcome = simulateSession(unlocked, rotationOn ? history : null);
+      // Measured the same way with rotation off: was the card met in the game right before?
+      const lastGame = (id: string | null) => id !== null && before.gamesPlayed > 0 && before.lastPlayed[id] === before.gamesPlayed;
+      history = recordGamePlayed(history, outcome.cardIds);
       rows[session].standardNew.push(outcome.standardNew / Math.max(1, outcome.standardDraws));
       if (outcome.reachedPosition) rows[session].positionNew.push(outcome.positionNew / Math.max(1, outcome.positionDraws));
       if (outcome.finalNew !== null) rows[session].finalNew.push(outcome.finalNew ? 1 : 0);
+      if (session > 0) {
+        const met = outcome.cardIds;
+        const standardIds = met.filter((id) => cards.find((card) => card.id === id)?.deck !== 'position');
+        const positionIds = met.filter((id) => { const card = cards.find((item) => item.id === id); return card?.deck === 'position' && card.position?.family !== 'have_sex'; });
+        rows[session].standardLast.push(standardIds.filter(lastGame).length / Math.max(1, standardIds.length));
+        if (outcome.reachedPosition) rows[session].positionLast.push(positionIds.filter(lastGame).length / Math.max(1, positionIds.length));
+        if (outcome.finalId !== null) rows[session].finalLast.push(lastGame(outcome.finalId) ? 1 : 0);
+      }
     }
   }
   console.log(JSON.stringify({
-    deck: liveFile || 'data/catalog', couples, sessions,
+    deck: liveFile || 'data/catalog', couples, sessions, rotation: rotationOn, style: playStyle,
     newCardShareBySession: rows.map((row, index) => ({
       session: index + 1,
       standard: `${round(avg(row.standardNew) * 100)}%`,
       position: `${round(avg(row.positionNew) * 100)}%`,
       haveSex: `${round(avg(row.finalNew) * 100)}%`,
+    })),
+    /** Share of the cards met that were also met in the game right before. */
+    fromLastGameBySession: rows.slice(1).map((row, index) => ({
+      session: index + 2,
+      standard: `${round(avg(row.standardLast) * 100)}%`,
+      position: `${round(avg(row.positionLast) * 100)}%`,
+      haveSex: `${round(avg(row.finalLast) * 100)}%`,
     })),
   }, null, 2));
 } else {
@@ -553,7 +721,7 @@ if (sessions > 0) {
   const mean = (value: (outcome: SessionResult) => number) => round(avg(reached.map(value)));
   console.log(JSON.stringify({
     runs, deck: liveFile || 'data/catalog', cards: cards.length, config: useStored ? 'stored' : 'default',
-    couple: { length: gameLength, pace: paceAnswer, keepUnderwear, excluded: excludedFamilies },
+    couple: { length: gameLength, pace: paceAnswer, keepUnderwear, excluded: excludedFamilies, style: playStyle, partnerCardsEach },
     playStyle: { skipRate, penaltyRate, positionSkipRate, eventRate, matchRate, lighterRate, spendRate },
     reachedPosition: `${round((reached.length / runs) * 100)}%`,
     minutes: {
@@ -562,6 +730,8 @@ if (sessions > 0) {
       standard: minutes((outcome) => outcome.standardSeconds),
       positionOwnPace: minutes((outcome) => outcome.positionSeconds.free),
       positionByTheHint: minutes((outcome) => outcome.positionSeconds.hint),
+      /** Before the first draw (Biến tấu, partner cards); not in ownPace or byTheHint. */
+      writing: round(avg(outcomes.map((outcome) => outcome.writingSeconds)) / 60),
     },
     standard: {
       draws: stat(outcomes.map((outcome) => outcome.standardDraws)),
@@ -586,6 +756,23 @@ if (sessions > 0) {
       played: mean((outcome) => outcome.eventsPlayed),
       lighterCardsUsed: mean((outcome) => outcome.lighterUsed),
     },
+    ...(playStyle === 'remix' ? {
+      remix: {
+        blindfold: mean((outcome) => outcome.remix.blindfold),
+        dice: mean((outcome) => outcome.remix.dice),
+        rulesKept: mean((outcome) => outcome.remix.rulesKept),
+        rulesLost: mean((outcome) => outcome.remix.rulesLost),
+        partnerCardsPlayed: mean((outcome) => outcome.remix.partnerPlayed),
+        partnerCardsSkipped: mean((outcome) => outcome.remix.partnerSkipped),
+        partnerCardsNeverCame: round(avg(outcomes.map((outcome) => 2 * partnerCardsEach - outcome.remix.partnerPlayed - outcome.remix.partnerSkipped))),
+        /** Per game, the written cards that never came, by heat:type:recipient. */
+        neverCameBy: Object.fromEntries(Object.entries(outcomes.reduce<Record<string, number>>((acc, outcome) => {
+          for (const [key, value] of Object.entries(outcome.partnerMissed)) acc[key] = (acc[key] ?? 0) + value;
+          return acc;
+        }, {})).sort().map(([key, value]) => [key, round(value / outcomes.length)])),
+        stars: mean((outcome) => outcome.remix.stars),
+      },
+    } : {}),
     stars: {
       earnedByPlayer: [mean((outcome) => outcome.starsEarned[0]), mean((outcome) => outcome.starsEarned[1])],
       fromEvents: mean((outcome) => outcome.eventStars),

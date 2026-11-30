@@ -1,13 +1,14 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInUp, FadeOut, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Heart, History, LockOpen, SkipForward, TriangleAlert, Undo2 } from 'lucide-react-native';
+import { Heart, History, LockOpen, SkipForward, Star, TriangleAlert, Undo2 } from 'lucide-react-native';
 import { TABLE_TIMING } from '@/shared/utils/motionTokens';
 import { FONTS } from '@/theme';
 import { useSmallPrint } from './tableStyles';
 
 export interface TableNotice {
-  tone: 'warning' | 'gain' | 'calm' | 'restored';
+  /** 'spend': stars just spent, with the undo of a turn. */
+  tone: 'warning' | 'gain' | 'calm' | 'restored' | 'spend';
   text: string;
   /** The card is new in the collection. */
   unlocked?: boolean;
@@ -25,6 +26,7 @@ const TONES: Record<TableNotice['tone'], { border: string; bg: string; text: str
   gain: { border: 'rgba(253,164,175,0.4)', bg: '#2b101b', text: '#fff1f2' },
   calm: { border: 'rgba(255,255,255,0.25)', bg: '#1b1418', text: '#f5f5f5' },
   restored: { border: 'rgba(110,231,183,0.4)', bg: '#06231a', text: '#d1fae5' },
+  spend: { border: 'rgba(252,211,77,0.4)', bg: '#241a08', text: '#fffbeb' },
 };
 
 const ICONS: Record<TableNotice['tone'], React.ReactNode> = {
@@ -32,6 +34,7 @@ const ICONS: Record<TableNotice['tone'], React.ReactNode> = {
   gain: <Heart size={16} color="#fda4af" fill="rgba(251,113,133,0.7)" />,
   calm: <SkipForward size={16} color="#d4d4d4" />,
   restored: <History size={16} color="#6ee7b7" />,
+  spend: <Star size={16} color="#fcd34d" fill="#fcd34d" />,
 };
 
 /** The line under "Hoàn tác" that runs out with the undo window; it stops while held. */
@@ -73,7 +76,7 @@ export const TableToast: React.FC<TableToastProps> = ({ notice, undo, reduceMoti
         <Pressable
           testID="undo"
           accessibilityRole="button"
-          accessibilityLabel="Hoàn tác lượt vừa rồi"
+          accessibilityLabel={notice.tone === 'spend' ? 'Hoàn tác, trả lại sao' : 'Hoàn tác lượt vừa rồi'}
           onPress={undo.onUndo}
           onPressIn={() => undo.onHold(true)}
           onPressOut={() => undo.onHold(false)}

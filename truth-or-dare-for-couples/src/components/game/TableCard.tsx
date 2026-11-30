@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { EyeOff, Heart, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react';
+import { EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react';
 import type { CardItem } from '../../types';
+import type { CardFeedbackKind } from '../../utils/cardFeedback';
 import { LEVEL_INFO } from '../../data/cards';
 import { CARD_DENSITY_ICON_SCALE, getCardDensity, getCardTextScale } from '../../utils/cardDensity';
 import { TIMER_EXTENSIONS, getTimerPhase } from '../../utils/cardTimer';
@@ -10,6 +11,7 @@ import { DURATION, EASE_IN_OUT, EASE_OUT } from '../../utils/motionTokens';
 import { autoAssignIcon, getCardIcon } from '../CardIcons';
 import { useCardContentFit } from '../useCardContentFit';
 import { CardBack } from './CardBack';
+import { CardFeedbackMenu } from './CardFeedbackMenu';
 import { FOCUS_RING, cardUnit, formatSeconds, getPositionFamilyLabel } from './tableStyles';
 
 /** Where the card goes when its turn is over. */
@@ -30,12 +32,20 @@ interface TableCardProps {
   /** Content stays out of the page until the card is opened. */
   revealed: boolean;
   favorite: boolean;
+  /** A card the couple wrote (Biến tấu): no heart, no "⋯", it is not in the catalog. */
+  ownCard?: boolean;
   /** "Anh thực hiện", "Cả hai"… */
   turnLine: string;
   clothingNote: string | null;
+  /** Biến tấu: "Bịt mắt · Em đọc to", or whose own card this is. */
+  eventNote?: { kind: 'blindfold' | 'partner'; text: string } | null;
   revealHint: string;
   timer: TableCardTimer | null;
   reduceMotion: boolean;
+  /** What the couple said about this card ("Không hợp", "Có lỗi"), kept on the device. */
+  feedback?: CardFeedbackKind | null;
+  /** Shown once the card is open; omitted, there is no "⋯". */
+  onFeedback?: (kind: CardFeedbackKind) => void;
   onToggleFavorite: () => void;
   onTimerControl: () => void;
   onTimerExtend: (seconds: number) => void;
@@ -77,11 +87,15 @@ export const TableCard: React.FC<TableCardProps> = ({
   quickFlip,
   revealed,
   favorite,
+  ownCard = false,
   turnLine,
   clothingNote,
+  eventNote = null,
   revealHint,
   timer,
   reduceMotion,
+  feedback = null,
+  onFeedback,
   onToggleFavorite,
   onTimerControl,
   onTimerExtend,
@@ -104,7 +118,7 @@ export const TableCard: React.FC<TableCardProps> = ({
     '--icon-scale': adminIconScale * CARD_DENSITY_ICON_SCALE[density],
     marginBottom: cardUnit(density === 'dense' ? Math.min(iconTextGap, 6) : iconTextGap),
   } as React.CSSProperties;
-  const { ref: scrollRef, hasMoreBelow } = useCardContentFit<HTMLDivElement>(`${card.id}|${revealed}|${flipped}|${clothingNote ?? ''}`);
+  const { ref: scrollRef, hasMoreBelow } = useCardContentFit<HTMLDivElement>(`${card.id}|${revealed}|${flipped}|${clothingNote ?? ''}|${eventNote?.text ?? ''}`);
   const LineIcon = card.customImage ? null : getCardIcon(card.icon || autoAssignIcon(card.content));
   const timeUp = timer?.seconds === 0;
   const showTimer = timer !== null && revealed && !isFinal;
@@ -187,6 +201,7 @@ export const TableCard: React.FC<TableCardProps> = ({
                   {stars}★
                 </span>
               </div>
+              {ownCard ? <span className="h-10 w-10 shrink-0" aria-hidden="true" /> : (
               <button
                 type="button"
                 onClick={onToggleFavorite}
@@ -196,9 +211,18 @@ export const TableCard: React.FC<TableCardProps> = ({
               >
                 <Heart className={`h-5 w-5 transition-transform ${favorite ? 'scale-110 fill-rose-500 text-rose-500' : 'text-neutral-300'}`} aria-hidden="true" />
               </button>
+              )}
             </div>
 
-            <p style={{ fontSize: cardUnit(15, 13) }} className="table-card__turn font-serif-romantic">{turnLine}</p>
+            {/* "⋯" sits on this line, not next to the heart, so the badges above keep one row. */}
+            <div className="table-card__turn flex items-center gap-1">
+              <span className="w-9 shrink-0" aria-hidden="true" />
+              <p style={{ fontSize: cardUnit(15, 13) }} className="min-w-0 flex-1 font-serif-romantic">{turnLine}</p>
+              <div className="-mr-2 flex w-9 shrink-0 justify-end font-normal">
+                {/* Only about a card the couple has read. */}
+                {revealed && onFeedback && !ownCard && <CardFeedbackMenu value={feedback} onChoose={onFeedback} />}
+              </div>
+            </div>
 
             <div
               ref={scrollRef}
@@ -222,6 +246,12 @@ export const TableCard: React.FC<TableCardProps> = ({
                     </div>
                   ) : null}
 
+                  {eventNote && (
+                    <p role="note" data-field="event-note" style={badgeSize} className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-200/45 bg-amber-300/15 px-3 py-1.5 font-bold text-amber-50">
+                      {eventNote.kind === 'blindfold' ? <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" /> : <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                      {eventNote.text}
+                    </p>
+                  )}
                   {clothingNote && (
                     <p role="note" style={badgeSize} className="mb-3 inline-flex items-center gap-2 rounded-full border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-bold text-rose-50">
                       <Shirt className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -33,6 +33,8 @@ interface SummaryModalProps {
   terminal?: boolean;
   endReason?: GameEndReason | null;
   journalSaved?: boolean;
+  /** Cards the couple marked in this game ("Không hợp với tụi mình", "Lá này có lỗi"). */
+  markedCount?: number;
 }
 
 const ENDING_COPY: Record<GameEndReason, string> = {
@@ -75,6 +77,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   terminal = false,
   endReason,
   journalSaved = false,
+  markedCount = 0,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -124,6 +127,10 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   const eventStars = rewardEvents
     .filter((event) => event.kind === 'event_stars' && event.playerIndex === 0)
     .reduce((sum, event) => sum + event.amount, 0);
+  // Biến tấu: the blindfold and the dice reward one player, a kept rule both.
+  const remixStars = ([0, 1] as const).map((playerIndex) => rewardEvents
+    .filter((event) => event.kind === 'remix_stars' && event.playerIndex === playerIndex)
+    .reduce((sum, event) => sum + event.amount, 0));
 
   const renderOutfitSummary = (playerIndex: 0 | 1) => {
     const outfitState = outfitStates?.[playerIndex];
@@ -249,6 +256,12 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
             )}
             {eventStars > 0 && (
               <p className="text-sm text-neutral-200">Đoán trùng ý nhau: <strong className="text-amber-200">+{eventStars}★</strong> mỗi người.</p>
+            )}
+            {remixStars.some((stars) => stars > 0) && (
+              <p className="text-sm text-neutral-200">Sự kiện Biến tấu: {player1.name} <strong className="text-amber-200">+{remixStars[0]}★</strong> · {player2.name} <strong className="text-amber-200">+{remixStars[1]}★</strong>.</p>
+            )}
+            {markedCount > 0 && (
+              <p data-field="summary-marked" className="text-sm text-neutral-200">Hai bạn đã đánh dấu {markedCount} lá trong ván này. Lá không hợp sẽ ít ra hơn ở các ván sau.</p>
             )}
             {sharedSpending.length > 0 && (
               <p className="text-sm text-neutral-200">Ví chung: {sharedSpending.join(', ')}.</p>

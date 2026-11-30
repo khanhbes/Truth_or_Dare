@@ -145,6 +145,9 @@ export const ADDED_COLUMNS: Readonly<Record<string, ReadonlyArray<readonly [stri
     ['admin_note', 'TEXT'],
     // Lookup key of couple_name (coupleName.ts); filled in for older rows by ensureCoupleSchema.
     ['name_key', 'TEXT'],
+    // Xoay vòng (playHistoryStore.ts): card id → the last game it came up in, and the games so far.
+    ['card_history', 'TEXT'],
+    ['games_played', 'INTEGER NOT NULL DEFAULT 0'],
   ],
   couple_assets: [
     ['backed_up_at', 'TEXT'],

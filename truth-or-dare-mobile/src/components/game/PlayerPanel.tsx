@@ -118,6 +118,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
             {outfitChip(stage, count, keptOn)}
           </Text>
         </View>
+        {/* The web writes "Ví sao" before the stars; this side panel has no room, the label above says it. */}
         <View style={styles.stats}>
           <StarBalance value={rewardState.starBalance} />
           <Text style={[styles.done, small(12)]}>{player.completedCount} lá</Text>

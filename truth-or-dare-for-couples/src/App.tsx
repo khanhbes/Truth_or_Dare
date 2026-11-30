@@ -99,6 +99,19 @@ import { hasSeenWelcome, markWelcomeSeen } from './data/welcomeGuide';
 import { WelcomeTour } from './components/WelcomeTour';
 import { resolveUnlockedCardsOnLoad } from './utils/unlockSync';
 import {
+  cardsOfGame,
+  hydratePlayHistory,
+  loadPlayHistory,
+  mergePlayHistory,
+  recordGamePlayed,
+  savePlayHistory,
+  type PlayHistory,
+} from './utils/playHistory';
+import { buildPlayReport, isPlayMetricsOff, type PlayReportEnd } from './utils/playMetrics';
+import { sendPlayReport } from './utils/sendPlayReport';
+import { countCardFeedbackSince, loadCardFeedback } from './utils/cardFeedback';
+import { deviceStorage } from './utils/deviceStorage';
+import {
   catalogCache,
   createCloudBackup,
   deleteCloudCard,
@@ -327,6 +340,9 @@ export default function App() {
   const gameIsRunning = gameIsOpen && gameEndReason === null;
 
   const owner = coupleSession?.loggedIn ? coupleSession.coupleName ?? null : null;
+  // Xoay vòng (playHistory.ts): one history per account, one for guests; read when a game starts.
+  const historyOwner = coupleSession?.loggedIn ? coupleSession.coupleId ?? owner : null;
+  const [tablePlayHistory, setTablePlayHistory] = useState<PlayHistory | null>(null);
   const session: SessionCheckpoint = {
     owner,
     player1,
@@ -1191,8 +1207,69 @@ export default function App() {
   // Once a game was started from Setup, the first screen and the end of a game offer it again.
   const [lastSetupSaved, setLastSetupSaved] = useState(() => hasLastSetup());
 
+  // Anonymous numbers for the admin's "Số liệu" page (playMetrics.ts): once per game,
+  // never the couple's own cards, and nothing when they switched it off in Setup.
+  const reportedGamesRef = useRef(new Set<number>());
+  const favoritesAtStartRef = useRef<ReadonlySet<string>>(new Set());
+  const reportGame = (endReason: PlayReportEnd, game: {
+    startedAt: number | null;
+    endedAt: number;
+    resolutions: readonly CardResolutionEvent[];
+    gameLength: GameSettings['gameLength'];
+    playStyle?: GameSettings['playStyle'];
+    /** Cards made favourite during the game, when that is known. */
+    likedCardIds?: readonly string[];
+  }) => {
+    // A game where no card was played says nothing about the cards.
+    if (appMode !== 'player' || game.startedAt === null || game.resolutions.length === 0) return;
+    if (reportedGamesRef.current.has(game.startedAt)) return;
+    reportedGamesRef.current.add(game.startedAt);
+    const storage = deviceStorage();
+    if (isPlayMetricsOff(storage)) return;
+    const publicIds = new Set(allCards.map((card) => card.id));
+    const ownIds = new Set(accountCatalog?.customCards.map((card) => card.id) ?? []);
+    sendPlayReport(buildPlayReport({
+      playStyle: game.playStyle === 'remix' ? 'remix' : 'classic',
+      gameLength: game.gameLength,
+      endReason,
+      startedAt: game.startedAt,
+      endedAt: game.endedAt,
+      resolutions: game.resolutions,
+      favoriteCardIds: game.likedCardIds,
+      feedback: loadCardFeedback(storage),
+      feedbackSince: game.startedAt,
+      isPrivateCard: (id) => ownIds.has(id) || !publicIds.has(id),
+    }));
+  };
+  /** The game on the table, as it is now. */
+  const reportRunningGame = (endReason: PlayReportEnd, endedAt = Date.now()) => reportGame(endReason, {
+    startedAt,
+    endedAt,
+    resolutions: cardResolutionEvents,
+    gameLength: settings.gameLength,
+    playStyle: settings.playStyle,
+    likedCardIds: favorites.filter((id) => !favoritesAtStartRef.current.has(id)),
+  });
+  /** A game thrown away (a new game over a stored one, "Bỏ", logging out) was abandoned. */
+  const reportDiscardedGame = () => {
+    if (screen === 'game' && startedAt !== null && gameEndReason === null) {
+      reportRunningGame('abandoned');
+      return;
+    }
+    if (!savedGame) return;
+    reportGame('abandoned', {
+      startedAt: savedGame.startedAt,
+      endedAt: savedGame.savedAt,
+      resolutions: savedGame.cardResolutionEvents,
+      gameLength: savedGame.settings.gameLength,
+      playStyle: savedGame.settings.playStyle,
+    });
+  };
+
   // Start game handler
   const handleStartGame = (p1: Player, p2: Player, newSettings: GameSettings) => {
+    reportDiscardedGame();
+    favoritesAtStartRef.current = new Set(favorites);
     markLastSetup();
     setLastSetupSaved(true);
     setPlayer1(p1);
@@ -1216,6 +1293,7 @@ export default function App() {
     setGameEndReason(null);
     setShowSummary(false);
     forgetGame();
+    setTablePlayHistory(loadPlayHistory(deviceStorage(), historyOwner));
     setGameId((id) => id + 1);
     setScreen('game');
   };
@@ -1244,6 +1322,7 @@ export default function App() {
 
   /** Puts a saved game back on the table exactly where it stopped. */
   const handleResumeGame = (saved: SavedGameSession) => {
+    favoritesAtStartRef.current = new Set(favorites);
     putSession(saved);
     setGameEndReason(null);
     setShowSummary(false);
@@ -1252,6 +1331,7 @@ export default function App() {
     tableSnapshotRef.current = saved.table;
     setResumeSnapshot(saved.table);
     setSavedGame(null);
+    setTablePlayHistory(loadPlayHistory(deviceStorage(), historyOwner));
     setGameId((id) => id + 1);
     setScreen('game');
   };
@@ -1306,6 +1386,8 @@ export default function App() {
 
   // Restart new session
   const handleRestartSession = () => {
+    // "Bỏ ván, chơi lại" while the game is still running.
+    if (gameEndReason === null) reportRunningGame('abandoned');
     setPlayer1((prev) => ({ ...prev, completedCount: 0, skippedCount: 0 }));
     setPlayer2((prev) => ({ ...prev, completedCount: 0, skippedCount: 0 }));
     setCurrentPlayerIndex(0);
@@ -1341,6 +1423,35 @@ export default function App() {
 
   /** The couple's journal: only what they chose to keep, only on this device. */
   const finishedAtRef = useRef(0);
+
+  /**
+   * Xoay vòng: the cards of a finished game wait a few games before they are likely again.
+   * Kept on this device; an account also keeps it on the server, so its devices rotate alike.
+   */
+  const recordedGamesRef = useRef(new Set<number>());
+  const recordPlayedGame = () => {
+    if (appMode !== 'player' || startedAt === null || recordedGamesRef.current.has(startedAt)) return;
+    const cards = cardsOfGame(cardResolutionEvents);
+    if (cards.length === 0) return;
+    recordedGamesRef.current.add(startedAt);
+    const storage = deviceStorage();
+    const before = loadPlayHistory(storage, historyOwner);
+    savePlayHistory(storage, recordGamePlayed(before, cards), historyOwner);
+    if (!coupleSession?.loggedIn) return;
+    const accountOwner = historyOwner;
+    void syncCoupleUnlockedCards(unlockedCardIdsRef.current, { playHistory: before, gameCardIds: cards }).then((result) => {
+      if (result?.playHistory) savePlayHistory(storage, hydratePlayHistory(result.playHistory), accountOwner);
+    });
+  };
+
+  // Sent after the render that ends the game, so the last card's result is in.
+  useEffect(() => {
+    if (gameEndReason === null) return;
+    reportRunningGame(gameEndReason, finishedAtRef.current || Date.now());
+    recordPlayedGame();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameEndReason]);
+
   const [journal, setJournal] = useState<JournalEntry[]>([]);
   useEffect(() => {
     if (appMode === 'player' && playerSession !== null) setJournal(loadJournal(owner));
@@ -1395,6 +1506,16 @@ export default function App() {
     setPlayerSession({ loggedIn: true, displayName: session.coupleName });
     setUnlockedCardIds(Array.isArray(session.unlockedCardIds) ? session.unlockedCardIds : []);
     setUnlockSyncPending(false);
+    if (session.playHistory && session.coupleId) {
+      const storage = deviceStorage();
+      savePlayHistory(
+        storage,
+        mergePlayHistory(loadPlayHistory(storage, session.coupleId), hydratePlayHistory(session.playHistory)),
+        session.coupleId,
+      );
+    }
+    // A temporary PIN from the admin: the account box opens at "Đổi mã PIN".
+    if (session.mustChangePin) setShowAccountModal(true);
   };
 
   const createCouple = async (coupleName: string, pin: string) => {
@@ -1420,6 +1541,7 @@ export default function App() {
     try { localStorage.setItem(STORAGE_KEYS.UNLOCKED_CARDS, JSON.stringify([])); } catch {}
     setUnlockSyncPending(false);
     writeTabFlag(GUEST_TAB_KEY, false);
+    reportDiscardedGame();
     forgetGame();
     setShowAccountModal(false);
     setForceShowLoginScreen(false);
@@ -1567,7 +1689,10 @@ export default function App() {
             onOpenRules={() => setShowRules(true)}
             savedGame={resumableGame}
             onResume={() => { if (resumableGame) handleResumeGame(resumableGame); }}
-            onDiscardSavedGame={forgetGame}
+            onDiscardSavedGame={() => {
+              reportDiscardedGame();
+              forgetGame();
+            }}
             journalCount={journal.length}
             onOpenJournal={() => setShowJournal(true)}
             lastSetup={lastSetupSaved ? { player1, player2, settings } : null}
@@ -1651,6 +1776,7 @@ export default function App() {
               setClothingRemovalEvents((events) => [...events, event]);
             }}
             unlockedCardIds={unlockedCardIds}
+            playHistory={tablePlayHistory}
             onUnlockCard={handleUnlockCard}
             onNextTurn={handleNextTurn}
             progressionConfig={progressionConfig}
@@ -1748,6 +1874,7 @@ export default function App() {
           terminal={gameEndReason !== null}
           endReason={gameEndReason}
           journalSaved={gameEndReason !== null && journalSaved}
+          markedCount={countCardFeedbackSince(loadCardFeedback(deviceStorage()), startedAt)}
         />
       )}
 

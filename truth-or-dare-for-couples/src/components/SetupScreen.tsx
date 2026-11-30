@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle, Hourglass, Lock, HeartHandshake, Heart } from 'lucide-react';
-import { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, OutfitConfig, Player } from '../types';
+import { EyeOff, Shuffle, Check, ArrowLeft, Play, ChevronDown, HelpCircle, Shirt, ShieldCheck, Clock3, AlertCircle, Hourglass, Lock, HeartHandshake, Heart, BarChart3, Sparkles, Dices, PenLine } from 'lucide-react';
+import { CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, OutfitConfig, Player, PlayStyle, RemixOptions } from '../types';
 import {
   CONSENT_TEXT,
   CONSENT_TITLE,
@@ -14,16 +14,24 @@ import {
   describeGameLength,
   describeLimits,
   getGameLengthOption,
+  PLAY_METRICS_TEXT,
+  PLAY_METRICS_TITLE,
+  PLAY_STYLE_OPTIONS,
+  PLAY_STYLE_TITLE,
+  REMIX_OPTION_TEXT,
+  describePlayStyle,
   QUICK_HIDE_TEXT,
   QUICK_HIDE_TITLE,
   SETUP_TERMS_TEXT,
 } from '../data/gameOptions';
+import { isPlayMetricsOff, setPlayMetricsOff } from '../utils/playMetrics';
+import { deviceStorage } from '../utils/deviceStorage';
 import { splitEmphasis } from '../data/rulesGuide';
 import { LEVEL_INFO } from '../data/cards';
 import { soundEngine } from '../utils/audio';
 import { OutfitConfigurator } from './OutfitConfigurator';
 import { OutfitFigure } from './OutfitFigure';
-import { EXCLUDABLE_POSITION_FAMILIES, GARMENT_CATALOG, GARMENT_DISPLAY_ORDER, GARMENT_LABELS, hydrateGameLimits } from '../utils/wardrobe';
+import { EXCLUDABLE_POSITION_FAMILIES, GARMENT_CATALOG, GARMENT_DISPLAY_ORDER, GARMENT_LABELS, hydrateGameLimits, hydrateRemixOptions } from '../utils/wardrobe';
 
 interface SetupScreenProps {
   initialPlayer1: Player;
@@ -292,7 +300,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [activeOutfitTab, setActiveOutfitTab] = useState<0 | 1>(0);
   const [penaltyClothingEnabled, setPenaltyClothingEnabled] = useState(initialSettings.penaltyClothingEnabled);
   const [quickHide, setQuickHide] = useState(initialSettings.quickHide === true);
+  // A choice for this device, kept at once: not part of the game's settings.
+  const [sendMetrics, setSendMetrics] = useState(() => !isPlayMetricsOff(deviceStorage()));
+  const changeSendMetrics = (on: boolean) => {
+    setSendMetrics(on);
+    setPlayMetricsOff(deviceStorage(), !on);
+  };
   const [gameLength, setGameLength] = useState<GameLength>(initialSettings.gameLength ?? 'standard');
+  // Cổ điển unless the couple picked Biến tấu last time.
+  const [playStyle, setPlayStyle] = useState<PlayStyle>(initialSettings.playStyle === 'remix' ? 'remix' : 'classic');
+  const [remix, setRemix] = useState<RemixOptions>(() => hydrateRemixOptions(initialSettings.remix));
   const [limits, setLimits] = useState<GameLimits>(() => hydrateGameLimits(initialSettings.limits));
   const [showLimits, setShowLimits] = useState(false);
   const toggleFamily = (family: ExcludablePositionFamily) => setLimits((current) => ({
@@ -404,6 +421,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       gameLength,
       limits,
       quickHide,
+      playStyle,
+      remix,
     };
     onStartGame(p1, p2, settings);
   };
@@ -770,6 +789,55 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             optional
           >
             <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-black/15">
+              {/* Kiểu chơi: Cổ điển stays the default; Biến tấu is a branch with its own extras. */}
+              <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
+                    <Sparkles className="h-4.5 w-4.5 text-amber-300" />
+                  </span>
+                  <span className="min-w-0">
+                    <span id="setup-play-style" className="block text-sm font-medium text-white">{PLAY_STYLE_TITLE}</span>
+                    <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-relaxed text-neutral-300">
+                      {PLAY_STYLE_OPTIONS.find((option) => option.value === playStyle)?.text}
+                    </span>
+                  </span>
+                </span>
+                <div role="radiogroup" aria-labelledby="setup-play-style" className="grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 sm:w-52">
+                  {PLAY_STYLE_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={playStyle === option.value}
+                      data-field={`style-${option.value}`}
+                      onClick={() => setPlayStyle(option.value)}
+                      className={`min-h-10 rounded-lg px-3 text-[0.8125rem] font-semibold transition-colors ${FOCUS_RING} focus-visible:ring-offset-0 ${playStyle === option.value ? 'bg-rose-500/25 text-white ring-1 ring-rose-400/60' : 'text-neutral-300 hover:text-white'}`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {playStyle === 'remix' && (
+                <div data-field="remix-options" className="divide-y divide-white/[0.06] bg-amber-300/[0.03] sm:pl-12">
+                  <SwitchRow
+                    icon={<Dices className="h-4.5 w-4.5 text-amber-300" />}
+                    title={REMIX_OPTION_TEXT.newEvents.title}
+                    description={REMIX_OPTION_TEXT.newEvents.text}
+                    checked={remix.newEvents}
+                    onChange={(on) => setRemix((current) => ({ ...current, newEvents: on }))}
+                    tone="bg-amber-500"
+                  />
+                  <SwitchRow
+                    icon={<PenLine className="h-4.5 w-4.5 text-amber-300" />}
+                    title={REMIX_OPTION_TEXT.partnerCards.title}
+                    description={REMIX_OPTION_TEXT.partnerCards.text}
+                    checked={remix.partnerCards}
+                    onChange={(on) => setRemix((current) => ({ ...current, partnerCards: on }))}
+                    tone="bg-amber-500"
+                  />
+                </div>
+              )}
               <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05]" aria-hidden="true">
@@ -845,6 +913,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 onChange={setQuickHide}
                 tone="bg-emerald-500"
               />
+              <SwitchRow
+                icon={<BarChart3 className="h-4.5 w-4.5 text-sky-300" />}
+                title={PLAY_METRICS_TITLE}
+                description={PLAY_METRICS_TEXT}
+                checked={sendMetrics}
+                onChange={changeSendMetrics}
+                tone="bg-sky-500"
+              />
             </div>
 
           </SetupSection>
@@ -889,6 +965,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   {p1Display} {garmentCounts[0]} món · {p2Display} {garmentCounts[1]} món
                 </dd>
                 {editLink(SECTION_IDS.outfits, 'trang phục')}
+              </div>
+              <div className="flex items-start justify-between gap-3 py-2">
+                <dt className="w-20 shrink-0 text-[0.8125rem] text-neutral-300">{PLAY_STYLE_TITLE}</dt>
+                <dd data-field="summary-style" className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-neutral-100">
+                  {describePlayStyle({ playStyle, remix }) || 'Cổ điển'}
+                </dd>
+                {editLink(SECTION_IDS.options, 'kiểu chơi')}
               </div>
               <div className="flex items-start justify-between gap-3 py-2">
                 <dt className="w-20 shrink-0 text-[0.8125rem] text-neutral-300">Giới hạn</dt>

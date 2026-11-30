@@ -40,11 +40,13 @@ export type GuideFeature =
   /** The three steps shown on the table in the first game. */
   | 'tableGuide'
   /** Keyboard shortcuts. */
-  | 'shortcuts';
+  | 'shortcuts'
+  /** Kiểu chơi Biến tấu: blindfold, dice and table-rule events. */
+  | 'remix';
 
 export const ALL_GUIDE_FEATURES: readonly GuideFeature[] = [
   'events', 'reroll', 'boost', 'lighter', 'pair', 'family', 'finalChoice',
-  'pause', 'undo', 'quickHide', 'darkRoom', 'gameOptions', 'closing', 'tableGuide', 'shortcuts',
+  'pause', 'undo', 'quickHide', 'darkRoom', 'gameOptions', 'closing', 'tableGuide', 'shortcuts', 'remix',
 ];
 
 export interface GuideCondition {
@@ -63,7 +65,8 @@ export type GuideTone = 'rose' | 'amber' | 'violet' | 'emerald' | 'sky' | 'blue'
 
 export type GuideIcon =
   | 'layers' | 'check' | 'heart' | 'refresh' | 'message' | 'zap' | 'heartHandshake' | 'repeat'
-  | 'sparkles' | 'shirt' | 'handHeart' | 'pause' | 'stop' | 'feather' | 'undo' | 'eyeOff' | 'flame' | 'moon';
+  | 'sparkles' | 'shirt' | 'handHeart' | 'pause' | 'stop' | 'feather' | 'undo' | 'eyeOff' | 'flame' | 'moon'
+  | 'dice' | 'scroll';
 
 export interface GuideLevel {
   icon: string;
@@ -310,6 +313,24 @@ export const RULES_GUIDE: readonly GuideTab[] = [
             { icon: 'repeat', title: 'Đổi vai', text: 'người kia xem hai lá và chọn lá bạn làm', tone: 'neutral' },
             { icon: 'sparkles', title: 'Nhân đôi', text: 'lá hoàn thành kế tiếp cho gấp đôi % Tim Hồng', tone: 'amber' },
           ],
+        }],
+      },
+      {
+        kind: 'section',
+        feature: 'remix',
+        title: 'Kiểu chơi Biến tấu',
+        description: 'Chọn ở Tuỳ chọn thêm trong Thiết lập; Cổ điển vẫn là mặc định. Hành trình giữ nguyên, hai trong ba lượt sự kiện đổi thành:',
+        blocks: [{
+          kind: 'flow',
+          steps: [
+            { icon: 'eyeOff', title: 'Bịt mắt', text: 'lá kế tiếp làm khi nhắm mắt, người kia đọc to, xong +1★', tone: 'violet' },
+            { icon: 'dice', title: 'Xúc xắc', text: 'một hành động, một chỗ và số giây, xong +2★', tone: 'rose' },
+            { icon: 'scroll', title: 'Luật tạm thời', text: 'một luật trong 3 lượt, giữ được mỗi người +1★', tone: 'amber' },
+          ],
+        }, {
+          kind: 'callout',
+          tone: 'amber',
+          text: '**Lá tự viết cho nhau**: trước lá đầu, mỗi người viết tối đa 3 lá cho người kia. Lá tới đúng lúc trong ván, thay một lượt rút, bỏ qua không bị phạt.',
         }],
       },
       {

@@ -175,7 +175,9 @@ export interface RewardEvent {
     | 'position_reroll'
     | 'position_pair'
     | 'position_family'
-    | 'event_stars';
+    | 'event_stars'
+    /** Stars of a Biến tấu event turn (blindfold, dice, a kept table rule). */
+    | 'remix_stars';
   playerIndex: PlayerIndex;
   amount: number;
   round: number;
@@ -260,6 +262,17 @@ export interface Player {
   skippedCount: number;
 }
 
+/** Cổ điển (the default, the game as it has always been) or Biến tấu with its extras. */
+export type PlayStyle = 'classic' | 'remix';
+
+/** What Biến tấu adds; both on unless the couple turns one off. */
+export interface RemixOptions {
+  /** Blindfold, dice and table-rule event turns. */
+  newEvents: boolean;
+  /** Before the first draw, each writes up to three cards for the other. */
+  partnerCards: boolean;
+}
+
 export interface GameSettings {
   levels: CardLevel[];
   roundsMode: 'unlimited' | 'target';
@@ -274,6 +287,10 @@ export interface GameSettings {
   limits?: GameLimits;
   /** The "Ẩn nhanh" button (and the H key): off unless the couple turns it on in Setup. */
   quickHide?: boolean;
+  /** Missing in settings saved before it existed: Cổ điển. */
+  playStyle?: PlayStyle;
+  /** Read only when playStyle is 'remix'. */
+  remix?: RemixOptions;
 }
 
 export interface GameState {

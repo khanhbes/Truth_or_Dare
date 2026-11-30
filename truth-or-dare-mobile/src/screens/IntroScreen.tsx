@@ -18,7 +18,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Heart, Flame, Sparkles, Volume2, VolumeX, BookOpen, BookHeart, Play, HelpCircle, Trash2 } from 'lucide-react-native';
 import { COLORS, FONTS, FONT_SIZES } from '@/theme';
+import type { GameSettings, Player } from '@/shared/types';
 import type { SavedGameSession } from '@/shared/utils/gameSession';
+import { describeSetup, REPLAY_TEXT } from '@/shared/data/gameOptions';
+import { ConsentCheck } from '@/components/ConsentCheck';
 import { ConfirmDialog } from '@/components/game/ConfirmDialog';
 import { TableButton } from '@/components/game/TableButton';
 import { soundEngine } from '@/utils/audio';
@@ -34,6 +37,9 @@ interface IntroScreenProps {
   /** Entries in the couple's journal; the button shows from the first one. */
   journalCount?: number;
   onOpenJournal?: () => void;
+  /** The last setup, once a game was started: offers playing again without Setup. */
+  lastSetup?: { player1: Player; player2: Player; settings: GameSettings } | null;
+  onQuickStart?: () => void;
 }
 
 export const IntroScreen: React.FC<IntroScreenProps> = ({
@@ -45,6 +51,8 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
   onDiscardSavedGame,
   journalCount = 0,
   onOpenJournal,
+  lastSetup = null,
+  onQuickStart,
 }) => {
   const [isMusicOn, setIsMusicOn] = useState(() => soundEngine.isMusicOn());
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -52,6 +60,20 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
   const compact = height < 700;
   /** Landscape phones (360–430 high): everything must fit without overlapping. */
   const short = height < 430;
+  // "Chơi như lần trước": the 18+ tick is asked again before every game, never remembered.
+  const replay = !savedGame && lastSetup && onQuickStart ? lastSetup : null;
+  const [consent, setConsent] = useState(false);
+  const [consentAttention, setConsentAttention] = useState(false);
+  const [consentNudge, setConsentNudge] = useState(0);
+  const handleQuickStart = () => {
+    if (!consent) {
+      setConsentAttention(true);
+      setConsentNudge((count) => count + 1);
+      return;
+    }
+    setConsent(false);
+    onQuickStart?.();
+  };
 
   // Candle glow animation
   const candleOpacity = useSharedValue(0.6);
@@ -212,7 +234,8 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
           Dành Cho Cặp Đôi • Sự Thật Hay Thách
         </Text>
 
-        {/* Description */}
+        {/* Description: left out on a low screen when the "as last time" card needs the room. */}
+        {!(short && replay) && (
         <Text
           className="text-left"
           style={{
@@ -226,9 +249,10 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
         >
           Khám phá từng lá bài qua những câu hỏi gắn kết và thử thách dành riêng cho hai người.
         </Text>
+        )}
 
-        {/* Level badges: left out on a low screen when the saved game needs the room. */}
-        {!(short && savedGame) && (
+        {/* Level badges: left out on a low screen when the saved game or the last setup needs the room. */}
+        {!(short && (savedGame || replay)) && (
         <View className="flex-row flex-wrap gap-2" style={{ marginBottom: short ? 10 : 14 }}>
           <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border border-rose-500/30"
             style={{ backgroundColor: 'rgba(76, 5, 25, 0.5)' }}>
@@ -284,6 +308,39 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
                   style={styles.flex}
                 />
               </View>
+            </View>
+          </View>
+        ) : replay ? (
+          <View testID="replay-card" style={styles.saved}>
+            <View style={styles.savedInfo}>
+              <Text style={styles.savedTitle}>{REPLAY_TEXT.title}</Text>
+              <Text style={styles.savedPlayers} numberOfLines={1}>
+                {replay.player1.avatar} {replay.player1.name} & {replay.player2.name} {replay.player2.avatar}
+              </Text>
+              <Text style={styles.savedMeta} numberOfLines={2}>{describeSetup(replay.settings)}</Text>
+              <ConsentCheck
+                compact
+                checked={consent}
+                attention={consentAttention}
+                nudge={consentNudge}
+                onChange={(checked) => {
+                  setConsent(checked);
+                  if (checked) setConsentAttention(false);
+                }}
+                style={styles.replayConsent}
+              />
+            </View>
+            <View style={styles.replayActions}>
+              <TableButton
+                testID="replay-start"
+                variant="primary"
+                icon={<Play size={18} color="#171717" fill="#171717" />}
+                label={REPLAY_TEXT.start}
+                accessibilityHint={consent ? undefined : 'Cần đánh dấu ô xác nhận 18+ trước'}
+                onPress={handleQuickStart}
+                style={[styles.replayStart, !consent && styles.waiting]}
+              />
+              <TableButton testID="replay-change" label={REPLAY_TEXT.change} onPress={onStart} />
             </View>
           </View>
         ) : (
@@ -412,6 +469,10 @@ const styles = StyleSheet.create({
   savedMeta: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4', marginTop: 2 },
   savedActions: { width: 250, gap: 6 },
   savedRow: { flexDirection: 'row', gap: 6 },
+  replayConsent: { marginTop: 8 },
+  replayActions: { width: 200, gap: 8 },
+  replayStart: { minHeight: 52 },
+  waiting: { opacity: 0.8 },
   flex: { flex: 1 },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   journal: {

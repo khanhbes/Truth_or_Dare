@@ -22,6 +22,8 @@ import {
 import { getRemovalTargetIndices, isCardEligibleForOutfits } from './cardSelection';
 import { chooseDirectedCard, getDirectorWeights, type CardDirectorState } from './cardDirector';
 import { getOutfitStage } from './wardrobe';
+import { AVOIDED_CARD_WEIGHT } from './cardFeedback';
+import { getRotationFactor, type PlayHistory } from './playHistory';
 import { ClothingEventType, getCardClothingFamily, isClothingIntensityAllowed } from './clothingJourney';
 
 export const DIFFICULTY_STARS = [1, 2, 3, 4, 5] as const;
@@ -587,6 +589,10 @@ export interface SelectJourneyCardOptions {
   firstRemoval?: readonly [boolean, boolean];
   /** Optional set of card IDs previously unlocked in the couple account to reduce repeats. */
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>;
+  /** Cards the couple marked "not for us": within their tier they come up far less often. */
+  avoidedCardIds?: readonly string[];
+  /** Xoay vòng: cards met in the last games come up less often (playHistory.ts). */
+  playHistory?: PlayHistory | null;
   /** Optional session director. Omit it for legacy deterministic selection. */
   directorState?: CardDirectorState;
   /** The couple's pace after the check-in (getPaceBandShift). */
@@ -682,6 +688,7 @@ const computeJourneyWeighting = (
 ): JourneyWeighting => {
   const band = getProgressionBand(options.intimacyPercent, options.config, options.bandShift ?? 0);
   const preferredType = options.preferredType ?? null;
+  const avoided = new Set(options.avoidedCardIds ?? []);
   const rawTypes = Object.fromEntries(STANDARD_CARD_TYPES.map((type) => [
     type,
     candidates.some((card) => card.type === type) && (!preferredType || preferredType === type)
@@ -696,6 +703,7 @@ const computeJourneyWeighting = (
       options.actorIndex,
       options.outfits,
       options.accountUnlockedCardIds,
+      options.playHistory,
     )
     : null;
   const cardWeights = new Map<string, number>();
@@ -719,7 +727,9 @@ const computeJourneyWeighting = (
       if (!(tierWeight > 0)) continue;
       const tierCards = typeCards.filter((card) => deriveDifficultyStars(card) === star);
       const factors = tierCards.map((card) =>
-        Math.max(0.001, directorWeights?.get(card.id) ?? 1) * clothingPreferenceFactor(card, options));
+        Math.max(0.001, directorWeights?.get(card.id) ?? 1)
+        * clothingPreferenceFactor(card, options)
+        * (avoided.has(card.id) ? AVOIDED_CARD_WEIGHT : 1));
       const factorTotal = factors.reduce((sum, value) => sum + value, 0);
       tierCards.forEach((card, index) => {
         cardWeights.set(card.id, tierWeight * (factors[index] / factorTotal));
@@ -918,7 +928,14 @@ export const selectJourneyCard = (options: SelectJourneyCardOptions): JourneyCar
     };
   }
   const finalPool = typeCards.filter((card) => deriveDifficultyStars(card) === selectedStar);
-  const card = finalPool[Math.floor(safeRandom(random) * finalPool.length)];
+  const avoided = new Set(options.avoidedCardIds ?? []);
+  const rotated = finalPool.some((item) => getRotationFactor(options.playHistory, item.id) < 1);
+  const card = finalPool.some((item) => avoided.has(item.id)) || rotated
+    ? chooseDirectedCard(finalPool, new Map(finalPool.map((item) => [
+      item.id,
+      (avoided.has(item.id) ? AVOIDED_CARD_WEIGHT : 1) * getRotationFactor(options.playHistory, item.id),
+    ])), random) ?? finalPool[0]
+    : finalPool[Math.floor(safeRandom(random) * finalPool.length)];
 
   const poolIds = new Set(pool.map((item) => item.id));
   const nextUsedCardIds = didResetPool
@@ -952,7 +969,7 @@ export const selectLighterJourneyCard = (
   const target = Math.max(0, ...pool.map(deriveDifficultyStars));
   const tier = pool.filter((item) => deriveDifficultyStars(item) === target);
   const directorWeights = options.directorState
-    ? getDirectorWeights(tier, options.directorState, options.actorIndex, options.outfits, options.accountUnlockedCardIds)
+    ? getDirectorWeights(tier, options.directorState, options.actorIndex, options.outfits, options.accountUnlockedCardIds, options.playHistory)
     : null;
   const chosen = chooseDirectedCard(
     tier,
@@ -1010,6 +1027,10 @@ export interface SelectLuxuryPositionCardOptions {
   config: LuxuryProgressionConfig;
   /** Couple-account progress: unopened Position and Have Sex cards are preferred. */
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>;
+  /** Cards the couple marked "not for us": they come up far less often, never not at all. */
+  avoidedCardIds?: readonly string[];
+  /** Xoay vòng: cards met in the last games come up less often (playHistory.ts). */
+  playHistory?: PlayHistory | null;
   /** How many distinct face-down Have Sex cards to offer when the final is due. */
   finalCandidateCount?: number;
   /** Cards that may not come up, even when the no-repeat pool starts again. */
@@ -1035,36 +1056,48 @@ export interface LuxuryPositionSelectionResult {
 const toIdSet = (ids?: readonly string[] | ReadonlySet<string>): ReadonlySet<string> =>
   ids instanceof Set ? ids : new Set(ids ?? []);
 
-/** Unopened cards keep full weight; opened ones keep 10% while unopened alternatives exist. */
+/**
+ * Unopened cards keep full weight; opened ones keep 10% while unopened alternatives exist.
+ * Cards marked "not for us" weigh AVOIDED_CARD_WEIGHT on top, but are never left out.
+ * Xoay vòng: a card met in the last games weighs less again (getRotationFactor).
+ */
 const pickPreferringUnopened = (
   cards: readonly CardItem[],
   unlocked: ReadonlySet<string>,
   random: () => number,
+  avoided: ReadonlySet<string> = new Set(),
+  history?: PlayHistory | null,
 ): CardItem | null => {
   if (cards.length === 0) return null;
   const hasUnopened = cards.some((card) => !unlocked.has(card.id));
   const weights = new Map(cards.map((card) => [
     card.id,
-    hasUnopened && unlocked.has(card.id) ? OPENED_CARD_WEIGHT : 1,
+    (hasUnopened && unlocked.has(card.id) ? OPENED_CARD_WEIGHT : 1)
+      * (avoided.has(card.id) ? AVOIDED_CARD_WEIGHT : 1)
+      * getRotationFactor(history, card.id),
   ] as const));
   return chooseDirectedCard(cards, weights, random);
 };
 
 /**
  * Picks distinct Have Sex cards to place face down. Every card has the same
- * chance regardless of its stars; cards the couple has never opened come first.
+ * chance regardless of its stars; cards the couple has never opened come first,
+ * cards they marked "not for us" last, and the one played in the last games waits a little.
  */
 export const selectFinalChoiceCandidates = (
   finals: readonly CardItem[],
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>,
   count: number = FINAL_CHOICE_CARD_COUNT,
   random: () => number = Math.random,
+  avoidedCardIds?: readonly string[] | ReadonlySet<string>,
+  playHistory?: PlayHistory | null,
 ): CardItem[] => {
   const unlocked = toIdSet(accountUnlockedCardIds);
+  const avoided = toIdSet(avoidedCardIds);
   const remaining = [...finals];
   const chosen: CardItem[] = [];
   while (chosen.length < count && remaining.length > 0) {
-    const pick = pickPreferringUnopened(remaining, unlocked, random);
+    const pick = pickPreferringUnopened(remaining, unlocked, random, avoided, playHistory);
     if (!pick) break;
     chosen.push(pick);
     remaining.splice(remaining.indexOf(pick), 1);
@@ -1086,6 +1119,8 @@ const pickBalancedPositionCard = (
   sessionCards: readonly CardItem[],
   unlocked: ReadonlySet<string>,
   random: () => number,
+  avoided: ReadonlySet<string>,
+  history?: PlayHistory | null,
 ): CardItem | null => {
   if (starPool.length === 0) return null;
   const drawsByFamily = new Map<string, number>();
@@ -1109,6 +1144,8 @@ const pickBalancedPositionCard = (
     starPool.filter((card) => getPositionFamilyKey(card) === chosenFamily),
     unlocked,
     random,
+    avoided,
+    history,
   );
 };
 
@@ -1188,6 +1225,7 @@ export const selectLuxuryPositionCard = (
 ): LuxuryPositionSelectionResult => {
   const random = options.random ?? Math.random;
   const unlocked = toIdSet(options.accountUnlockedCardIds);
+  const avoided = toIdSet(options.avoidedCardIds);
   const finalCount = Math.max(1, Math.floor(options.finalCandidateCount ?? FINAL_CHOICE_CARD_COUNT));
   const chooseNearestAvailableStar = (
     cards: readonly CardItem[],
@@ -1216,7 +1254,7 @@ export const selectLuxuryPositionCard = (
     && !excluded.has(card.id)
     && (!options.familyKey || getPositionFamilyKey(card) === options.familyKey));
   const offerFinal = (probabilities: LuxuryDrawProbabilities): LuxuryPositionSelectionResult => {
-    const finalCandidates = selectFinalChoiceCandidates(finals, unlocked, finalCount, random);
+    const finalCandidates = selectFinalChoiceCandidates(finals, unlocked, finalCount, random, avoided, options.playHistory);
     return {
       card: finalCandidates[0] ?? null,
       nextUsedCardIds: [...new Set(options.usedCardIds)],
@@ -1292,7 +1330,7 @@ export const selectLuxuryPositionCard = (
   const sessionCards = options.usedCardIds
     .map((id) => cardById.get(id))
     .filter((card): card is CardItem => Boolean(card));
-  const card = pickBalancedPositionCard(starPool, sessionCards, unlocked, random);
+  const card = pickBalancedPositionCard(starPool, sessionCards, unlocked, random, avoided, options.playHistory);
   if (!card) return failure('no_cards');
   const eligibleIds = new Set(nonFinalEligible.map((item) => item.id));
   const nextUsedCardIds = didResetPool

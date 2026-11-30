@@ -3,8 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
-import { EyeOff, Heart, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react-native';
+import { EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
+import type { CardFeedbackKind } from '@/shared/utils/cardFeedback';
 import { LEVEL_INFO } from '@/shared/data/cards';
 import { CARD_DENSITY_ICON_SCALE, getCardDensity, getCardTextScale } from '@/shared/utils/cardDensity';
 import { TIMER_EXTENSIONS, getTimerPhase } from '@/shared/utils/cardTimer';
@@ -12,6 +13,7 @@ import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } fro
 import { DURATION } from '@/shared/utils/motionTokens';
 import { COLORS, FONTS } from '@/theme';
 import { CardBack } from './CardBack';
+import { CardFeedbackMenu } from './CardFeedbackMenu';
 import { CardIcon } from './CardIcon';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
 import { formatSeconds, getPositionFamilyLabel, useSmallPrint } from './tableStyles';
@@ -34,12 +36,20 @@ export interface TableCardProps {
   /** Content stays hidden until the card is opened. */
   revealed: boolean;
   favorite: boolean;
+  /** A card the couple wrote (Biến tấu): no heart, no "⋯", it is not in the catalog. */
+  ownCard?: boolean;
   /** "Anh thực hiện", "Cả hai"… */
   turnLine: string;
   clothingNote: string | null;
+  /** Biến tấu: "Bịt mắt · Em đọc to", or whose own card this is. */
+  eventNote?: { kind: 'blindfold' | 'partner'; text: string } | null;
   revealHint: string;
   timer: TableCardTimer | null;
   reduceMotion: boolean;
+  /** What the couple said about this card ("Không hợp", "Có lỗi"), kept on the device. */
+  feedback?: CardFeedbackKind | null;
+  /** Shown once the card is open; omitted, there is no "⋯". */
+  onFeedback?: (kind: CardFeedbackKind) => void;
   onToggleFavorite: () => void;
   onTimerControl: () => void;
   onTimerExtend: (seconds: number) => void;
@@ -101,11 +111,15 @@ export const TableCard: React.FC<TableCardProps> = ({
   quickFlip,
   revealed,
   favorite,
+  ownCard = false,
   turnLine,
   clothingNote,
+  eventNote = null,
   revealHint,
   timer,
   reduceMotion,
+  feedback = null,
+  onFeedback,
   onToggleFavorite,
   onTimerControl,
   onTimerExtend,
@@ -278,6 +292,7 @@ export const TableCard: React.FC<TableCardProps> = ({
               )}
               <Text style={[styles.badge, isMythic ? styles.mythicStars : styles.stars, { fontSize: badgeSize }]}>{stars}★</Text>
             </View>
+            {ownCard ? <View style={styles.favorite} /> : (
             <Pressable
               testID="card-favorite"
               accessibilityRole="button"
@@ -289,9 +304,17 @@ export const TableCard: React.FC<TableCardProps> = ({
             >
               <Heart size={19} color={favorite ? '#f43f5e' : '#d4d4d4'} fill={favorite ? '#f43f5e' : 'transparent'} />
             </Pressable>
+            )}
           </View>
 
-          <Text style={[styles.turn, { fontSize: unit(15, 13) }]} numberOfLines={1}>{turnLine}</Text>
+          {/* "⋯" sits on this line, not next to the heart, as on the web. */}
+          <View style={styles.turnRow}>
+            <View style={styles.turnSide} />
+            <Text style={[styles.turn, { fontSize: unit(15, 13) }]} numberOfLines={1}>{turnLine}</Text>
+            <View style={[styles.turnSide, styles.turnSideEnd]}>
+              {revealed && onFeedback && !leaving && !ownCard && <CardFeedbackMenu value={feedback} onChoose={onFeedback} />}
+            </View>
+          </View>
 
           <ScrollView
             style={styles.scroll}
@@ -316,6 +339,12 @@ export const TableCard: React.FC<TableCardProps> = ({
                 ) : (
                   <View style={{ marginBottom: unit(density === 'dense' ? Math.min(iconTextGap, 6) : iconTextGap) }}>
                     <CardIcon card={card} size={iconSize} />
+                  </View>
+                )}
+                {eventNote && (
+                  <View testID="event-note" style={[styles.note, styles.eventNote]} accessibilityRole="text">
+                    {eventNote.kind === 'blindfold' ? <EyeOff size={15} color="#fffbeb" /> : <PenLine size={15} color="#fffbeb" />}
+                    <Text style={[styles.noteText, { fontSize: badgeSize, color: '#fffbeb' }]}>{eventNote.text}</Text>
                   </View>
                 )}
                 {clothingNote && (
@@ -414,7 +443,10 @@ const styles = StyleSheet.create({
   stars: { borderColor: 'rgba(252,211,77,0.3)', backgroundColor: 'rgba(252,211,77,0.08)', color: '#fde68a', fontFamily: FONTS.bodyBold },
   mythicStars: { borderColor: 'rgba(232,164,140,0.55)', backgroundColor: 'rgba(215,177,255,0.1)', color: '#f4e8ff', fontFamily: FONTS.bodyBold },
   favorite: { width: 36, height: 36, marginTop: -6, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
-  turn: { fontFamily: FONTS.serifItalic, color: '#fde68a', textAlign: 'center', marginTop: 4 },
+  turnRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  turnSide: { width: 32, height: 22, justifyContent: 'center' },
+  turnSideEnd: { alignItems: 'flex-end', marginRight: -6 },
+  turn: { flex: 1, fontFamily: FONTS.serifItalic, color: '#fde68a', textAlign: 'center' },
   scroll: { flex: 1, marginTop: 4 },
   scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 6 },
   hidden: { alignItems: 'center', gap: 10, paddingHorizontal: 8 },
@@ -431,6 +463,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(253,164,175,0.45)',
     backgroundColor: 'rgba(244,63,94,0.2)',
   },
+  eventNote: { marginBottom: 6, borderColor: 'rgba(253,230,138,0.45)', backgroundColor: 'rgba(252,211,77,0.15)' },
   noteText: { fontFamily: FONTS.bodyBold, color: '#fff1f2', flexShrink: 1 },
   text: { fontFamily: FONTS.bodyMedium, color: '#fff', textAlign: 'center' },
   hint: { fontFamily: FONTS.bodyRegular, fontStyle: 'italic', color: 'rgba(254,205,211,0.95)', textAlign: 'center' },

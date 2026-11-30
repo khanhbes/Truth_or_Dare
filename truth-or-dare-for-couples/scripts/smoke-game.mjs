@@ -5,7 +5,8 @@
 //   node scripts/smoke-game.mjs --sizes 1366x650,1536x730 --games 1
 //
 // Options: --url, --sizes WxH[,WxH], --games N (per size), --out DIR, --shots,
-//          --skip 0.1, --reduced-motion, --min-fit WxH, --jobs N, --chrome PATH, --seed N
+//          --skip 0.1, --reduced-motion, --min-fit WxH, --jobs N, --chrome PATH, --seed N,
+//          --style classic|remix (Kiểu chơi picked in Setup)
 //
 // Fails (exit code 1) on runtime errors, a game that gets stuck, sideways
 // scrolling, a button that something else covers, and (at or above --min-fit) a
@@ -31,6 +32,7 @@ const OUT = resolve(String(option('out', join(tmpdir(), 'tod-smoke'))));
 const SHOTS = Boolean(option('shots', false));
 const SKIP_RATE = Number(option('skip', 0.1));
 const REDUCED_MOTION = Boolean(option('reduced-motion', false));
+const STYLE = String(option('style', 'classic')) === 'remix' ? 'remix' : 'classic';
 const JOBS = Math.max(1, Number(option('jobs', 3)));
 const [MIN_FIT_W, MIN_FIT_H] = String(option('min-fit', '1280x640')).split('x').map(Number);
 const CHROME = [
@@ -137,7 +139,13 @@ const READ_STATE = `(() => {
       if (x < c.left || x > c.right || y < c.top || y > c.bottom) return false;
     }
     const hit = document.elementFromPoint(x, y);
-    return Boolean(hit) && !button.contains(hit);
+    if (!hit || button.contains(hit)) return false;
+    // Under the sticky footer of its own scrolling sheet: scrolling brings it out, so it is reachable.
+    let sticky = null;
+    for (let node = hit; node && !sticky; node = node.parentElement) if (getComputedStyle(node).position === 'sticky') sticky = node;
+    let scroller = button.parentElement;
+    while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) scroller = scroller.parentElement;
+    return !(sticky && scroller && scroller.contains(sticky));
   };
   const scope = dialog || root;
   const covered = scope ? [...scope.querySelectorAll('button')].filter(visible).filter((b) => !b.disabled && isCovered(b)) : [];
@@ -209,15 +217,36 @@ const ACT = (roll, skipRate) => `(() => {
   for (const [name, rate, salt] of [
     ['undo', 0.08, 31], ['hide', 0.02, 53], ['lighter', 0.06, 97], ['reroll', 0.08, 101],
     ['pair', 0.3, 211], ['family-open', 0.15, 307], ['event-skip', 0.15, 401], ['extend-15', 0.1, 503],
+    ['dice-skip', 0.15, 409],
   ]) {
     const button = action(name);
     if (button && chance(salt) < rate) return press(button, name);
   }
+  // Biến tấu, before the first draw: write a card or two from the ideas, then hand over.
+  const writing = action('partner-start');
+  if (writing) return press(writing, 'partner-start');
+  if (action('partner-done')) {
+    const written = [...document.querySelectorAll('[aria-label="Lá đã viết"] li')].length;
+    const idea = oneOf('partner-idea');
+    const add = action('partner-add');
+    if (add && written < 2) return press(add, 'partner-add');
+    if (idea && written < 2) {
+      const heats = ['partner-heat-gentle', 'partner-heat-intimate', 'partner-heat-passionate'].map(action).filter(Boolean);
+      const kinds = ['partner-type-dare', 'partner-type-truth'].map(action).filter(Boolean);
+      if (chance(733) < 0.35 && heats.length) return press(heats[Math.floor(chance(739) * heats.length)], 'partner-heat');
+      if (chance(743) < 0.25 && kinds.length) return press(kinds[Math.floor(chance(751) * kinds.length)], 'partner-type');
+      return press(idea, 'partner-idea');
+    }
+    return press(action('partner-done'), 'partner-done');
+  }
+  // Biến tấu: the table rule ran its turns; kept most of the time.
+  const rule = chance(419) < 0.7 ? action('rule-kept') : action('rule-broken');
+  if (rule) return press(rule, 'rule');
   // The pace check at 50%: any of the three answers.
   const paces = ['pace-slower', 'pace-steady', 'pace-hotter'].map(action).filter(Boolean);
   if (paces.length) return press(paces[Math.floor(chance(709) * paces.length)], 'pace');
   for (const name of [
-    'pair-open', 'pair-choose', 'event-start', 'match-ready', 'match-answer', 'event-done',
+    'pair-open', 'pair-choose', 'event-start', 'match-ready', 'match-answer', 'event-done', 'dice-start', 'dice-done',
     'reveal', 'start-timer', 'complete', 'choose-dare', 'choose-truth', 'agree', 'draw',
   ]) {
     const button = oneOf(name);
@@ -327,6 +356,11 @@ const runGame = async (browser, width, height, gameNumber) => {
     await clickText('Bắt đầu chơi');
     if (!(await waitFor('Xác nhận 18+', 15_000))) return false;
     await sleep(900);
+    if (STYLE === 'remix') {
+      const picked = await evaluate("(() => { const radio = document.querySelector('[data-field=\"style-remix\"]'); radio?.click(); return Boolean(radio); })()");
+      report.log.push(`style: remix ${picked ? 'picked' : 'NOT FOUND'}`);
+      await sleep(300);
+    }
     await clickText('Xác nhận 18+');
     await sleep(500);
     await clickText('Vào bàn chơi');

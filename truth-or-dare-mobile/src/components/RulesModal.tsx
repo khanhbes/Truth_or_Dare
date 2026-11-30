@@ -30,6 +30,8 @@ import {
   Star,
   Undo2,
   Zap,
+  Dices,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react-native';
 import { AppModal } from './AppModal';
@@ -78,6 +80,8 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   eyeOff: EyeOff,
   moon: Moon,
   flame: Flame,
+  dice: Dices,
+  scroll: ScrollText,
 };
 
 /** The web's Tailwind tones as plain colours: text, border, background, soft fill. */

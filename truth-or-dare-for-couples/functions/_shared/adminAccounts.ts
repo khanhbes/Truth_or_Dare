@@ -115,6 +115,7 @@ export interface AdminAccountRow {
   last_seen_at: string | null;
   login_count: number;
   total_cards_opened: number;
+  games_played: number;
   status: string;
   locked_reason: string | null;
   pin_reset_required: number;
@@ -126,7 +127,7 @@ export interface AdminAccountRow {
 
 const accountSelect = (extraColumns = ''): string => `
   SELECT ${extraColumns}a.id, a.couple_name, a.created_at, a.last_login_at, a.last_seen_at, a.login_count,
-         a.total_cards_opened, COALESCE(a.status, 'active') AS status, a.locked_reason, a.pin_reset_required,
+         a.total_cards_opened, COALESCE(a.games_played, 0) AS games_played, COALESCE(a.status, 'active') AS status, a.locked_reason, a.pin_reset_required,
          (SELECT COUNT(*) FROM couple_sessions s WHERE s.couple_id = a.id AND s.revoked_at IS NULL) AS active_sessions,
          (SELECT CASE WHEN json_valid(c.json) THEN json_array_length(c.json, '$.customCards') END
             FROM couple_catalogs c WHERE c.couple_id = a.id) AS custom_cards,

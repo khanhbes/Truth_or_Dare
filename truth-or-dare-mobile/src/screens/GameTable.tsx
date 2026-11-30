@@ -44,7 +44,21 @@ import { GarmentSwapDialog } from '@/components/dialogs/GarmentSwapDialog';
 import { DualGarmentRemovalDialog } from '@/components/dialogs/DualGarmentRemovalDialog';
 import { CardSpark } from '@/components/game/CardSpark';
 import { ChooseType } from '@/components/game/ChooseType';
-import { EventTurn } from '@/components/game/EventTurn';
+import { EventTurn, RuleCheck } from '@/components/game/EventTurn';
+import { PartnerCardsWriter } from '@/components/game/PartnerCardsWriter';
+import {
+  addPartnerCard,
+  createPartnerCards,
+  finishWriting,
+  isPartnerCardId,
+  markPartnerCardPlayed,
+  pickDuePartnerCard,
+  removePartnerCard,
+  toPartnerCardItem,
+  type PartnerCard,
+  type PartnerCardsState,
+} from '@/shared/utils/partnerCards';
+import type { PlayHistory } from '@/shared/utils/playHistory';
 import { PaceCheck } from '@/components/game/PaceCheck';
 import { FamilyPicker } from '@/components/game/FamilyPicker';
 import { FinalChoice } from '@/components/game/FinalChoice';
@@ -75,17 +89,40 @@ import {
   removeGarment,
   removeGarmentsFromBoth,
   swapGarments,
+  usesRemix,
 } from '@/shared/utils/wardrobe';
 import type { MatchQuestion } from '@/shared/data/eventQuestions';
+import type { DiceRoll } from '@/shared/data/eventDice';
 import { PACE_NOTICE } from '@/shared/data/gameOptions';
+import {
+  CARD_FEEDBACK_TEXT,
+  getAvoidedCardIds,
+  loadCardFeedback,
+  saveCardFeedback,
+  toggleCardFeedback,
+  type CardFeedback,
+  type CardFeedbackKind,
+} from '@/shared/utils/cardFeedback';
+import { deviceStorage } from '@/platform/deviceStorage';
 import { extendTimer, getTimerPhase, requiresTimerStartBeforeCompletion, resolveCardTimerSeconds } from '@/shared/utils/cardTimer';
 import {
+  BLINDFOLD_STAR_REWARD,
+  DICE_STAR_REWARD,
   DOUBLE_MULTIPLIER,
   MATCH_STAR_REWARD,
+  RULE_STAR_REWARD,
+  RULE_TURNS,
+  countRuleTurn,
   createGameEvents,
+  endTableRule,
+  findTableRule,
   finishEvent,
   getDueEvent,
+  isRuleCheckDue,
   pickMatchQuestions,
+  pickTableRule,
+  rollEventDice,
+  startTableRule,
   type GameEventsState,
 } from '@/shared/utils/gameEvents';
 import type { FinalChoiceSnapshot, PairSnapshot, SessionCheckpoint, TableSnapshot } from '@/shared/utils/gameSession';
@@ -123,6 +160,7 @@ import {
   awardStars,
   getSharedStarBalance,
   giftStars,
+  giftStarsTo,
   refundPendingDifficultyBoost,
   spendReward,
   spendSharedStars,
@@ -211,6 +249,8 @@ interface GameTableProps {
   onQuickHide?: () => void;
   /** Changes when the rules ask to show the table guide again. */
   guideRequestId?: number;
+  /** Xoay vòng: the cards of the last games, read when the game starts (playHistory.ts). */
+  playHistory?: PlayHistory | null;
 }
 
 /** Intimacy level below which skipping never asks for a garment as penalty. */
@@ -239,8 +279,11 @@ interface DrawnCard {
 
 /** Everything a finished turn changes, as it was before. */
 interface TurnCheckpoint {
+  /** 'spend': stars just spent (Tăng khó, Đổi lá); the table goes back to that moment. */
+  kind: 'turn' | 'spend';
   session: SessionCheckpoint;
-  card: CardItem;
+  /** null: nothing was on the table (Tăng khó before a draw). */
+  card: CardItem | null;
   wasRerolled: boolean;
   trigger: TableSnapshot['clothingTrigger'];
   usedCardIds: string[];
@@ -319,6 +362,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   concealed = false,
   onQuickHide,
   guideRequestId = 0,
+  playHistory = null,
 }) => {
   const [isMuted, setIsMuted] = useState(soundEngine.getMuted());
   const [isMusicOn, setIsMusicOn] = useState(soundEngine.isMusicOn());
@@ -355,6 +399,17 @@ export const GameTable: React.FC<GameTableProps> = ({
     initialSnapshot ? { tone: 'restored', text: 'Đã khôi phục ván đang chơi.' } : null,
   );
   const warn = (text: string) => setNotice({ tone: 'warning', text });
+  // "Không hợp với tụi mình" / "Lá này có lỗi": kept on this device, read again at every draw.
+  const [cardFeedback, setCardFeedback] = useState<CardFeedback>(() => loadCardFeedback(deviceStorage()));
+  const avoidedCardIds = useMemo(() => getAvoidedCardIds(cardFeedback), [cardFeedback]);
+  const handleCardFeedback = (cardId: string, kind: CardFeedbackKind) => {
+    const next = toggleCardFeedback(cardFeedback, cardId, kind);
+    setCardFeedback(next);
+    saveCardFeedback(deviceStorage(), next);
+    const marked = next[cardId]?.kind === kind;
+    setNotice({ tone: 'calm', text: marked ? CARD_FEEDBACK_TEXT[kind].notice : 'Đã bỏ đánh dấu lá này' });
+    setLiveMessage(marked ? `${CARD_FEEDBACK_TEXT[kind].done}. ${CARD_FEEDBACK_TEXT[kind].notice}.` : 'Đã bỏ đánh dấu lá này.');
+  };
   const [removalRequest, setRemovalRequest] = useState<{
     source: 'card' | 'penalty' | 'preparation';
     targetIndex: PlayerIndex;
@@ -362,9 +417,16 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [showSwapDialog, setShowSwapDialog] = useState(false);
   const [showDualRemovalDialog, setShowDualRemovalDialog] = useState(false);
   const [finalChoice, setFinalChoice] = useState<FinalChoiceState | null>(initialSnapshot?.finalChoice ?? null);
-  const [gameEvents, setGameEvents] = useState<GameEventsState>(() => initialSnapshot?.events ?? createGameEvents(intimacyPercent));
+  // Biến tấu with "Sự kiện mới" plans the blindfold, dice and rule turns; Cổ điển the classic three.
+  const [gameEvents, setGameEvents] = useState<GameEventsState>(() => initialSnapshot?.events
+    ?? createGameEvents(intimacyPercent, Math.random, usesRemix(settings, 'newEvents') ? 'remix' : 'classic'));
   /** Questions of the "Đoán ý" turn that is being played. */
   const [matchQuestions, setMatchQuestions] = useState<MatchQuestion[] | null>(null);
+  const [diceRoll, setDiceRoll] = useState<DiceRoll | null>(null);
+  // Biến tấu, "Lá tự viết cho nhau": written before the first draw, then they wait for their moment.
+  const [partnerCards, setPartnerCards] = useState<PartnerCardsState | null>(() => (initialSnapshot
+    ? initialSnapshot.partnerCards ?? null
+    : usesRemix(settings, 'partnerCards') ? createPartnerCards() : null));
   const [lighterUsed, setLighterUsed] = useState<[boolean, boolean]>(initialSnapshot?.lighterUsed ?? [false, false]);
   const [pair, setPair] = useState<PairSnapshot | null>(initialSnapshot?.pair ?? null);
   /** The answer at the pace check-in half way through Tim Hồng; null before it. */
@@ -456,6 +518,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     config: progressionConfig,
     difficultyBoost: Boolean(activeDifficultyBoost),
     accountUnlockedCardIds: unlockedCardIds,
+    avoidedCardIds,
+    playHistory,
     preferredClothingFamily,
     clothingHistory: clothingJourney.history,
     firstRemoval,
@@ -464,7 +528,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   }), [
     deck, currentPlayerIndex, outfitStates, usedCardIds,
     settings.levels, intimacyPercent, progressionConfig, activeDifficultyBoost,
-    unlockedCardIds, preferredClothingFamily, clothingJourney, firstRemoval, cardDirectorState, pace,
+    unlockedCardIds, avoidedCardIds, playHistory, preferredClothingFamily, clothingJourney, firstRemoval, cardDirectorState, pace,
   ]);
   const dueClothingTrigger = useMemo(
     () => getActiveClothingRemovalTarget(dynamicClothingScheduler, intimacyPercent, outfitStates, clothingTiming),
@@ -545,11 +609,12 @@ export const GameTable: React.FC<GameTableProps> = ({
       lighterUsed,
       pair,
       pace,
+      partnerCards,
     });
   }, [
     onSnapshot, navigationLocked, usedCardIds, clothingJourney, dynamicClothingScheduler,
     waitedClothingTriggerId, cardDirectorState, drawState, activeCard, activeCardWasRerolled, finalChoice,
-    gameEvents, lighterUsed, pair, pace,
+    gameEvents, lighterUsed, pair, pace, partnerCards,
   ]);
 
   // Illustrations are not stored with a saved game; they return once the catalog has loaded.
@@ -836,6 +901,16 @@ export const GameTable: React.FC<GameTableProps> = ({
     closeUndo();
     soundEngine.playTick();
     setDrawError(null);
+    // Biến tấu: a card the partner wrote may take this draw (not while a "Tăng khó" waits for it).
+    const written = activeDifficultyBoost ? null : pickDuePartnerCard(partnerCards, {
+      recipient: currentPlayerIndex,
+      intimacyPercent,
+      clothingDue: dueClothingTrigger !== null,
+    });
+    if (written) {
+      dealPartnerCard(written);
+      return;
+    }
     if (availableDrawTypes.length === 0) {
       setDrawError('Không còn lá phù hợp với cấp độ và trang phục hiện tại.');
       return;
@@ -908,6 +983,14 @@ export const GameTable: React.FC<GameTableProps> = ({
     return played;
   };
 
+  /** A card the partner wrote takes this draw, counted like a deck card with its stars. */
+  const dealPartnerCard = (written: PartnerCard) => {
+    setPartnerCards((current) => (current ? markPartnerCardPlayed(current, written.id) : current));
+    const card = beginStandardTurn({ card: toPartnerCardItem(written), used: usedCardIds, probabilities: drawProbabilities });
+    dealStandardCard(card, false);
+    setLiveMessage(`Lá ${written.writer === 0 ? player1.name : player2.name} viết cho ${written.recipient === 0 ? player1.name : player2.name}.`);
+  };
+
   /** The drawn card comes off the deck. */
   const dealStandardCard = (card: CardItem, rerolled: boolean) => startDrawSequence(
     card,
@@ -953,6 +1036,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       setDrawError(`Cần ${DIFFICULTY_BOOST_STAR_COST}★ để tăng độ khó cho đối phương.`);
       return;
     }
+    const checkpoint = captureTurn('spend');
     const pending: PendingDifficultyBoost = {
       ownerPlayerIndex: currentPlayerIndex,
       targetPlayerIndex,
@@ -970,7 +1054,9 @@ export const GameTable: React.FC<GameTableProps> = ({
     });
     setDrawError(null);
     soundEngine.play('spend');
-    setLiveMessage(`${currentPlayer.name} đã dùng ${DIFFICULTY_BOOST_STAR_COST} sao. Lượt rút kế tiếp của ${targetPlayerIndex === 0 ? player1.name : player2.name} sẽ khó hơn một bậc.`);
+    const targetName = targetPlayerIndex === 0 ? player1.name : player2.name;
+    setLiveMessage(`${currentPlayer.name} đã dùng ${DIFFICULTY_BOOST_STAR_COST} sao. Lượt rút kế tiếp của ${targetName} sẽ khó hơn một bậc.`);
+    offerSpendUndo(checkpoint, `−${DIFFICULTY_BOOST_STAR_COST}★ · Lượt kế của ${targetName} khó hơn`);
   };
 
   const handleReroll = () => {
@@ -991,6 +1077,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       return;
     }
 
+    const checkpoint = captureTurn('spend');
     onPlayerRewardsChange(nextRewards);
     setCardDirectorState((current) => recordDirectorStarsSpent(current, REROLL_STAR_COST));
     onAddRewardEvent({
@@ -1003,6 +1090,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     });
     setLiveMessage(`${performingPlayer.name} đã dùng ${REROLL_STAR_COST} sao để đổi bài. Lá cũ không được mở khóa.`);
     replaceStandardCard({ card: selection.card, used: selection.nextUsedCardIds, probabilities: selection.probabilities }, true);
+    offerSpendUndo(checkpoint, `−${REROLL_STAR_COST}★ · Đã đổi lá`);
   };
 
   /** The free swap for an easier card, once per player and game. */
@@ -1056,10 +1144,35 @@ export const GameTable: React.FC<GameTableProps> = ({
     dealStandardCard(next.card, rerolled);
   };
 
+  /** Everything a turn or a star spend is about to change. */
+  const captureTurn = (kind: TurnCheckpoint['kind']): TurnCheckpoint => ({
+    kind,
+    session: onCheckpoint(),
+    card: activeCard,
+    wasRerolled: activeCardWasRerolled,
+    trigger: currentTriggerRef.current,
+    usedCardIds,
+    clothingJourney,
+    clothingScheduler: dynamicClothingScheduler,
+    waitedClothingTriggerId,
+    cardDirector: cardDirectorState,
+    events: gameEvents,
+    lighterUsed,
+    probabilities: drawProbabilitySnapshot,
+    timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
+  });
+
+  /** Stars were spent: a visible line with "Hoàn tác" for the same few seconds as a turn. */
+  const offerSpendUndo = (checkpoint: TurnCheckpoint, text: string) => {
+    openUndo(checkpoint, () => {});
+    setNotice({ tone: 'spend', text });
+  };
+
   /** Keeps what the finished turn is about to change; its card joins the collection once it is final. */
   const offerUndo = (unlockCardId: string | null) => {
     if (!activeCard) return;
     openUndo({
+      kind: 'turn',
       session: onCheckpoint(),
       card: activeCard,
       wasRerolled: activeCardWasRerolled,
@@ -1080,6 +1193,10 @@ export const GameTable: React.FC<GameTableProps> = ({
   const handleUndo = () => {
     const turn = takeUndo();
     if (!turn) return;
+    // A swapped card may still be flying in: it never lands.
+    drawTimeoutsRef.current.forEach(window.clearTimeout);
+    drawTimeoutsRef.current = [];
+    drawSequenceRef.current = null;
     soundEngine.play('undo');
     onRestoreCheckpoint(turn.session);
     currentTriggerRef.current = turn.trigger;
@@ -1098,16 +1215,16 @@ export const GameTable: React.FC<GameTableProps> = ({
     setActiveCard(turn.card);
     setActiveCardWasRerolled(turn.wasRerolled);
     setQuickFlip(false);
-    setCardFlipped(true);
-    setIsRevealed(true);
-    setDrawState('drawn');
+    setCardFlipped(turn.card !== null);
+    setIsRevealed(turn.card !== null);
+    setDrawState(turn.card ? 'drawn' : 'idle');
     setTimerSeconds(turn.timer.seconds);
     setTimerTotal(turn.timer.total);
     setHasTimerStarted(turn.timer.started);
     setIsTimerRunning(false);
     setNotice(null);
     setDrawError(null);
-    setLiveMessage('Đã hoàn tác. Lá vừa rồi đang mở lại.');
+    setLiveMessage(turn.kind === 'spend' ? 'Đã hoàn tác. Sao đã trả lại.' : 'Đã hoàn tác. Lá vừa rồi đang mở lại.');
   };
 
   /** A spark for every card; confetti only for a milestone, so it still means something. */
@@ -1154,7 +1271,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   ) => {
     if (!activeCard || completionCommittedRef.current) return;
     completionCommittedRef.current = true;
-    const newlyUnlocked = !unlockedCardIds.includes(activeCard.id);
+    const newlyUnlocked = !isPartnerCardId(activeCard.id) && !unlockedCardIds.includes(activeCard.id);
     offerUndo(newlyUnlocked ? activeCard.id : null);
     recordResolution(activeCard, 'completed');
     const multiplier = gameEvents.doubleNext ? DOUBLE_MULTIPLIER : 1;
@@ -1211,6 +1328,11 @@ export const GameTable: React.FC<GameTableProps> = ({
       round: currentRound,
       timestamp: now,
     });
+    if (gameEvents.blindfoldNext) {
+      // "Bịt mắt": the card was done with eyes closed.
+      nextRewardStates = giftStarsTo(nextRewardStates, performingPlayerIndex, BLINDFOLD_STAR_REWARD);
+      onAddRewardEvent({ kind: 'remix_stars', playerIndex: performingPlayerIndex, amount: BLINDFOLD_STAR_REWARD, round: currentRound, timestamp: now });
+    }
     if (nextIntimacy >= 100 && pendingDifficultyBoosts.length > 0) {
       for (const pending of pendingDifficultyBoosts) {
         nextRewardStates = refundPendingDifficultyBoost(nextRewardStates, pending);
@@ -1414,6 +1536,10 @@ export const GameTable: React.FC<GameTableProps> = ({
     soundEngine.playTick();
     soundEngine.stopTimerAlarm();
     setIsTimerRunning(false);
+    if (isPartnerCardId(activeCard.id)) {
+      finalizeSkippedTurn();
+      return;
+    }
     setShowPenaltyPrompt(true);
   };
 
@@ -1572,6 +1698,9 @@ export const GameTable: React.FC<GameTableProps> = ({
     setShowPenaltyPrompt(false);
     setShowSwapDialog(false);
     setShowDualRemovalDialog(false);
+    setGameEvents((current) => (current.activeRule || current.blindfoldNext
+      ? { ...countRuleTurn(current), blindfoldNext: false }
+      : current));
     onNextTurn();
   };
 
@@ -1588,6 +1717,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     luxuryPercent: luxuryIntimacyPercent,
     config: luxuryProgressionConfig,
     accountUnlockedCardIds: unlockedCardIds,
+    avoidedCardIds,
+    playHistory,
   };
 
   const handlePositionDraw = () => {
@@ -1746,12 +1877,14 @@ export const GameTable: React.FC<GameTableProps> = ({
       warn('Không còn lá khác phù hợp để đổi. Sao được giữ nguyên.');
       return;
     }
+    const checkpoint = captureTurn('spend');
     if (!payShared(POSITION_REROLL_STAR_COST, 'position_reroll', activeCard.id)) return;
     recordResolution(activeCard, 'rerolled');
     soundEngine.play('reroll');
     setCardExit('rerolled');
     setLiveMessage(`Ví chung đã dùng ${POSITION_REROLL_STAR_COST} sao để đổi lá.`);
     dealPositionCard(selection.card, selection.nextUsedCardIds, selection.probabilities, true);
+    offerSpendUndo(checkpoint, `−${POSITION_REROLL_STAR_COST}★ ví chung · Đã đổi lá`);
   };
 
   const handlePairChoose = (index: 0 | 1) => {
@@ -1777,6 +1910,14 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const paceCheckDue = journeyPhase === 'standard' && drawState === 'idle' && !activeCard && !pair
     && isPaceCheckDue(pace, intimacyPercent, dueEvent !== null);
+
+  // Biến tấu: the table rule ran its turns; asked before anything else at the next draw.
+  const ruleCheckDue = journeyPhase === 'standard' && drawState === 'idle' && !activeCard && !pair && isRuleCheckDue(gameEvents);
+  const partnerWriting = journeyPhase === 'standard' && drawState === 'idle' && !activeCard && !pair && partnerCards?.phase === 'writing';
+  const activePartnerCard = activeCard && isPartnerCardId(activeCard.id)
+    ? partnerCards?.cards.find((card) => card.id === activeCard.id) ?? null
+    : null;
+  const activeRule = journeyPhase === 'standard' && gameEvents.activeRule ? findTableRule(gameEvents.activeRule.id) : null;
 
   const handlePaceChoose = (choice: GamePace) => {
     if (!paceCheckDue || scene) return;
@@ -1804,6 +1945,23 @@ export const GameTable: React.FC<GameTableProps> = ({
       setNotice({ tone: 'gain', text: 'Lá hoàn thành kế tiếp: gấp đôi %' });
       return;
     }
+    if (dueEvent.kind === 'blindfold') {
+      setGameEvents((current) => ({ ...finishEvent(current, dueEvent), blindfoldNext: true }));
+      setNotice({ tone: 'gain', text: `Lá kế tiếp: ${currentPlayer.name} bịt mắt · +${BLINDFOLD_STAR_REWARD}★ khi xong` });
+      setLiveMessage(`Lá kế tiếp, ${currentPlayer.name} nhắm mắt và ${partner.name} đọc to.`);
+      return;
+    }
+    if (dueEvent.kind === 'dice') {
+      setDiceRoll(rollEventDice(dueEvent.milestone));
+      return;
+    }
+    if (dueEvent.kind === 'rule') {
+      const rule = pickTableRule(dueEvent.milestone, gameEvents.askedIds);
+      setGameEvents((current) => startTableRule(finishEvent(current, dueEvent), rule));
+      setNotice({ tone: 'gain', text: `Luật ${RULE_TURNS} lượt: ${rule.text}` });
+      setLiveMessage(`Luật cho ${RULE_TURNS} lượt tới: ${rule.text}.`);
+      return;
+    }
     setGameEvents((current) => finishEvent(current, dueEvent));
     const chosen = (forceClothingDare ? selectJourneyPair({ ...journeySelectionOptions, preferredType: 'dare' }) : null)
       ?? selectJourneyPair(journeySelectionOptions);
@@ -1822,6 +1980,36 @@ export const GameTable: React.FC<GameTableProps> = ({
     setNotice(null);
     soundEngine.playTick();
     setGameEvents((current) => finishEvent(current, dueEvent));
+  };
+
+  const handleDiceDone = (done: boolean) => {
+    setDiceRoll(null);
+    soundEngine.stopTimerAlarm();
+    if (!dueEvent) return;
+    setGameEvents((current) => finishEvent(current, dueEvent));
+    if (!done) {
+      soundEngine.playTick();
+      return;
+    }
+    onPlayerRewardsChange(giftStarsTo(playerRewards, currentPlayerIndex, DICE_STAR_REWARD));
+    onAddRewardEvent({ kind: 'remix_stars', playerIndex: currentPlayerIndex, amount: DICE_STAR_REWARD, round: currentRound, timestamp: Date.now() });
+    setNotice({ tone: 'gain', text: `Xúc xắc xong · +${DICE_STAR_REWARD}★ cho ${currentPlayer.name}` });
+  };
+
+  /** "Giữ được luật chứ?": kept, both earn stars; either way the rule is over. */
+  const handleRuleAnswer = (kept: boolean) => {
+    if (!ruleCheckDue) return;
+    closeUndo();
+    setGameEvents((current) => endTableRule(current));
+    if (!kept) {
+      soundEngine.playTick();
+      setNotice({ tone: 'calm', text: 'Luật đã hết, lần sau nhé' });
+      return;
+    }
+    onPlayerRewardsChange(giftStars(playerRewards, RULE_STAR_REWARD));
+    const now = Date.now();
+    ([0, 1] as const).forEach((playerIndex) => onAddRewardEvent({ kind: 'remix_stars', playerIndex, amount: RULE_STAR_REWARD, round: currentRound, timestamp: now }));
+    setNotice({ tone: 'gain', text: `Giữ được luật · +${RULE_STAR_REWARD}★ mỗi người` });
   };
 
   const handleMatchDone = (matches: number) => {
@@ -1992,7 +2180,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             : pair
               ? 'pair'
               : !activeCard
-                ? dueEvent ? 'event' : paceCheckDue ? 'pace' : 'idle'
+                ? partnerWriting ? 'partner-writing' : ruleCheckDue ? 'rule-check' : dueEvent ? 'event' : paceCheckDue ? 'pace' : 'idle'
                 : !isRevealed
                   ? 'hidden'
                   : isFinalPositionCard
@@ -2088,12 +2276,13 @@ export const GameTable: React.FC<GameTableProps> = ({
             startSeconds={timerSeconds !== null && !hasTimerStarted ? timerSeconds : null}
             skipLabel={activeCard?.type === 'truth' ? 'Không trả lời' : 'Không thực hiện'}
             completeLabel={completionActionLabel}
-            reroll={{
+            reroll={activePartnerCard ? null : {
               playerName: performingPlayer.name,
               balance: playerRewards[performingPlayerIndex].starBalance,
               used: activeCardWasRerolled,
             }}
-            lighter={canChooseLighter}
+            note={activePartnerCard ? 'Lá hai bạn tự viết · bỏ qua không bị phạt' : undefined}
+            lighter={canChooseLighter && !activePartnerCard}
             onSkip={guarded(handleSkip)}
             onStart={guarded(handleTimerControl)}
             onComplete={guarded(handleComplete)}
@@ -2162,11 +2351,19 @@ export const GameTable: React.FC<GameTableProps> = ({
         favorite: favorites.includes(activeCard.id),
         turnLine,
         clothingNote,
+        eventNote: activePartnerCard
+          ? { kind: 'partner', text: `Lá ${activePartnerCard.writer === 0 ? player1.name : player2.name} viết` }
+          : gameEvents.blindfoldNext && !isPositionCard
+            ? { kind: 'blindfold', text: `Bịt mắt · ${partner.name} đọc to` }
+            : null,
+        ownCard: activePartnerCard !== null,
         revealHint: `Lá bài đang úp để không ai đọc trước. Mở khi ${isPositionCard ? 'cả hai' : performingPlayer.name} đã sẵn sàng.`,
         timer: timerSeconds === null
           ? null
           : { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted, running: isTimerRunning },
         reduceMotion,
+        feedback: cardFeedback[activeCard.id]?.kind ?? null,
+        onFeedback: (kind) => handleCardFeedback(activeCard.id, kind),
         onToggleFavorite: () => onToggleFavorite(activeCard.id),
         onTimerControl: guarded(handleTimerControl),
         onTimerExtend: handleTimerExtend,
@@ -2263,13 +2460,28 @@ export const GameTable: React.FC<GameTableProps> = ({
                 partner={partner}
                 seatNames={[player1.name, player2.name]}
                 questions={matchQuestions}
+                dice={diceRoll}
                 concealed={concealed}
                 reduceMotion={reduceMotion}
                 onAccept={guarded(handleEventAccept)}
                 onRefuse={guarded(handleEventRefuse)}
                 onMatchDone={handleMatchDone}
+                onDiceDone={handleDiceDone}
               />
             )
+          : tableState === 'partner-writing' && partnerCards
+            ? (
+              <PartnerCardsWriter
+                state={partnerCards}
+                names={[player1.name, player2.name]}
+                reduceMotion={reduceMotion}
+                onAdd={(draft) => setPartnerCards((current) => (current ? addPartnerCard(current, current.writer, draft) : current))}
+                onRemove={(id) => setPartnerCards((current) => (current ? removePartnerCard(current, id) : current))}
+                onDone={() => setPartnerCards((current) => (current ? finishWriting(current) : current))}
+              />
+            )
+          : tableState === 'rule-check' && activeRule
+            ? <RuleCheck rule={activeRule} reduceMotion={reduceMotion} onAnswer={(kept) => guarded(() => handleRuleAnswer(kept))()} />
             : null;
 
   const toastView = toast && (
@@ -2293,12 +2505,17 @@ export const GameTable: React.FC<GameTableProps> = ({
         journeyPhase={journeyPhase}
         intimacyPercent={intimacyPercent}
         luxuryPercent={luxuryIntimacyPercent}
+        garmentsLeft={countGarments(outfitStates)}
         heatLevel={heatLevel}
         oddsAreForOpenCard={drawProbabilitySnapshot !== null}
         drawProbabilities={drawProbabilities}
         luxuryProbabilities={luxuryDrawProbabilities}
         difficultyBoostActive={activeDifficultyBoost !== null}
         doubleNext={gameEvents.doubleNext && intimacyPercent < 100}
+        blindfoldNext={gameEvents.blindfoldNext && !activeCard && intimacyPercent < 100}
+        tableRule={activeRule && gameEvents.activeRule && gameEvents.activeRule.turnsLeft > 0
+          ? { text: activeRule.text, turnsLeft: gameEvents.activeRule.turnsLeft }
+          : null}
         locked={navigationLocked}
         isMuted={isMuted}
         hasSound={soundEngine.hasSound()}
@@ -2398,6 +2615,8 @@ export const GameTable: React.FC<GameTableProps> = ({
           canRemoveGarment={canApplyPenaltyGarment}
           lockedReason={penaltyLockedReason}
           canChooseLighter={canChooseLighter}
+          notForUs={cardFeedback[activeCard.id]?.kind === 'not_for_us'}
+          onToggleNotForUs={() => handleCardFeedback(activeCard.id, 'not_for_us')}
           onReturn={() => setShowPenaltyPrompt(false)}
           onChooseGarment={handlePenaltyGarmentChoice}
           onChooseLighter={handleLighter}

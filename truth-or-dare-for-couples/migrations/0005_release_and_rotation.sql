@@ -2,7 +2,8 @@
 -- The API creates the same tables on first use (functions/_shared/coupleSchema.ts), so applying
 -- this migration before or after a deploy is safe. Columns added to older tables
 -- (couple_accounts.status, login_count, last_seen_at, pin_reset_required, admin_note, locked_*,
--- couple_assets.backed_up_at) are added by the API only: SQLite has no ADD COLUMN IF NOT EXISTS.
+-- name_key, card_history, games_played, couple_assets.backed_up_at) are added by the API only:
+-- SQLite has no ADD COLUMN IF NOT EXISTS.
 
 CREATE TABLE IF NOT EXISTS couple_sessions (
     id TEXT PRIMARY KEY,

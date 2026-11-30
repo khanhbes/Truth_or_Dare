@@ -8,11 +8,12 @@ import { View, Text, TextInput, Pressable, ScrollView, FlatList } from 'react-na
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
   Heart, User, EyeOff, Shuffle, Check, ArrowLeft, Play,
-  ChevronDown, HelpCircle, Shirt, ShieldCheck, Minus, Plus, Hourglass, HeartHandshake, Lock
+  ChevronDown, HelpCircle, Shirt, ShieldCheck, Minus, Plus, Hourglass, HeartHandshake, Lock, BarChart3,
+  Sparkles, Dices, PenLine,
 } from 'lucide-react-native';
 import type {
   CardLevel, ExcludablePositionFamily, GameLength, GameLimits, GameSettings, GarmentConfig, GarmentSlot, OutfitConfig, Player,
-  PlayerPresentation,
+  PlayerPresentation, PlayStyle, RemixOptions,
 } from '@/shared/types';
 import {
   GAME_LENGTH_OPTIONS,
@@ -20,15 +21,22 @@ import {
   KEEP_UNDERWEAR_TEXT,
   KEEP_UNDERWEAR_TITLE,
   LIMITS_TITLE,
+  PLAY_METRICS_TEXT,
+  PLAY_METRICS_TITLE,
+  PLAY_STYLE_OPTIONS,
+  PLAY_STYLE_TITLE,
   POSITION_FAMILY_CHOICES,
+  REMIX_OPTION_TEXT,
   QUICK_HIDE_TEXT,
   QUICK_HIDE_TITLE,
   describeLimits,
   getGameLengthOption,
 } from '@/shared/data/gameOptions';
+import { isPlayMetricsOff, setPlayMetricsOff } from '@/shared/utils/playMetrics';
+import { deviceStorage } from '@/platform/deviceStorage';
 import { LEVEL_INFO } from '@/shared/data/cards';
 import {
-  EXCLUDABLE_POSITION_FAMILIES, GARMENT_LABELS, GARMENT_COLORS, getGarmentStyles, GARMENT_SLOT_ORDER, hydrateGameLimits,
+  EXCLUDABLE_POSITION_FAMILIES, GARMENT_LABELS, GARMENT_COLORS, getGarmentStyles, GARMENT_SLOT_ORDER, hydrateGameLimits, hydrateRemixOptions,
 } from '@/shared/utils/wardrobe';
 import { COLORS, FONTS } from '@/theme';
 import { AppModal } from '@/components/AppModal';
@@ -225,7 +233,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   ]);
   const [penaltyClothingEnabled, setPenaltyClothingEnabled] = useState(initialSettings.penaltyClothingEnabled);
   const [quickHide, setQuickHide] = useState(initialSettings.quickHide === true);
+  // A choice for this device, kept at once: not part of the game's settings.
+  const [sendMetrics, setSendMetrics] = useState(() => !isPlayMetricsOff(deviceStorage()));
+  const changeSendMetrics = (on: boolean) => {
+    setSendMetrics(on);
+    setPlayMetricsOff(deviceStorage(), !on);
+  };
   const [gameLength, setGameLength] = useState<GameLength>(initialSettings.gameLength ?? 'standard');
+  // Cổ điển unless the couple picked Biến tấu last time.
+  const [playStyle, setPlayStyle] = useState<PlayStyle>(initialSettings.playStyle === 'remix' ? 'remix' : 'classic');
+  const [remix, setRemix] = useState<RemixOptions>(() => hydrateRemixOptions(initialSettings.remix));
   const [limits, setLimits] = useState<GameLimits>(() => hydrateGameLimits(initialSettings.limits));
   const [showLimits, setShowLimits] = useState(false);
   const [consentConfirmed, setConsentConfirmed] = useState(false);
@@ -271,6 +288,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     const settings: GameSettings = {
       levels: selectedLevels, roundsMode: 'unlimited', targetRounds: initialSettings.targetRounds,
       privacyDefault, drawMode, outfits, penaltyClothingEnabled, gameLength, limits, quickHide,
+      playStyle, remix,
     };
     onStartGame(p1, p2, settings);
   };
@@ -431,6 +449,68 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           Tùy Chỉnh
         </Text>
 
+        {/* Kiểu chơi: Cổ điển stays the default; Biến tấu is a branch with its own extras. */}
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Sparkles size={20} color="#fbbf24" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PLAY_STYLE_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>
+                {PLAY_STYLE_OPTIONS.find((option) => option.value === playStyle)?.text}
+              </Text>
+            </View>
+          </View>
+          <View accessibilityRole="radiogroup" accessibilityLabel={PLAY_STYLE_TITLE} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.3)' }}>
+            {PLAY_STYLE_OPTIONS.map((option) => {
+              const on = playStyle === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  testID={`style-${option.value}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setPlayStyle(option.value)}
+                  style={{
+                    flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 9,
+                    backgroundColor: on ? 'rgba(244,63,94,0.25)' : 'transparent',
+                    borderWidth: on ? 1 : 0, borderColor: 'rgba(251,113,133,0.6)',
+                  }}
+                >
+                  <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: 13, color: on ? '#fff' : '#d4d4d4' }}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {playStyle === 'remix' && ([
+            ['newEvents', Dices],
+            ['partnerCards', PenLine],
+          ] as const).map(([key, Icon]) => (
+            <View key={key} testID={`remix-${key}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <Icon size={18} color="#fbbf24" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{REMIX_OPTION_TEXT[key].title}</Text>
+                  <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{REMIX_OPTION_TEXT[key].text}</Text>
+                </View>
+              </View>
+              <Pressable
+                testID={`toggle-remix-${key}`}
+                accessibilityRole="switch"
+                accessibilityLabel={REMIX_OPTION_TEXT[key].title}
+                aria-checked={remix[key]}
+                onPress={() => setRemix((current) => ({ ...current, [key]: !current[key] }))}
+                style={{
+                  width: 48, height: 24, borderRadius: 12, padding: 2,
+                  backgroundColor: remix[key] ? '#f59e0b' : COLORS.neutral700,
+                  justifyContent: 'center',
+                }}
+              >
+                <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: remix[key] ? 'flex-end' : 'flex-start' }} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+
         {/* Privacy toggle */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
@@ -512,6 +592,31 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             }}
           >
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: quickHide ? 'flex-end' : 'flex-start' }} />
+          </Pressable>
+        </View>
+
+        {/* The anonymous numbers after each game (shared/utils/playMetrics.ts), on unless turned off */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <BarChart3 size={20} color="#7dd3fc" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: '#fff' }}>{PLAY_METRICS_TITLE}</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11, color: COLORS.neutral400 }}>{PLAY_METRICS_TEXT}</Text>
+            </View>
+          </View>
+          <Pressable
+            testID="toggle-play-metrics"
+            accessibilityRole="switch"
+            accessibilityLabel={PLAY_METRICS_TITLE}
+            aria-checked={sendMetrics}
+            onPress={() => changeSendMetrics(!sendMetrics)}
+            style={{
+              width: 48, height: 24, borderRadius: 12, padding: 2,
+              backgroundColor: sendMetrics ? '#0ea5e9' : COLORS.neutral700,
+              justifyContent: 'center',
+            }}
+          >
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignSelf: sendMetrics ? 'flex-end' : 'flex-start' }} />
           </Pressable>
         </View>
 

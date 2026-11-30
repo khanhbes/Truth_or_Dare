@@ -76,6 +76,18 @@ export const awardStars = (
     : reward,
 ) as [PlayerRewardState, PlayerRewardState];
 
+/** One player gets a gift (an event turn of Biến tấu: the blindfold, the dice). */
+export const giftStarsTo = (
+  rewards: readonly [PlayerRewardState, PlayerRewardState],
+  playerIndex: PlayerIndex,
+  stars: number,
+): [PlayerRewardState, PlayerRewardState] => {
+  const amount = Math.max(0, Math.floor(stars));
+  return rewards.map((reward, index) => (index === playerIndex
+    ? { ...reward, starBalance: reward.starBalance + amount, totalStarsEarned: reward.totalStarsEarned + amount }
+    : reward)) as [PlayerRewardState, PlayerRewardState];
+};
+
 /** Both players get the same gift (a matched answer in an event turn). */
 export const giftStars = (
   rewards: readonly [PlayerRewardState, PlayerRewardState],

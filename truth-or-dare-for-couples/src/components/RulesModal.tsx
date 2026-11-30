@@ -23,6 +23,8 @@ import {
   Undo2,
   X,
   Zap,
+  Dices,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -71,6 +73,8 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   eyeOff: EyeOff,
   moon: Moon,
   flame: Flame,
+  dice: Dices,
+  scroll: ScrollText,
 };
 
 /* Full class names, so Tailwind finds them. */

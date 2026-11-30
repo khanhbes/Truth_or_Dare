@@ -23,6 +23,7 @@ import {
   type DynamicClothingSchedulerState,
 } from './dynamicClothingScheduler';
 import { hydrateGameEvents, type GameEventsState } from './gameEvents';
+import { hydratePartnerCards, type PartnerCardsState } from './partnerCards';
 import { EMPTY_POSITION_SESSION_STATS } from './gameResolution';
 import { DEFAULT_PLAYER_1, DEFAULT_PLAYER_2, hydratePlayer } from './playerStorage';
 import { createPlayerRewardState } from './rewards';
@@ -76,6 +77,8 @@ export interface TableSnapshot {
   pair: PairSnapshot | null;
   /** The couple's answer at the pace check-in; null before it (and in older saves). */
   pace: GamePace | null;
+  /** Biến tấu: the cards the players wrote for each other; null without them (and in older saves). */
+  partnerCards?: PartnerCardsState | null;
 }
 
 export interface GameSessionState {
@@ -300,6 +303,7 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
       // A card on the table means the pair was already decided.
       pair: activeCard || finalChoice ? null : hydratePair(table.pair),
       pace: table.pace === 'slower' || table.pace === 'steady' || table.pace === 'hotter' ? table.pace : null,
+      partnerCards: hydratePartnerCards(table.partnerCards),
     },
   };
 };

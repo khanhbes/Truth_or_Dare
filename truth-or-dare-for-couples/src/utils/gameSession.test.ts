@@ -67,7 +67,7 @@ const makeSession = (): GameSessionState => {
       activeCardWasRerolled: true,
       clothingTrigger: { itemId: 'strip-1-0-5', targetIndex: 0 },
       finalChoice: null,
-      events: { plan: ['swap', 'double', 'match'], done: 1, doubleNext: true, askedIds: ['m25-first'] },
+      events: { plan: ['swap', 'double', 'match'], done: 1, doubleNext: true, askedIds: ['m25-first'], blindfoldNext: false, activeRule: null },
       lighterUsed: [true, false],
       pace: 'hotter',
       pair: null,

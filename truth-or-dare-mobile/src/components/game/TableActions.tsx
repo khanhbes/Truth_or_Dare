@@ -9,8 +9,10 @@ import {
   REROLL_STAR_COST,
 } from '@/shared/utils/rewards';
 import { FONTS } from '@/theme';
+import { HoldBar } from './FinalChoice';
 import { TableButton } from './TableButton';
 import { formatSeconds, useSmallPrint } from './tableStyles';
+import { useHoldToConfirm } from './useHoldToConfirm';
 
 interface IdleActions {
   state: 'idle';
@@ -32,7 +34,9 @@ interface AnswerActions {
   startSeconds: number | null;
   skipLabel: string;
   completeLabel: string;
-  reroll: { playerName: string; balance: number; used: boolean };
+  /** null: the card cannot be swapped (a card the couple wrote); `note` says why. */
+  reroll: { playerName: string; balance: number; used: boolean } | null;
+  note?: string;
   /** The free swap for an easier card, once per player and game. */
   lighter: boolean;
   onSkip: () => void;
@@ -73,6 +77,22 @@ const Note: React.FC<{ icon?: React.ReactNode; text: string }> = ({ icon, text }
       {icon}
       <Text style={[styles.noteText, small(12)]}>{text}</Text>
     </View>
+  );
+};
+
+/** Ends the game, so it is held a moment, like the choice of the last card: a stray tap does nothing. */
+const FinishButton: React.FC<{ onFinish: () => void }> = ({ onFinish }) => {
+  const { holding, holdProps } = useHoldToConfirm(onFinish);
+  return (
+    <TableButton
+      testID="complete"
+      variant="luxury"
+      label={holding ? 'Giữ thêm chút…' : 'Giữ để khép lại ván'}
+      accessibilityLabel="Giữ để khép lại ván chơi"
+      holdProps={holdProps}
+      overlay={<HoldBar holding={holding} />}
+      style={styles.main}
+    />
   );
 };
 
@@ -203,7 +223,9 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
                 onPress={props.onLighter}
               />
             )}
-            {reroll.used ? (
+            {reroll === null ? (
+              props.note ? <Note text={props.note} /> : null
+            ) : reroll.used ? (
               <Note text="Đã đổi bài trong lượt này" />
             ) : reroll.balance < REROLL_STAR_COST ? (
               <Note
@@ -254,7 +276,7 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
     case 'final':
       return (
         <View style={styles.column}>
-          <TableButton testID="complete" variant="luxury" label="Khép lại ván chơi" onPress={props.onFinish} style={styles.main} />
+          <FinishButton onFinish={props.onFinish} />
           <View style={styles.more}>
             <Note text="Lá cuối chỉ là gợi ý, không bắt buộc." />
           </View>

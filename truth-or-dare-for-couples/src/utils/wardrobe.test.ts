@@ -287,3 +287,19 @@ test('the Ẩn nhanh button is off unless the couple turned it on', () => {
   assert.equal(hydrateGameSettings({ quickHide: 'yes' }).quickHide, false);
   assert.equal(hydrateGameSettings({ quickHide: true }).quickHide, true);
 });
+
+test('settings saved before Biến tấu play Cổ điển; Biến tấu keeps both extras on unless turned off', async () => {
+  const { hydrateGameSettings, usesRemix } = await import('./wardrobe');
+  const old = hydrateGameSettings({ levels: ['gentle'] });
+  assert.equal(old.playStyle, 'classic');
+  assert.deepEqual(old.remix, { newEvents: true, partnerCards: true });
+  assert.equal(usesRemix(old, 'newEvents'), false);
+  assert.equal(hydrateGameSettings(null).playStyle, 'classic');
+  assert.equal(hydrateGameSettings({ playStyle: 'wild' }).playStyle, 'classic');
+  const remix = hydrateGameSettings({ playStyle: 'remix', remix: { newEvents: false } });
+  assert.equal(remix.playStyle, 'remix');
+  assert.deepEqual(remix.remix, { newEvents: false, partnerCards: true });
+  assert.equal(usesRemix(remix, 'newEvents'), false);
+  assert.equal(usesRemix(remix, 'partnerCards'), true);
+  assert.equal(usesRemix({ playStyle: 'remix' }, 'newEvents'), true);
+});

@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, Feather, Shirt, ShieldCheck, SkipForward, X } from 'lucide-react';
+import { ArrowLeft, Feather, Shirt, ShieldCheck, SkipForward, ThumbsDown, X } from 'lucide-react';
 import { CardType } from '../types';
+import { CARD_FEEDBACK_TEXT } from '../utils/cardFeedback';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -15,6 +16,10 @@ interface PenaltyPromptProps {
   lockedReason?: string;
   /** The player still has the free swap for an easier card. */
   canChooseLighter: boolean;
+  /** The card is marked "Không hợp với tụi mình" (cardFeedback.ts). */
+  notForUs?: boolean;
+  /** Omitted, the choice is not offered. */
+  onToggleNotForUs?: () => void;
   onReturn: () => void;
   onChooseGarment: () => void;
   onChooseLighter: () => void;
@@ -32,6 +37,8 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   canRemoveGarment,
   lockedReason,
   canChooseLighter,
+  notForUs = false,
+  onToggleNotForUs,
   onReturn,
   onChooseGarment,
   onChooseLighter,
@@ -132,6 +139,23 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
         </div>
 
         {note && <p className="mt-3 text-xs leading-relaxed text-neutral-300">{note}</p>}
+
+        {/* Skipping is often when a couple sees a card is not for them. */}
+        {onToggleNotForUs && (
+          <div className="mt-3 flex flex-col items-center gap-1">
+            <button
+              type="button"
+              data-action="penalty-not-for-us"
+              aria-pressed={notForUs}
+              onClick={() => onToggleNotForUs()}
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${notForUs ? 'border-amber-300/50 bg-amber-300/15 text-amber-100' : 'border-white/15 bg-white/[0.03] text-neutral-200 hover:border-white/35'}`}
+            >
+              <ThumbsDown className={`h-4 w-4 ${notForUs ? 'text-amber-300' : 'text-neutral-300'}`} aria-hidden="true" />
+              {notForUs ? CARD_FEEDBACK_TEXT.not_for_us.done : CARD_FEEDBACK_TEXT.not_for_us.label}
+            </button>
+            {notForUs && <p className="text-xs text-neutral-300">{CARD_FEEDBACK_TEXT.not_for_us.notice}</p>}
+          </div>
+        )}
 
         <p className="mt-4 flex items-center justify-center gap-2 text-xs leading-relaxed text-emerald-200/90">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -44,3 +44,14 @@ test('the hint under Tim Hồng says what is left before the Position deck', () 
   assert.equal(describeProgressHint('position', 60, 0), 'đầy thì tới lá cuối');
   assert.equal(describeProgressHint('position', 100, 0), 'đã đầy, tới lá cuối');
 });
+
+test('Biến tấu leads the setup line; Cổ điển adds nothing', async () => {
+  const { describePlayStyle } = await import('./gameOptions');
+  const base = { levels: ['gentle', 'intimate'] as const, gameLength: 'standard' as const };
+  assert.equal(describeSetup({ ...base, levels: [...base.levels], playStyle: 'classic' }), 'Nhẹ nhàng, Thân mật · Khoảng 70 phút · Không giới hạn');
+  assert.equal(describeSetup({ ...base, levels: [...base.levels], playStyle: 'remix' }), 'Biến tấu · Nhẹ nhàng, Thân mật · Khoảng 70 phút · Không giới hạn');
+  assert.equal(describePlayStyle({ playStyle: 'remix', remix: { newEvents: true, partnerCards: false } }), 'Biến tấu · Sự kiện mới');
+  assert.equal(describePlayStyle({ playStyle: 'remix', remix: { newEvents: false, partnerCards: true } }), 'Biến tấu · Lá tự viết cho nhau');
+  assert.equal(describePlayStyle({ playStyle: 'remix', remix: { newEvents: false, partnerCards: false } }), 'Biến tấu · không thêm gì');
+  assert.equal(describePlayStyle({}), '');
+});

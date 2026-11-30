@@ -2,6 +2,7 @@
 // Do not edit here: change the web file, then run `npm run sync:shared`.
 import type { CardItem, CardPhaseTag, OutfitState, PlayerIndex } from '../types';
 import { getRemovalTargetIndices } from './cardSelection';
+import { getRotationFactor, type PlayHistory } from './playHistory';
 import { getPresentGarmentSlots } from './wardrobe';
 
 export interface CardDirectorState {
@@ -68,6 +69,8 @@ export const getDirectorWeights = (
   actorIndex: PlayerIndex,
   outfits: readonly [OutfitState, OutfitState],
   accountUnlockedCardIds?: readonly string[] | ReadonlySet<string>,
+  /** Xoay vòng: a card met in the last games weighs less (playHistory.ts). */
+  playHistory?: PlayHistory | null,
 ): Map<string, number> => {
   const recentHeat = state.heatHistory.length
     ? state.heatHistory.reduce((sum, heat) => sum + heat, 0) / state.heatHistory.length : 1;
@@ -87,10 +90,11 @@ export const getDirectorWeights = (
     const novelty = state.seenCardIds.includes(card.id) ? .72 : 1.18;
     // 90% reduction penalty for cards that are already unlocked in the account
     const unlockPenalty = hasUnopenedCandidates && unlockedSet.has(card.id) ? 0.1 : 1.0;
+    const rotation = getRotationFactor(playHistory, card.id);
 
     return [
       card.id,
-      Math.max(.001, pacing * heatFactor * novelty * targetBalanceFactor(card, actorIndex, outfits) * unlockPenalty),
+      Math.max(.001, pacing * heatFactor * novelty * targetBalanceFactor(card, actorIndex, outfits) * unlockPenalty * rotation),
     ];
   }));
 };

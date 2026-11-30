@@ -30,7 +30,9 @@ interface AnswerActions {
   startSeconds: number | null;
   skipLabel: string;
   completeLabel: string;
-  reroll: { playerName: string; balance: number; used: boolean };
+  /** null: the card cannot be swapped (a card the couple wrote); `note` says why. */
+  reroll: { playerName: string; balance: number; used: boolean } | null;
+  note?: string;
   /** The free swap for an easier card, once per player and game. */
   lighter: boolean;
   onSkip: () => void;
@@ -215,7 +217,9 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
                 <span className="truncate">Lá nhẹ hơn</span>
               </button>
             )}
-            {reroll.used ? (
+            {reroll === null ? (
+              props.note ? <span className="text-xs text-neutral-300">{props.note}</span> : null
+            ) : reroll.used ? (
               <span className="text-xs text-neutral-300">Đã đổi bài trong lượt này</span>
             ) : reroll.balance < REROLL_STAR_COST ? (
               <span className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-300">

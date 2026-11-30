@@ -15,6 +15,7 @@ import {
   Music,
   Pause,
   ShieldCheck,
+  Star,
   Vibrate,
   VibrateOff,
   Volume2,
@@ -22,6 +23,14 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import type { JourneyPhase, Player, PlayerIndex } from '@/shared/types';
+import {
+  describeProgressHint,
+  HEAT_HELP_TEXT,
+  POSITION_HEAT_HELP_TEXT,
+  STAR_EARN_TEXT,
+  STAR_HELP_TITLE,
+  STAR_USES,
+} from '@/shared/data/gameOptions';
 import {
   DIFFICULTY_STARS,
   POSITION_DIFFICULTY_STARS,
@@ -41,6 +50,8 @@ interface GameHeaderProps {
   journeyPhase: JourneyPhase;
   intimacyPercent: number;
   luxuryPercent: number;
+  /** Garments both still wear: at 100% Tim Hồng, what is left before the Position deck. */
+  garmentsLeft: number;
   heatLevel: number;
   /** True while the odds belong to the card already on the table. */
   oddsAreForOpenCard: boolean;
@@ -49,6 +60,10 @@ interface GameHeaderProps {
   difficultyBoostActive: boolean;
   /** The next completed card counts double. */
   doubleNext: boolean;
+  /** Biến tấu: the next card is done blindfolded. */
+  blindfoldNext?: boolean;
+  /** Biến tấu: the table rule in force, shown in place of the hint under Tim Hồng. */
+  tableRule?: { text: string; turnsLeft: number } | null;
   locked: boolean;
   isMuted: boolean;
   /** False while the app has no sound files: then there is nothing to switch. */
@@ -82,6 +97,8 @@ interface MenuItem {
   color: string;
   /** Sound switches work while the cards are moving. */
   always?: boolean;
+  /** Set apart at the end of the menu. */
+  last?: boolean;
   testID: string;
   onSelect: () => void;
 }
@@ -117,12 +134,15 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   journeyPhase,
   intimacyPercent,
   luxuryPercent,
+  garmentsLeft,
   heatLevel,
   oddsAreForOpenCard,
   drawProbabilities,
   luxuryProbabilities,
   difficultyBoostActive,
   doubleNext,
+  blindfoldNext = false,
+  tableRule = null,
   locked,
   isMuted,
   hasSound,
@@ -168,6 +188,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     return () => clearTimeout(timeout);
   }, [percent, standard]);
 
+  const progressHint = describeProgressHint(
+    !standard ? 'position' : journeyPhase === 'position_consent' ? 'consent' : 'standard',
+    percent,
+    garmentsLeft,
+  );
   const finalChance = luxuryProbabilities?.finalCardChance ?? 0;
   const menuItems: MenuItem[] = [
     ...(hasSound
@@ -186,7 +211,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     ...(onOpenAccount
       ? [{ label: coupleName ? `Tài khoản · ${coupleName}` : 'Tài khoản', icon: ShieldCheck, color: '#6ee7b7', testID: 'menu-account', onSelect: onOpenAccount }]
       : []),
-    { label: 'Kết thúc ván', icon: Flag, color: '#e5e5e5', testID: 'menu-end', onSelect: onEnd },
+    { label: 'Kết thúc ván', icon: Flag, color: '#e5e5e5', last: true, testID: 'menu-end', onSelect: onEnd },
   ];
 
   return (
@@ -203,12 +228,19 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         <View style={styles.progressRow}>
           <Heart size={16} color={standard ? '#fda4af' : '#f0d7ff'} fill={standard ? 'rgba(244,63,94,0.8)' : 'rgba(215,177,255,0.4)'} />
           <Text style={styles.progressLabel} numberOfLines={1}>{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</Text>
+          {tableRule && standard ? (
+            <Text testID="table-rule" style={[styles.progressHint, styles.rule, small(11)]} numberOfLines={1}>Luật: {tableRule.text}</Text>
+          ) : (
+            <Text testID="progress-hint" style={[styles.progressHint, small(11)]} numberOfLines={1}>{progressHint}</Text>
+          )}
           <View style={styles.progressEnd}>
             {gain && (
               <Animated.Text key={gain.id} entering={ZoomIn.duration(300)} exiting={FadeOut.duration(200)} style={[styles.gain, !standard && styles.gainLuxury]}>
                 +{gain.amount}%
               </Animated.Text>
             )}
+            {tableRule && standard && <Text style={styles.double}>còn {tableRule.turnsLeft} lượt</Text>}
+            {blindfoldNext && standard && <Text style={styles.double}>Bịt mắt lá kế</Text>}
             {doubleNext && standardOdds && <Text style={styles.double}>×2 lá kế</Text>}
             <Text style={[styles.percent, !standard && { color: '#f1d6ff' }]}>{percent}%</Text>
           </View>
@@ -258,7 +290,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
       </View>
 
       <AppModal visible={showOdds} onRequestClose={() => setShowOdds(false)} dismissOnBackdrop backdropColor="rgba(0,0,0,0.6)">
-        <View style={styles.sheet}>
+        {/* Scrolls on a phone held sideways: the help made it taller than the screen. */}
+        <ScrollView testID="odds-sheet" style={styles.sheet} contentContainerStyle={styles.sheetContent}>
+          <View style={styles.helpBlock}>
+            <Text style={styles.sheetTitle}>Độ nóng</Text>
+            <Text style={styles.helpText}>{standard ? HEAT_HELP_TEXT : POSITION_HEAT_HELP_TEXT}</Text>
+          </View>
           <Text style={styles.sheetTitle}>{oddsAreForOpenCard ? 'Tỉ lệ lúc rút lá này' : 'Tỉ lệ của lá kế tiếp'}</Text>
           {standardOdds && (
             <View style={styles.typeRow}>
@@ -285,10 +322,23 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               );
             })}
           </View>
+          <View testID="star-help" style={styles.starHelp}>
+            <View style={styles.starHelpTitle}>
+              <Star size={14} color="#fcd34d" fill="#fcd34d" />
+              <Text style={styles.sheetTitle}>{STAR_HELP_TITLE}</Text>
+            </View>
+            <Text style={styles.helpText}>{STAR_EARN_TEXT}</Text>
+            {STAR_USES.map((use) => (
+              <View key={use} style={styles.starUse}>
+                <Text style={styles.starUseDot}>·</Text>
+                <Text style={styles.starUseText}>{use}</Text>
+              </View>
+            ))}
+          </View>
           <Pressable testID="odds-close" accessibilityRole="button" onPress={() => setShowOdds(false)} style={styles.sheetClose}>
             <Text style={styles.sheetCloseText}>Đóng</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       </AppModal>
 
       <AppModal
@@ -313,7 +363,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                   setShowMenu(false);
                   item.onSelect();
                 }}
-                style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: 'rgba(255,255,255,0.06)' }, disabled && { opacity: 0.4 }]}
+                style={({ pressed }) => [styles.menuItem, item.last && styles.menuItemLast, pressed && { backgroundColor: 'rgba(255,255,255,0.06)' }, disabled && { opacity: 0.4 }]}
               >
                 <Icon size={17} color={item.color} />
                 <Text style={styles.menuText} numberOfLines={1}>{item.label}</Text>
@@ -335,7 +385,8 @@ const styles = StyleSheet.create({
   round: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4' },
   progress: { flex: 1, minWidth: 120 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  progressLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#f5f5f5', flexShrink: 1 },
+  progressLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#f5f5f5', flexShrink: 0 },
+  progressHint: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#d4d4d4', flexShrink: 1, minWidth: 0 },
   progressEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
   gain: {
     fontFamily: FONTS.bodyBold,
@@ -348,6 +399,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(244,63,94,0.3)',
   },
   gainLuxury: { color: '#f4e8ff', backgroundColor: 'rgba(215,177,255,0.25)' },
+  rule: { fontFamily: FONTS.bodySemiBold, color: '#fef3c7' },
   double: {
     fontFamily: FONTS.bodyBold,
     fontSize: 11,
@@ -393,16 +445,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.03)',
   },
   sheet: {
+    flexGrow: 0,
     width: '100%',
     maxWidth: 380,
-    padding: 16,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: '#171014',
-    gap: 10,
   },
+  sheetContent: { padding: 16, gap: 10 },
   sheetTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: '#fff' },
+  helpBlock: { gap: 4 },
+  helpText: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 18, color: '#d4d4d4' },
+  starHelp: { gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  starHelpTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  starUse: { flexDirection: 'row', gap: 6 },
+  starUseDot: { fontFamily: FONTS.bodyBold, fontSize: 12, lineHeight: 18, color: '#fcd34d' },
+  starUseText: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 18, color: '#e5e5e5' },
   typeRow: { flexDirection: 'row', gap: 8 },
   typeCell: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   cellLabel: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4' },
@@ -423,5 +482,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#171014',
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12, borderRadius: 12 },
+  menuItemLast: { marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   menuText: { fontFamily: FONTS.bodyRegular, fontSize: 14, color: '#f5f5f5', flex: 1 },
 });

@@ -54,7 +54,7 @@ interface FinalCardProps {
 }
 
 /** Fills while a finger holds the button, so the hold can be seen. */
-const HoldBar: React.FC<{ holding: boolean }> = ({ holding }) => {
+export const HoldBar: React.FC<{ holding: boolean }> = ({ holding }) => {
   const progress = useSharedValue(0);
   useEffect(() => {
     if (holding) progress.set(withTiming(1, { duration: TABLE_TIMING.holdToConfirm, easing: Easing.linear }));

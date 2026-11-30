@@ -4,9 +4,10 @@
  */
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Feather, ShieldCheck, Shirt, SkipForward, X } from 'lucide-react-native';
+import { ArrowLeft, Feather, ShieldCheck, Shirt, SkipForward, ThumbsDown, X } from 'lucide-react-native';
 import { AppModal } from '../AppModal';
 import type { CardType } from '@/shared/types';
+import { CARD_FEEDBACK_TEXT } from '@/shared/utils/cardFeedback';
 import { FONTS } from '@/theme';
 
 interface PenaltyPromptProps {
@@ -20,6 +21,10 @@ interface PenaltyPromptProps {
   lockedReason?: string;
   /** The player still has the free swap for an easier card. */
   canChooseLighter: boolean;
+  /** The card is marked "Không hợp với tụi mình" (cardFeedback.ts). */
+  notForUs?: boolean;
+  /** Omitted, the choice is not offered. */
+  onToggleNotForUs?: () => void;
   onReturn: () => void;
   onChooseGarment: () => void;
   onChooseLighter: () => void;
@@ -48,6 +53,8 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   canRemoveGarment,
   lockedReason,
   canChooseLighter,
+  notForUs = false,
+  onToggleNotForUs,
   onReturn,
   onChooseGarment,
   onChooseLighter,
@@ -108,6 +115,24 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
             )}
           </View>
           {note && <Text style={styles.note}>{note}</Text>}
+          {/* Skipping is often when a couple sees a card is not for them. */}
+          {onToggleNotForUs && (
+            <View style={styles.notForUsBlock}>
+              <Pressable
+                testID="penalty-not-for-us"
+                accessibilityRole="button"
+                accessibilityState={{ selected: notForUs }}
+                onPress={onToggleNotForUs}
+                style={({ pressed }) => [styles.notForUs, notForUs && styles.notForUsOn, pressed && { opacity: 0.8 }]}
+              >
+                <ThumbsDown size={15} color={notForUs ? '#fcd34d' : '#d4d4d4'} />
+                <Text style={[styles.notForUsText, notForUs && styles.notForUsTextOn]}>
+                  {notForUs ? CARD_FEEDBACK_TEXT.not_for_us.done : CARD_FEEDBACK_TEXT.not_for_us.label}
+                </Text>
+              </Pressable>
+              {notForUs && <Text style={styles.notForUsNote}>{CARD_FEEDBACK_TEXT.not_for_us.notice}</Text>}
+            </View>
+          )}
           <View style={styles.safety}>
             <ShieldCheck size={15} color="rgba(167,243,208,0.9)" />
             <Text style={styles.safetyText}>Hai bạn luôn có thể từ chối, đổi cách khác hoặc dừng.</Text>
@@ -133,6 +158,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#160e12',
   },
   content: { padding: 16, gap: 12 },
+  notForUsBlock: { alignItems: 'center', gap: 4 },
+  notForUs: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  notForUsOn: { borderColor: 'rgba(252,211,77,0.5)', backgroundColor: 'rgba(252,211,77,0.15)' },
+  notForUsText: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#e5e5e5' },
+  notForUsTextOn: { color: '#fef3c7' },
+  notForUsNote: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4' },
   close: { position: 'absolute', right: 8, top: 8, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 },
   headText: { flex: 1, gap: 2 },

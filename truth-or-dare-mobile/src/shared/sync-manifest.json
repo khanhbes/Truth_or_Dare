@@ -7,7 +7,7 @@
         "app/game.tsx",
         "state/AppData.tsx"
       ],
-      "webHash": "d8f75f7f48dbc8c5"
+      "webHash": "bbb2091bab0e13a2"
     },
     "utils/cloudCatalog.ts": {
       "app": [
@@ -26,13 +26,13 @@
       "app": [
         "screens/GameTable.tsx"
       ],
-      "webHash": "0b4b23433d3c2920"
+      "webHash": "ec38a0cd4ecde8ca"
     },
     "components/RulesModal.tsx": {
       "app": [
         "components/RulesModal.tsx"
       ],
-      "webHash": "e6c9d4f9f59c5853"
+      "webHash": "9d7971ca73b52149"
     },
     "components/ClosingRitual.tsx": {
       "app": [
@@ -62,13 +62,13 @@
       "app": [
         "components/dialogs/PenaltyPrompt.tsx"
       ],
-      "webHash": "da2f82a764005de8"
+      "webHash": "de346e6290a1f5f8"
     },
     "components/SummaryModal.tsx": {
       "app": [
         "components/SummaryModal.tsx"
       ],
-      "webHash": "4101456e07c7435d"
+      "webHash": "10c7640b4955f3e5"
     },
     "components/GarmentRemovalDialog.tsx": {
       "app": [
@@ -110,7 +110,7 @@
       "app": [
         "components/game/EventTurn.tsx"
       ],
-      "webHash": "6b254689a939c896"
+      "webHash": "b71a3b981ab8989a"
     },
     "components/game/FamilyPicker.tsx": {
       "app": [
@@ -128,7 +128,7 @@
       "app": [
         "components/game/GameHeader.tsx"
       ],
-      "webHash": "7ac0502f30553900"
+      "webHash": "e8869b5890612ef5"
     },
     "components/game/PairChoice.tsx": {
       "app": [
@@ -146,7 +146,7 @@
       "app": [
         "components/game/PlayerPanel.tsx"
       ],
-      "webHash": "8c18cd5d9f2ba3fe"
+      "webHash": "f6e5a7e4c125c79f"
     },
     "components/game/PositionConsent.tsx": {
       "app": [
@@ -164,13 +164,13 @@
       "app": [
         "components/game/TableActions.tsx"
       ],
-      "webHash": "0b6de84a983198a8"
+      "webHash": "665bb502231f211c"
     },
     "components/game/TableCard.tsx": {
       "app": [
         "components/game/TableCard.tsx"
       ],
-      "webHash": "c18a941644719336"
+      "webHash": "c94358a8f9037d41"
     },
     "components/game/TableDeck.tsx": {
       "app": [
@@ -182,13 +182,13 @@
       "app": [
         "components/game/TableGuide.tsx"
       ],
-      "webHash": "0149c48017724cd6"
+      "webHash": "adfe0b5f8f8ba929"
     },
     "components/game/TableToast.tsx": {
       "app": [
         "components/game/TableToast.tsx"
       ],
-      "webHash": "13fb8270e8301c27"
+      "webHash": "37ec3fcf7b07368d"
     },
     "components/game/TurnStrip.tsx": {
       "app": [
@@ -200,7 +200,7 @@
       "app": [
         "components/game/tableStyles.ts"
       ],
-      "webHash": "4e9faa43d5dbd517"
+      "webHash": "2c7b6f8143244955"
     },
     "components/game/useActionGuard.ts": {
       "app": [
@@ -249,6 +249,24 @@
         "components/OutfitFigure.tsx"
       ],
       "webHash": "d04b2e2505e7f6af"
+    },
+    "components/ConsentCheck.tsx": {
+      "app": [
+        "components/ConsentCheck.tsx"
+      ],
+      "webHash": "d4ebc9baa8314eff"
+    },
+    "components/game/CardFeedbackMenu.tsx": {
+      "app": [
+        "components/game/CardFeedbackMenu.tsx"
+      ],
+      "webHash": "a12a50949e90f2bc"
+    },
+    "components/game/PartnerCardsWriter.tsx": {
+      "app": [
+        "components/game/PartnerCardsWriter.tsx"
+      ],
+      "webHash": "f406043cdcb6f090"
     }
   }
 }
