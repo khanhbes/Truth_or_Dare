@@ -33,6 +33,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { AppModal } from './AppModal';
+import { LegalDocumentText } from './LegalDocumentText';
 import {
   RULES_GUIDE_TEXT,
   selectGuideTabs,
@@ -43,6 +44,7 @@ import {
   type ShownGuideBlock,
 } from '@/shared/data/rulesGuide';
 import { APP_GUIDE_CONTEXT } from '@/content/appFeatures';
+import { PRIVACY_POLICY, TERMS_OF_USE, type LegalDocument } from '@/shared/data/legalText';
 import { WELCOME_TEXT } from '@/shared/data/welcomeGuide';
 import { COLORS, FONTS } from '@/theme';
 
@@ -371,6 +373,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
   const tabs = useMemo(() => selectGuideTabs(APP_GUIDE_CONTEXT), []);
   const [activeTab, setActiveTab] = useState<GuideTabId>('overview');
   const [contentWidth, setContentWidth] = useState(0);
+  /** Privacy policy or terms shown in place of the tab text. */
+  const [legal, setLegal] = useState<LegalDocument['id'] | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
   if (!visible) return null;
@@ -384,11 +388,24 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
 
   const chooseTab = (id: GuideTabId) => {
     setActiveTab(id);
+    setLegal(null);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
+  const openLegal = (id: LegalDocument['id'] | null) => {
+    setLegal(id);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  /** Every way out goes back to the rules, so they open at the rules next time. */
+  const leaveWith = (action?: () => void) => action && (() => {
+    setLegal(null);
+    action();
+  });
+  const close = leaveWith(onClose)!;
+
   return (
-    <AppModal visible={visible} onRequestClose={onClose}>
+    <AppModal visible={visible} onRequestClose={close}>
       <View style={[styles.card, { height: cardHeight }]} accessibilityViewIsModal>
         <View style={[styles.header, short && styles.headerShort]}>
           <View style={styles.headerText}>
@@ -396,17 +413,17 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
             <Text style={styles.subtitle}>{RULES_GUIDE_TEXT.subtitle}</Text>
           </View>
           {onShowGuide && (
-            <Pressable onPress={onShowGuide} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-guide">
+            <Pressable onPress={leaveWith(onShowGuide)} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-guide">
               <Text style={styles.secondaryButtonText}>{RULES_GUIDE_TEXT.showTableGuide}</Text>
             </Pressable>
           )}
           {onShowWelcome && (
-            <Pressable onPress={onShowWelcome} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-welcome">
+            <Pressable onPress={leaveWith(onShowWelcome)} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-welcome">
               <Text style={styles.secondaryButtonText}>{WELCOME_TEXT.replay}</Text>
             </Pressable>
           )}
           <Pressable
-            onPress={onClose}
+            onPress={close}
             style={({ pressed }) => [styles.doneButton, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             testID="rules-done"
@@ -453,9 +470,29 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
             indicatorStyle="white"
             testID="rules-content"
           >
-            {contentWidth > 0 && tab.blocks.map((block, index) => (
-              <GuideBlockView key={`${tab.id}-${index}`} block={block} width={contentWidth - 32} />
-            ))}
+            {legal ? (
+              <>
+                <Pressable onPress={() => openLegal(null)} style={styles.legalBack} accessibilityRole="button" testID="rules-legal-back">
+                  <Text style={styles.legalBackText}>‹ Quay lại luật chơi</Text>
+                </Pressable>
+                <LegalDocumentText document={legal === 'privacy' ? PRIVACY_POLICY : TERMS_OF_USE} />
+              </>
+            ) : (
+              <>
+                {contentWidth > 0 && tab.blocks.map((block, index) => (
+                  <GuideBlockView key={`${tab.id}-${index}`} block={block} width={contentWidth - 32} />
+                ))}
+                <View style={styles.legalLinks}>
+                  <Pressable onPress={() => openLegal('privacy')} style={styles.legalLinkButton} accessibilityRole="link" testID="rules-privacy">
+                    <Text style={styles.legalLink}>Quyền riêng tư</Text>
+                  </Pressable>
+                  <Text style={styles.legalDot}>·</Text>
+                  <Pressable onPress={() => openLegal('terms')} style={styles.legalLinkButton} accessibilityRole="link" testID="rules-terms">
+                    <Text style={styles.legalLink}>Điều khoản</Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
           </ScrollView>
         </View>
       </View>
@@ -528,6 +565,21 @@ const styles = StyleSheet.create({
   tabLabelSelected: { color: '#fff1f2' },
   content: { flex: 1, minHeight: 0 },
   contentInner: { padding: 16, gap: 14 },
+  legalLinks: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  legalLinkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  legalLink: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: MUTED, textDecorationLine: 'underline' },
+  legalDot: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: '#737373' },
+  legalBack: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  legalBackText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: '#fda4af' },
 
   body: { fontFamily: FONTS.bodyRegular, fontSize: 14, lineHeight: 21, color: TEXT },
   strong: { fontFamily: FONTS.bodySemiBold, color: '#ffffff' },

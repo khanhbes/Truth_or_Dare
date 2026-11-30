@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { syncCoupleUnlockedCards, type CoupleSession } from '../utils/coupleSession';
 import { ConfirmDialog } from './ConfirmDialog';
+import { AccountSecurity } from './account/AccountSecurity';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -81,7 +82,7 @@ export const CoupleAccountModal: React.FC<CoupleAccountModalProps> = ({
     e.preventDefault();
     const name = coupleName.trim();
     if (!name || name.length < 2) {
-      setError('Vui lòng nhập email hoặc tên cặp đôi (tối thiểu 2 ký tự).');
+      setError('Vui lòng nhập tên tài khoản (tối thiểu 2 ký tự).');
       return;
     }
     if (!/^[0-9]{4,8}$/.test(pin.trim())) {
@@ -242,6 +243,17 @@ export const CoupleAccountModal: React.FC<CoupleAccountModalProps> = ({
           )}
         </div>
 
+        {isLoggedIn && coupleSession?.coupleName && (
+          <AccountSecurity
+            // A new sign-in starts the section fresh (a temporary PIN opens it).
+            key={`${coupleSession.coupleId ?? coupleSession.coupleName}-${coupleSession.mustChangePin ? 'pin' : 'ok'}`}
+            coupleName={coupleSession.coupleName}
+            mustChangePin={Boolean(coupleSession.mustChangePin)}
+            gameInProgress={gameInProgress}
+            onDeleted={() => void handleLogout()}
+          />
+        )}
+
         {/* Change account / Sign in form */}
         {isLoggedIn && !showSwitchForm ? (
           <button
@@ -262,7 +274,7 @@ export const CoupleAccountModal: React.FC<CoupleAccountModalProps> = ({
 
           <div>
             <label htmlFor="modal-couple-name" className="block text-xs font-medium text-neutral-300">
-              Tên tài khoản hoặc email
+              Tên tài khoản
             </label>
             <input
               id="modal-couple-name"
@@ -271,8 +283,12 @@ export const CoupleAccountModal: React.FC<CoupleAccountModalProps> = ({
               value={coupleName}
               onChange={(e) => setCoupleName(e.target.value)}
               placeholder="vd: minh-va-lan"
+              aria-describedby="modal-couple-name-hint"
               className="mt-1 min-h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 text-sm text-white outline-none transition-colors placeholder:text-neutral-400 focus:border-rose-400 focus:ring-1 focus:ring-rose-400/30"
             />
+            <p id="modal-couple-name-hint" className="mt-1 text-xs text-neutral-400">
+              Tài khoản mới: nên chọn một biệt danh thay vì email hay họ tên thật.
+            </p>
           </div>
 
           <div>

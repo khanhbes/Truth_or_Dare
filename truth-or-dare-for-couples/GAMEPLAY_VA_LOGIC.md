@@ -360,7 +360,7 @@ npm run build                # Build production vào dist/
 npm run cf:migrate:local     # Áp migration D1 local
 npm run dev:cloud            # Chạy đầy đủ Pages Functions tại http://localhost:8788
 npm run lint                 # Kiểm tra TypeScript (tsc --noEmit)
-npm test                     # Chạy toàn bộ 24 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync)
+npm test                     # Chạy toàn bộ 36 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText)
 npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗi runtime, kẹt ván, nút ra ngoài màn hình, nút bị che, lá xê dịch
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
 #   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi
@@ -371,8 +371,44 @@ npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả
 - Tạo snapshot local từ file backup: `npm run catalog:materialize -- C:\path\to\backup.todbackup.zip`
 - Kéo catalog + ảnh mới nhất từ staging: `npm run catalog:pull` (hoặc truyền origin tùy chọn)
 - Import/Restore cloud: `python scripts\import_catalog.py <file.todbackup.zip> --base-url <url> [--apply] [--replace]` (tự tạo snapshot `pre_restore` trước khi ghi đè).
-- **Backup tự động**: Worker cron chạy `0 17 * * *` UTC (daily giữ 30 ngày, Chủ nhật giữ 12 tuần). Mỗi mutation tăng `datasetRevision` và lưu before/after trong `catalog_revisions`. Ảnh mirror sang bucket backup trước khi commit metadata D1.
+- **Backup tự động**: Worker cron chạy `0 17 * * *` UTC (daily giữ 30 ngày, Chủ nhật giữ 12 tuần, hằng số `BACKUP_RETENTION` trong `backup.ts`). Mỗi mutation tăng `datasetRevision` và lưu before/after trong `catalog_revisions`. Ảnh mirror sang bucket backup trước khi commit metadata D1.
+  - **Snapshot bản 2** (`schemaVersion: 2`, từ 30/11/2026) có thêm phần `accounts`: `couple_accounts`, `couple_catalogs`, `couple_assets`, `admin_audit_log` (và các bảng bán hàng khi có), kèm `checksums.accounts`. Không sao lưu phiên đăng nhập và bộ đếm sai PIN. Bản 1 vẫn đọc được.
+  - Ảnh riêng của tài khoản: tải lên là ghi vào cả hai bucket; ảnh cũ chưa có bản sao (`couple_assets.backed_up_at IS NULL`) được chép dần, 100 ảnh mỗi lần chạy.
+  - Mỗi lần chạy còn dọn bộ đếm sai PIN cũ hơn một ngày và phiên đăng nhập đã kết thúc hoặc bỏ không quá 180 ngày.
+  - **Staging dùng D1 preview**, nên worker có `env.staging` riêng (`npm run cf:deploy:backup:staging`, chạy tên `true-or-dare-catalog-backup-staging`). Cấu hình mặc định vẫn sao lưu D1 production. Thử trên máy: `wrangler dev --config <bản sao cấu hình trỏ D1 local> --test-scheduled --persist-to <thư mục>` rồi gọi `/__scheduled?cron=0+17+*+*+*`.
 - **CI/CD**: `.github/workflows/deploy-staging.yml` tự động chạy TypeScript check, test, build và deploy `staging.true-or-dare-couples.pages.dev` khi `main` có commit mới (dùng secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`).
+
+### 8.2b. Tài khoản, đăng nhập và quyền Admin (`functions/_shared/`)
+- **Phiên đăng nhập** (`sessions.ts`): cookie `tod_couple_session` chứa token ngẫu nhiên 32 byte; D1 chỉ giữ `SHA-256("tod-session:" + token)` trong `couple_sessions` cùng loại máy dạng thô ("iPhone · Safari"), lúc tạo và lần dùng gần nhất. Hết hạn sau 180 ngày không dùng.
+  - Cookie cũ `tod_couple_id` (chứa thẳng mã tài khoản) được nhận một lần rồi đổi sang token, đến hết 31/01/2027.
+  - App gửi `x-tod-client: app`, nhận `sessionToken` trong body và gửi lại bằng `Authorization: Bearer`.
+- **Chống đoán PIN** (`loginGuard.ts`, hàm thuần có test):
+  - Một máy (cookie `tod_device_id`) sai 5 lần thì riêng máy đó bị khóa 15 phút.
+  - Một tên sai từ 10 lần trong một giờ (cộng mọi máy) thì mỗi lần thử phải chờ 30 giây, từ 30 lần chờ 5 phút. Máy từng đăng nhập tài khoản đó không phải chờ.
+  - Tên không có và PIN sai trả cùng một lỗi `INVALID_CREDENTIALS`, và được đếm như nhau.
+  - Đăng ký: tối đa 5 tài khoản mỗi giờ trên một máy.
+- **Tên tài khoản không phân biệt hoa thường, kể cả chữ có dấu** (`coupleName.ts`): `COLLATE NOCASE` của SQLite chỉ gộp A–Z, nên mọi tra cứu dùng cột `name_key` (NFC, một dấu cách, chữ thường). Tài khoản cũ được điền `name_key` dần khi API khởi động. Bộ đếm sai PIN cũng lưu theo khóa này.
+- **Xóa tài khoản** (`accountDeletion.ts`): người chơi tự xóa bằng `POST /api/couple/account/delete` (cần PIN), hoặc Admin xóa. Ảnh dưới `couple-assets/<id>/` bị xóa ở cả hai bucket, rồi mọi dòng của tài khoản bị xóa trong một batch, dòng `couple_accounts` sau cùng. Test kiểm rằng mọi bảng `couple_*` đều có trong danh sách xóa.
+- **Admin, mục Tài khoản** (`adminAccounts.ts`, `AdminAccounts.tsx`):
+  - Số liệu: tổng, mới, hoạt động, đăng nhập và sai PIN theo ngày (giờ Việt Nam, bảng `account_stats_daily`).
+  - Danh sách, tìm theo tên, chi tiết tài khoản.
+  - Thao tác: khóa/mở khóa (khóa là thu hồi mọi phiên), đăng xuất mọi máy, PIN tạm 6 số (chỉ hiện một lần, lần đăng nhập sau bị nhắc đổi qua `mustChangePin`), gỡ khóa nhập sai, đổi tên, ghi chú, xóa.
+  - Mọi thao tác ghi vào `admin_audit_log` trong cùng batch, kèm email Cloudflare Access của người làm. Không bao giờ ghi PIN tạm.
+  - **Ranh giới riêng tư**: trang Admin chỉ hiện con số. Không hiện lá đã mở, lịch sử chơi, nội dung lá tự viết hay ảnh riêng.
+- **Bảng mới**: API tự tạo bảng và thêm cột khi thiếu (`coupleSchema.ts`), vì CI không chạy migration D1. `migrations/0005_release_and_rotation.sql` có cùng các bảng cho môi trường local; một test báo khi hai nơi lệch nhau.
+
+### 8.2c. Số liệu ẩn danh và chính sách
+- **Báo cáo một ván** (`src/utils/playMetrics.ts`, dùng chung với app):
+  - Gồm kiểu chơi, độ dài ván, cách kết thúc, số phút làm tròn 5, và với mỗi lá đã gặp: mở, hoàn thành, bỏ qua, đổi, thích, không hợp, báo lỗi (0/1).
+  - Không có tên, tài khoản hay nội dung lá; lá tự viết không bao giờ gửi đi.
+  - Server (`POST /api/metrics`, `metrics.ts`) kiểm tra báo cáo, giới hạn 30 báo cáo mỗi giờ mỗi máy, rồi cộng dồn vào `game_stats_daily`, `game_minutes_daily` và `card_stats_daily`. Mã máy không được lưu cùng số liệu.
+  - Admin, mục **Số liệu**: số ván, thời lượng trung vị, cách kết thúc, kiểu chơi, bảng lá xếp theo tỉ lệ bỏ qua.
+  - **Còn thiếu:** bàn chơi chưa gửi báo cáo (`sendBeacon` khi hết ván) và Thiết lập chưa có công tắc "Gửi số liệu ẩn danh". Chính sách đã nhắc công tắc này, nên phải làm trước khi bỏ chữ "Bản nháp".
+- **Quyền riêng tư và điều khoản** (`src/data/legalText.ts`, dùng chung với app):
+  - Web: hộp thoại mở từ màn đăng nhập và từ Luật, và hai trang `/rieng-tu`, `/dieu-khoan` (`main.tsx` hiện `LegalPage` thay cho App).
+  - App: mở trong Luật.
+  - `LEGAL_DRAFT = true` hiện dòng "Bản nháp" cho tới khi chủ dự án rà soát. `LEGAL_CONTACT` vẫn là `[email liên hệ]`.
+  - `legalText.test.ts` kiểm tra thời gian giữ ghi trong chính sách khớp với code: sao lưu 30 ngày và 12 tuần, phiên 180 ngày.
 
 ### 8.3. Bảo mật nội dung thẻ & Tối ưu hiệu năng
 - **Bảo mật nội dung thẻ 2 lớp**:

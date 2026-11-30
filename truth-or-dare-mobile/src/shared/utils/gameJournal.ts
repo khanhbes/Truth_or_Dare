@@ -205,3 +205,7 @@ export const addJournalEntry = (entry: JournalEntry, storage: JournalStorage | n
 
 export const deleteJournalEntry = (id: string, storage: JournalStorage | null = deviceStorage()): boolean =>
   writeAll(readAll(storage).filter((entry) => entry.id !== id), storage);
+
+/** Removes every entry of one couple, when their account is deleted. Guests' entries stay. */
+export const deleteJournalOf = (owner: string, storage: JournalStorage | null = deviceStorage()): boolean =>
+  writeAll(readAll(storage).filter((entry) => entry.owner !== owner), storage);

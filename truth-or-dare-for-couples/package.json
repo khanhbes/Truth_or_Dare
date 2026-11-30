@@ -11,6 +11,7 @@
     "dev:local": "npm run build && wrangler pages dev dist --port 8788 --binding DEV_ADMIN_EMAIL=admin@local.test",
     "cf:migrate:local": "wrangler d1 migrations apply true-or-dare-catalog-local --local",
     "cf:deploy:backup": "wrangler deploy --config backup-worker/wrangler.jsonc",
+    "cf:deploy:backup:staging": "wrangler deploy --config backup-worker/wrangler.jsonc --env staging",
     "catalog:materialize": "tsx scripts/materialize_catalog.ts",
     "catalog:pull": "tsx scripts/pull_cloud_catalog.ts",
     "audit:clothing": "tsx scripts/audit-clothing.ts",
@@ -20,7 +21,7 @@
     "smoke:game": "node scripts/smoke-game.mjs",
     "clean": "node -e \"for (const p of ['dist','server.js']) require('fs').rmSync(p,{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/wardrobe.test.ts src/utils/cardSelection.test.ts src/utils/cardTimer.test.ts src/utils/clothingJourney.test.ts src/utils/dynamicClothingScheduler.test.ts src/utils/positionStarMigration.test.ts src/utils/progression.test.ts src/utils/drawAudit.test.ts src/utils/accountCatalog.test.ts src/utils/cardSchema.test.ts src/utils/cardDirector.test.ts src/utils/rewards.test.ts src/utils/gameResolution.test.ts src/utils/playerStorage.test.ts src/utils/cardImageStore.test.ts src/utils/gameSession.test.ts src/utils/gameEvents.test.ts src/utils/gameJournal.test.ts src/utils/unlockSync.test.ts src/data/cardIcons.test.ts src/data/localCatalog.test.ts src/data/expansionCards.test.ts src/data/rulesGuide.test.ts src/data/quickNotes.test.ts src/data/soundBank.test.ts src/data/welcomeGuide.test.ts src/data/gameOptions.test.ts src/utils/cardFeedback.test.ts src/utils/darkRoom.test.ts src/utils/gameLimits.test.ts functions/_shared/catalog.test.ts functions/_shared/pin.test.ts"
+    "test": "tsx --test src/utils/wardrobe.test.ts src/utils/cardSelection.test.ts src/utils/cardTimer.test.ts src/utils/clothingJourney.test.ts src/utils/dynamicClothingScheduler.test.ts src/utils/positionStarMigration.test.ts src/utils/progression.test.ts src/utils/drawAudit.test.ts src/utils/accountCatalog.test.ts src/utils/cardSchema.test.ts src/utils/cardDirector.test.ts src/utils/rewards.test.ts src/utils/gameResolution.test.ts src/utils/playerStorage.test.ts src/utils/cardImageStore.test.ts src/utils/gameSession.test.ts src/utils/gameEvents.test.ts src/utils/gameJournal.test.ts src/utils/unlockSync.test.ts src/data/cardIcons.test.ts src/data/localCatalog.test.ts src/data/expansionCards.test.ts src/data/rulesGuide.test.ts src/data/quickNotes.test.ts src/data/soundBank.test.ts src/data/welcomeGuide.test.ts src/data/gameOptions.test.ts src/utils/cardFeedback.test.ts src/utils/darkRoom.test.ts src/utils/gameLimits.test.ts functions/_shared/catalog.test.ts functions/_shared/pin.test.ts functions/_shared/loginGuard.test.ts functions/_shared/accountSafety.test.ts src/utils/playMetrics.test.ts src/data/legalText.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",

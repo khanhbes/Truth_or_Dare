@@ -37,6 +37,7 @@ import {
 } from '../data/rulesGuide';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
+import { LegalLinks } from './legal/LegalLinks';
 
 interface RulesModalProps {
   onClose: () => void;
@@ -498,6 +499,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
               </div>
             </motion.div>
           </AnimatePresence>
+          <LegalLinks className="mt-6 border-t border-white/10 pt-3" />
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 px-5 py-3 sm:flex-nowrap sm:px-7">

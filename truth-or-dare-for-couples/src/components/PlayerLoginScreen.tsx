@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Heart, KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { AdminModeButton } from './AdminModeButton';
+import { LegalLinks } from './legal/LegalLinks';
 
 interface PlayerLoginScreenProps {
   onLogin: (displayName: string) => Promise<void>;
@@ -37,7 +38,7 @@ export const PlayerLoginScreen: React.FC<PlayerLoginScreenProps> = ({
     const trimmedPin = pin.trim();
 
     if (normalizedName.length < 2 || normalizedName.length > 120) {
-      setError('Nhập tên tài khoản hoặc email (từ 2 đến 120 ký tự).');
+      setError('Nhập tên tài khoản (từ 2 đến 120 ký tự).');
       return;
     }
     if (!/^[0-9]{4,8}$/.test(trimmedPin)) {
@@ -116,7 +117,7 @@ export const PlayerLoginScreen: React.FC<PlayerLoginScreenProps> = ({
           <form onSubmit={handleCoupleSubmit} className="space-y-4 [@media(max-height:760px)]:space-y-3">
             <div>
               <label htmlFor="couple-name" className="block text-sm font-medium text-neutral-200">
-                Tên tài khoản hoặc email
+                Tên tài khoản
               </label>
               <input
                 id="couple-name"
@@ -126,8 +127,14 @@ export const PlayerLoginScreen: React.FC<PlayerLoginScreenProps> = ({
                 autoComplete="username"
                 autoFocus
                 placeholder="vd: minh-va-lan"
+                aria-describedby={isRegister ? 'couple-name-hint' : undefined}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-neutral-400 focus:border-rose-400/60 focus:ring-1 focus:ring-rose-400/30"
               />
+              {isRegister && (
+                <p id="couple-name-hint" className="mt-1 text-xs text-neutral-400">
+                  Nên chọn một biệt danh, đừng dùng email hay họ tên thật.
+                </p>
+              )}
             </div>
 
             <div>
@@ -184,6 +191,7 @@ export const PlayerLoginScreen: React.FC<PlayerLoginScreenProps> = ({
         <p className="mt-4 text-sm text-neutral-300 [@media(max-height:760px)]:mt-2">
           <strong className="font-semibold text-rose-200">18+</strong> · Dành cho hai người lớn, tự nguyện.
         </p>
+        <LegalLinks className="mt-1" />
         <div className="mt-3 [@media(max-height:760px)]:mt-2">
           <AdminModeButton />
         </div>

@@ -18,5 +18,26 @@
   "r2_buckets": [
     { "binding": "CARD_ASSETS", "bucket_name": "true-or-dare-card-assets" },
     { "binding": "CARD_BACKUPS", "bucket_name": "true-or-dare-card-backups" }
-  ]
+  ],
+  // The staging site (Pages branch "staging") writes to the preview database and
+  // buckets, the same bindings as env.preview in ../wrangler.jsonc. Deploy with
+  // `npm run cf:deploy:backup:staging`; it runs as true-or-dare-catalog-backup-staging.
+  "env": {
+    "staging": {
+      "triggers": {
+        "crons": ["0 17 * * *"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "true-or-dare-catalog-preview",
+          "database_id": "592eb6b3-de52-469a-941c-5d25c8a48678"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "CARD_ASSETS", "bucket_name": "true-or-dare-card-assets-preview" },
+        { "binding": "CARD_BACKUPS", "bucket_name": "true-or-dare-card-backups-preview" }
+      ]
+    }
+  }
 }

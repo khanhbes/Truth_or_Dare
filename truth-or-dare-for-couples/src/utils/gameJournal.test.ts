@@ -8,6 +8,7 @@ import {
   JOURNAL_NOTE_MAX,
   addJournalEntry,
   deleteJournalEntry,
+  deleteJournalOf,
   getGameMinutes,
   loadJournal,
   pickHighlights,
@@ -55,6 +56,18 @@ test('entries are kept per couple, newest first, and can be deleted', () => {
   deleteJournalEntry('b', storage);
   deleteJournalEntry('c', storage);
   assert.equal(storage.data.has(JOURNAL_KEY), false);
+});
+
+test('deleting an account removes only the entries of that couple on this device', () => {
+  const storage = memoryStorage();
+  addJournalEntry(entry('guest', null, 100), storage);
+  addJournalEntry(entry('ours-1', 'doi-minh', 200), storage);
+  addJournalEntry(entry('ours-2', 'doi-minh', 300), storage);
+  addJournalEntry(entry('theirs', 'doi-khac', 400), storage);
+  assert.equal(deleteJournalOf('doi-minh', storage), true);
+  assert.deepEqual(loadJournal('doi-minh', storage), []);
+  assert.deepEqual(loadJournal(null, storage).map((item) => item.id), ['guest']);
+  assert.deepEqual(loadJournal('doi-khac', storage).map((item) => item.id), ['theirs']);
 });
 
 test('the oldest entries of the same couple leave first', () => {

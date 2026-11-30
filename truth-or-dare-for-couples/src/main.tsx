@@ -2,7 +2,12 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
+import {LegalPage} from './components/legal/LegalPage.tsx';
+import {legalDocumentForPath} from './data/legalText.ts';
 import './index.css';
+
+// /rieng-tu and /dieu-khoan are pages of their own, to share as links.
+const legalDocument = legalDocumentForPath(window.location.pathname);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
         </div>
       )}
     >
-      <App />
+      {legalDocument ? <LegalPage document={legalDocument} /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 );

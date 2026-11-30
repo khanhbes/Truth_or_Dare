@@ -32,6 +32,7 @@ const SYNCED = [
   'data/eventQuestions.ts',
   'data/expansionCards.ts',
   'data/gameOptions.ts',
+  'data/legalText.ts',
   'data/quickNotes.ts',
   'data/rulesGuide.ts',
   'data/soundBank.ts',

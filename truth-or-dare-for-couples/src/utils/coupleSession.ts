@@ -9,8 +9,20 @@ export interface CoupleSession {
   coupleName?: string;
   unlockedCardIds?: string[];
   totalCardsOpened?: number;
+  /** Signed in with a temporary PIN from the game admin: a new PIN is asked for. */
+  mustChangePin?: boolean;
   /** The server could not be reached, so "not signed in" is only a guess. */
   unreachable?: boolean;
+}
+
+/** A device signed in to the account, as the account page lists it. */
+export interface CoupleDevice {
+  /** Coarse, e.g. "iPhone · Safari". */
+  deviceLabel: string;
+  createdAt: string;
+  lastSeenAt: string;
+  /** The device this list was asked from. */
+  current: boolean;
 }
 
 export class CoupleApiError extends Error {
@@ -104,6 +116,42 @@ export const logoutCouple = async (): Promise<void> => {
       credentials: 'same-origin',
     });
   } catch {}
+};
+
+// ---------------------------------------------------------------------------
+// Devices, PIN and deleting the account
+// ---------------------------------------------------------------------------
+
+export const listCoupleDevices = async (): Promise<CoupleDevice[]> =>
+  (await readJson<{ sessions: CoupleDevice[] }>(await fetchWithTimeout('/api/couple/sessions', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  }))).sessions;
+
+/** Signs out every other device; returns how many were signed out. */
+export const signOutOtherDevices = async (): Promise<number> =>
+  (await readJson<{ revoked: number }>(await fetch('/api/couple/sessions/revoke-others', {
+    method: 'POST',
+    credentials: 'same-origin',
+  }))).revoked;
+
+/** A new PIN also signs the other devices out. */
+export const changeCouplePin = async (currentPin: string, newPin: string): Promise<CoupleSession> =>
+  readJson<CoupleSession>(await fetch('/api/couple/pin', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ currentPin, newPin }),
+  }));
+
+/** Deletes the account with its opened cards, own deck and images. Needs the PIN again. */
+export const deleteCoupleAccount = async (pin: string): Promise<void> => {
+  await readJson<{ deleted: boolean }>(await fetch('/api/couple/account/delete', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  }));
 };
 
 // ---------------------------------------------------------------------------
