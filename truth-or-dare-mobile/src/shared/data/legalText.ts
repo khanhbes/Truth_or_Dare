@@ -4,12 +4,12 @@
  * Privacy policy and terms, shared by the web (LegalModal, /rieng-tu,
  * /dieu-khoan) and the app. Plain data so both render it their own way.
  *
- * DRAFT: written from what the code does on 30/11/2026, not legal advice.
- * Have it checked (Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025),
- * fill in the contact, then set LEGAL_DRAFT to false.
+ * Written from what the code does on 30/11/2026 and read by the owner the same day; not legal advice.
+ * A legal check is still advised before payments (Luật Bảo vệ dữ liệu cá nhân 2025,
+ * Nghị định 356/2025). LEGAL_DRAFT true shows the "Bản nháp" line again.
  */
 
-export const LEGAL_DRAFT = true;
+export const LEGAL_DRAFT = false;
 /** Filled in by the owner; never a personal address taken from elsewhere. */
 export const LEGAL_CONTACT = 'khanhnhim21102004@gmail.com';
 export const LEGAL_UPDATED = '30/11/2026';

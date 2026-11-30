@@ -507,7 +507,7 @@ node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết l�
 - **Quyền riêng tư và điều khoản** (`src/data/legalText.ts`, dùng chung với app):
   - Web: hộp thoại mở từ màn đăng nhập và từ Luật, và hai trang `/rieng-tu`, `/dieu-khoan` (`main.tsx` hiện `LegalPage` thay cho App).
   - App: mở trong Luật.
-  - `LEGAL_DRAFT = true` hiện dòng "Bản nháp" cho tới khi chủ dự án rà soát. `LEGAL_CONTACT` là email chủ dự án đưa ngày 30/11.
+  - `LEGAL_DRAFT` đã tắt ngày 30/11 sau khi chủ dự án đọc lại; bật lại thì hiện dòng "Bản nháp". `LEGAL_CONTACT` là email chủ dự án đưa ngày 30/11.
   - `legalText.test.ts` kiểm tra thời gian giữ ghi trong chính sách khớp với code: sao lưu 30 ngày và 12 tuần, phiên 180 ngày.
 
 ### 8.3. Bảo mật nội dung thẻ & Tối ưu hiệu năng
