@@ -194,6 +194,68 @@ Bảy chỉnh sửa từ góc nhìn người chơi. Web làm trước, app theo 
   - Bỏ chip "3/3"; bước 2 hiện số thay vì dấu tick.
   - Ở 390×844 trang dài 2.914 px (trước là 3.074), dù giới hạn giờ luôn mở.
 
+### 3.2g. Thiết lập theo trang (01/12)
+Màn Thiết lập thành **5 trang ngắn**, thay cho trang cuộn dài của 3.2e–3.2f. Mỗi trang mở đầu bằng một hình phản ứng theo lựa chọn, nên chữ còn ít. Chủ dự án chọn: 5 trang, hình phản ứng (không lặp), làm cả web và app.
+- **Chữ:**
+  - `data/setupGuide.ts` (dùng chung với app) giữ các trang, chữ nút và gợi ý ngắn.
+  - `data/gameOptions.ts` giữ chữ của từng lựa chọn, nay đã rút gọn.
+  - `setupGuide.test.ts` kiểm chữ vẫn ngắn và các ý bắt buộc vẫn còn.
+- **5 trang:**
+  1. **Hai người chơi:**
+     - Lựa chọn: tên và biểu tượng của từng người.
+     - Hình: hai nhân vật mặc đúng trang phục đang chọn, bong bóng tên trên đầu, số món bên cạnh.
+     - Chạm nhân vật (hoặc nút "N món") thì bộ chỉnh trang phục thay chỗ các ô tên; "Xong" quay lại.
+  2. **Độ nóng:**
+     - Lựa chọn: ba ô mức độ.
+     - Hình: ba lá 🌸 🔥 💋; mức được chọn đứng lên, mức bị bỏ hạ xuống và mờ. Tim Hồng chạy tới Bộ Tư thế, lá này luôn sáng.
+     - Dòng `SETUP_TERMS_TEXT` nói mức nào cũng tới Bộ Tư thế.
+  3. **Giới hạn:**
+     - Lựa chọn: 4 nhóm, Have Sex có khóa, "Giữ đồ lót" và "Hỏi cởi 1 món khi bỏ lá".
+     - Hình: 5 lá úp của Bộ Tư thế. Nhóm bị bỏ thì lá đó nghiêng đi, mờ và có dấu ✕.
+     - Hình không có chữ hay hình vẽ nhạy cảm.
+  4. **Cách chơi:**
+     - Lựa chọn: Cổ điển / Biến tấu (Biến tấu mở thêm hai công tắc), Độ dài ván, Rút lá (Ngẫu nhiên / Tự chọn).
+     - Hình:
+       - Tự chọn: Sự thật và Thử thách xòe ra hai bên bộ bài.
+       - Ngẫu nhiên: hai lá nằm trong bộ bài, kèm dấu xáo.
+       - Biến tấu: xúc xắc, bịt mắt và cây bút bật lên.
+       - Đồng hồ ghi số phút.
+  5. **Sẵn sàng:**
+     - Ô 18+ (kèm dòng từ dừng) đứng đầu trang, vì đó là việc chính của trang.
+     - Tiếp theo là các chip tóm tắt (bấm chip thì về trang đó) và hàng gập "Riêng tư trên máy này".
+     - Hình: hai nhân vật quay vào nhau; trái tim sáng lên khi tick 18+.
+- **Đi giữa các trang:**
+  - Thanh 5 bước ở trên. Bấm bước nào thì mở bước đó; bước đã qua có dấu ✓.
+  - Hàng nút nằm ở đáy màn hình: ← và **Tiếp**. Ở trang cuối là **Vào bàn chơi** và dòng "Còn thiếu: …" (app: dòng này hiện trong ô 18+, ô dùng chung với "Chơi lại như cũ").
+  - Tên trống hoặc trùng nhau thì không rời được trang 1, kể cả khi bấm thanh bước. Lỗi hiện ngay ô tên và con trỏ được đặt vào đó.
+  - Trang mới trượt vào (giảm chuyển động thì chỉ mờ chuyển). Con trỏ chuyển tới tiêu đề trang; trên app, trình đọc màn hình đọc "Bước N trên 5" và tên trang. Không có thao tác vuốt.
+- **Hình** (`components/setup/` ở cả web và app):
+  - Hình chạy một lượt khi mở trang.
+  - Khi đổi lựa chọn, chỉ phần liên quan chuyển động, khoảng 0,3–0,6 giây, rồi đứng yên. Hình không lặp nên không cần nút dừng.
+  - Nhân vật ở màn này không đung đưa, không thở, không chớp mắt. Cởi hay mặc đồ vẫn có hiệu ứng.
+  - Khi bật giảm chuyển động, hình hiện ngay trạng thái mới.
+  - Chỉ transform và opacity chuyển động; chữ trong hình từ 12px.
+- **Bố cục:**
+  - Web, dưới `lg`: các phần xếp dọc, hàng nút dính đáy.
+  - Web, từ `lg`: hai cột, hình và tiêu đề bên trái, lựa chọn bên phải.
+  - App (xoay ngang): giống web từ `lg`, hình rộng 288×168.
+    - Thanh bước nằm cùng hàng với "Quay lại" và nút Luật.
+    - Lựa chọn cuộn trong cột phải; hàng nút đứng yên dưới cột đó.
+    - Khi mở bộ chỉnh trang phục, hình vẫn ở bên trái: chỉnh món nào thì thấy ngay trên nhân vật.
+- **Vẫn giữ các quyết định ở 3.2f:**
+  - Bộ Tư thế và Have Sex luôn có.
+  - Giới hạn luôn hiện.
+  - Từ dừng chỉ là một dòng.
+  - Gửi số liệu bật sẵn, nằm trong nhóm gập.
+  - Chưa bỏ nhóm nào thì ghi "Chưa đặt giới hạn".
+  - `GameSettings` không đổi, nên thiết lập cũ và "Đổi thiết lập" vẫn đọc được.
+- **Móc cho bot:**
+  - Web dùng `data-action`; app dùng cùng tên làm `testID`.
+  - Nút: `setup-next`, `setup-back`, `setup-step-<trang>`, `setup-start`, `summary-<trang>`, `edit-outfit-1|2`, `outfit-done`.
+  - App thêm: chip tóm tắt là `summary-players|levels|style|length|limits`; `setup-figure-1|2` (chạm nhân vật), `avatar-1|2`, `name-1|2`, `outfit-of-1|2`, `outfit-slot-<món>`, `outfit-toggle-<món>`, `setup-art-<trang>`, `setup-page-<trang>`, `setup-page-title`, `level-<mức>`, `draw-<cách>`.
+  - Các `data-field` cũ vẫn giữ.
+  - `scripts/smoke-game.mjs` đi qua 5 trang bằng `setup-next`; với `--style remix` thì chọn Biến tấu ở trang 4.
+
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
 - **Màu ba cấp độ** (một bảng dùng chung cho huy hiệu, mặt lá, Thiết lập, Luật): Nhẹ nhàng hồng, Thân mật vàng, Nồng nhiệt đỏ rượu. Xanh chỉ dành cho **Sự thật**.

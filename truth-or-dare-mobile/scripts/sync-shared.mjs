@@ -36,6 +36,7 @@ const SYNCED = [
   'data/legalText.ts',
   'data/quickNotes.ts',
   'data/rulesGuide.ts',
+  'data/setupGuide.ts',
   'data/soundBank.ts',
   'data/tableRules.ts',
   'data/welcomeGuide.ts',
@@ -189,9 +190,19 @@ const APP_OWNED = {
   // The looping pictures of the welcome, redone in Reanimated with the same timing.
   'components/welcome/WelcomeArt.tsx': ['components/welcome/WelcomeArt.tsx'],
   'components/welcome/welcome.css': ['components/welcome/WelcomeArt.tsx'],
+  // Setup in five pages: the same pages, words and checks, laid out for a landscape phone; the
+  // pictures redone in Reanimated.
+  'components/SetupScreen.tsx': ['screens/SetupScreen.tsx'],
+  'components/setup/SetupPages.tsx': ['components/setup/SetupPages.tsx'],
+  'components/setup/SetupSteps.tsx': ['components/setup/SetupSteps.tsx'],
+  'components/setup/SetupArt.tsx': ['components/setup/SetupArt.tsx'],
+  'components/setup/setup.css': ['components/setup/SetupArt.tsx'],
+  // The clothes of a player on Setup's first page: OutfitEditor, without its own figure (the
+  // picture beside it shows the change).
+  'components/OutfitConfigurator.tsx': ['components/setup/SetupPages.tsx'],
   'components/PenaltyPrompt.tsx': ['components/dialogs/PenaltyPrompt.tsx'],
   'components/SummaryModal.tsx': ['components/SummaryModal.tsx'],
-  // The 18+ tick of "Chơi lại như cũ" (the summary and the first screen).
+  // The 18+ tick: Setup's last page and "Chơi lại như cũ" (the summary and the first screen).
   'components/ConsentCheck.tsx': ['components/ConsentCheck.tsx'],
   // The three garment dialogs share an app-only frame, components/dialogs/GarmentDialogParts.tsx.
   'components/GarmentRemovalDialog.tsx': ['components/dialogs/GarmentRemovalDialog.tsx'],
@@ -212,7 +223,6 @@ const APP_OWNED = {
  */
 const NOT_YET_PORTED = {
   'components/IntroScreen.tsx': 'accounts on the first screen (step 4); "Chơi như lần trước" is in',
-  'components/SetupScreen.tsx': 'the words and order of the four steps (the app has the same choices in its August layout)',
   'components/CardCollection.tsx': 'opened and locked cards in the Collection (step 4)',
   'components/CoupleAccountModal.tsx': 'accounts (step 4)',
   'components/PlayerLoginScreen.tsx': 'accounts (step 4)',

@@ -297,6 +297,42 @@
         "components/welcome/WelcomeArt.tsx"
       ],
       "webHash": "107755fa9b4dc00e"
+    },
+    "components/SetupScreen.tsx": {
+      "app": [
+        "screens/SetupScreen.tsx"
+      ],
+      "webHash": "53d26240ead20e5c"
+    },
+    "components/setup/SetupPages.tsx": {
+      "app": [
+        "components/setup/SetupPages.tsx"
+      ],
+      "webHash": "f9278415ae9589a2"
+    },
+    "components/setup/SetupSteps.tsx": {
+      "app": [
+        "components/setup/SetupSteps.tsx"
+      ],
+      "webHash": "94accdfad120ac5e"
+    },
+    "components/setup/SetupArt.tsx": {
+      "app": [
+        "components/setup/SetupArt.tsx"
+      ],
+      "webHash": "73247adaf7a9b679"
+    },
+    "components/setup/setup.css": {
+      "app": [
+        "components/setup/SetupArt.tsx"
+      ],
+      "webHash": "c4840f1c86487325"
+    },
+    "components/OutfitConfigurator.tsx": {
+      "app": [
+        "components/setup/SetupPages.tsx"
+      ],
+      "webHash": "b3e0ea027931799e"
     }
   }
 }

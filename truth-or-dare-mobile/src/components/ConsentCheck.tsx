@@ -1,7 +1,7 @@
 /**
- * The 18+ and consent tick for playing again without Setup (the web's ConsentCheck.tsx): asked
- * before every game, never remembered. Pressing start without it lights the box up, says what is
- * missing and shakes it, as the tick in Setup does.
+ * The 18+ and consent tick, on the last page of Setup and for playing again without Setup (the
+ * web's ConsentCheck.tsx): asked before every game, never remembered. Pressing start without it
+ * lights the box up, says what is missing and shakes it.
  */
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -21,6 +21,9 @@ interface ConsentCheckProps {
   compact?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** A line under the text, inside the box and read with it (Setup adds the stop word). */
+  note?: string;
+  noteTestID?: string;
 }
 
 export const ConsentCheck: React.FC<ConsentCheckProps> = ({
@@ -31,6 +34,8 @@ export const ConsentCheck: React.FC<ConsentCheckProps> = ({
   compact = false,
   testID = 'replay-consent',
   style,
+  note,
+  noteTestID,
 }) => {
   const reduceMotion = Boolean(useReducedMotion());
   const shake = useSharedValue(0);
@@ -54,7 +59,7 @@ export const ConsentCheck: React.FC<ConsentCheckProps> = ({
         testID={testID}
         accessibilityRole="checkbox"
         aria-checked={checked}
-        accessibilityLabel={`${CONSENT_TITLE}. ${CONSENT_TEXT}`}
+        accessibilityLabel={`${CONSENT_TITLE}. ${CONSENT_TEXT}${note ? ` ${note}` : ''}`}
         onPress={() => onChange(!checked)}
         style={({ pressed }) => [
           styles.box,
@@ -75,6 +80,7 @@ export const ConsentCheck: React.FC<ConsentCheckProps> = ({
             {warn ? <Text style={styles.missing}>{REPLAY_TEXT.missing} </Text> : null}
             {CONSENT_TEXT}
           </Text>
+          {note ? <Text testID={noteTestID} style={styles.note}>{note}</Text> : null}
         </View>
       </Pressable>
     </Animated.View>
@@ -113,4 +119,5 @@ const styles = StyleSheet.create({
   text: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 16, color: COLORS.neutral300, marginTop: 2 },
   textWarn: { color: '#fecdd3' },
   missing: { fontFamily: FONTS.bodySemiBold, color: '#fda4af' },
+  note: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 16, color: COLORS.neutral400, marginTop: 4 },
 });

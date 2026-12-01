@@ -6,7 +6,7 @@
 //
 // Options: --url, --sizes WxH[,WxH], --games N (per size), --out DIR, --shots,
 //          --skip 0.1, --reduced-motion, --min-fit WxH, --jobs N, --chrome PATH, --seed N,
-//          --style classic|remix (Kiểu chơi picked in Setup)
+//          --style classic|remix (Kiểu chơi picked on the fourth page of Setup)
 //
 // Fails (exit code 1) on runtime errors, a game that gets stuck, sideways
 // scrolling, a button that something else covers, and (at or above --min-fit) a
@@ -323,6 +323,22 @@ const runGame = async (browser, width, height, gameNumber) => {
     report.log.push(`"${text}" did not appear`);
     return false;
   };
+  const waitForAction = async (name, timeout = 15_000) => {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      if (await evaluate(`Boolean(document.querySelector('[data-action="${name}"]'))`).catch(() => false)) return true;
+      await sleep(250);
+    }
+    report.log.push(`[data-action="${name}"] did not appear`);
+    return false;
+  };
+  const pressAction = (name) => evaluate(`(() => {
+    const button = document.querySelector('[data-action="${name}"]');
+    if (!button) return false;
+    button.scrollIntoView({ block: 'center' });
+    button.click();
+    return true;
+  })()`);
   const clickText = async (...texts) => evaluate(`(() => {
     const nodes = [...document.querySelectorAll('button, label, [role="button"]')].filter((n) => n.offsetWidth || n.getClientRects().length);
     for (const want of ${JSON.stringify(texts)}) {
@@ -354,13 +370,23 @@ const runGame = async (browser, width, height, gameNumber) => {
       if (pressed !== 'welcome-next') break;
     }
     await clickText('Bắt đầu chơi');
-    if (!(await waitFor('Xác nhận 18+', 15_000))) return false;
+    // Setup comes in five pages (GAMEPLAY_VA_LOGIC.md 3.2g): Tiếp through them, Biến tấu on the
+    // fourth one, then 18+ and the start on the last.
+    if (!(await waitForAction('setup-next'))) return false;
     await sleep(900);
-    if (STYLE === 'remix') {
-      const picked = await evaluate("(() => { const radio = document.querySelector('[data-field=\"style-remix\"]'); radio?.click(); return Boolean(radio); })()");
-      report.log.push(`style: remix ${picked ? 'picked' : 'NOT FOUND'}`);
-      await sleep(300);
+    for (let page = 1; page < 5; page += 1) {
+      if (page === 4 && STYLE === 'remix') {
+        const picked = await evaluate("(() => { const radio = document.querySelector('[data-field=\"style-remix\"]'); radio?.click(); return Boolean(radio); })()");
+        report.log.push(`style: remix ${picked ? 'picked' : 'NOT FOUND'}`);
+        await sleep(300);
+      }
+      if (!(await pressAction('setup-next'))) {
+        report.log.push(`setup: no Tiếp on page ${page}`);
+        return false;
+      }
+      await sleep(450);
     }
+    if (!(await waitFor('Xác nhận 18+', 15_000))) return false;
     await clickText('Xác nhận 18+');
     await sleep(500);
     await clickText('Vào bàn chơi');

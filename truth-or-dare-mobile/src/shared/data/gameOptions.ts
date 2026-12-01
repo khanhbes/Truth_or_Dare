@@ -22,8 +22,8 @@ export interface GameLengthOption {
 }
 
 export const GAME_LENGTH_OPTIONS: readonly GameLengthOption[] = [
-  { value: 'standard', label: 'Vừa', minutes: 70, text: 'Nhiều lá để trò chuyện và trêu nhau, Bộ Tư thế khoảng 10 lá.' },
-  { value: 'short', label: 'Ngắn', minutes: 40, text: 'Ít lá hơn, gần như lá nào cũng cởi đồ, Bộ Tư thế khoảng 4 lá.' },
+  { value: 'standard', label: 'Vừa', minutes: 70, text: 'Nhiều lá trò chuyện, Tư thế ~10 lá' },
+  { value: 'short', label: 'Ngắn', minutes: 40, text: 'Cởi nhanh hơn, Tư thế ~4 lá' },
 ];
 
 export const getGameLengthOption = (length?: GameLength | null): GameLengthOption =>
@@ -38,12 +38,12 @@ export const LIMITS_TITLE = 'Giới hạn của hai bạn';
 /** Cổ điển stays the default; Biến tấu is a branch for couples who want something new. */
 export const PLAY_STYLE_TITLE = 'Kiểu chơi';
 export const PLAY_STYLE_OPTIONS: readonly { value: PlayStyle; label: string; text: string }[] = [
-  { value: 'classic', label: 'Cổ điển', text: 'Bản gốc: Tim Hồng, cởi đồ qua lá bài, rồi Bộ Tư thế.' },
-  { value: 'remix', label: 'Biến tấu', text: 'Vẫn hành trình đó, thêm sự kiện mới và lá hai bạn tự viết cho nhau.' },
+  { value: 'classic', label: 'Cổ điển', text: 'Bản gốc của trò chơi' },
+  { value: 'remix', label: 'Biến tấu', text: 'Thêm sự kiện mới, lá tự viết' },
 ];
 export const REMIX_OPTION_TEXT: Readonly<Record<keyof RemixOptions, { title: string; text: string }>> = {
-  newEvents: { title: 'Sự kiện mới', text: 'Bịt mắt, Xúc xắc và Luật tạm thời thay cho hai trong ba lượt sự kiện.' },
-  partnerCards: { title: 'Lá tự viết cho nhau', text: 'Trước lá đầu, mỗi người viết tối đa 3 lá cho người kia. Lá sẽ tới đúng lúc trong ván.' },
+  newEvents: { title: 'Sự kiện mới', text: 'Bịt mắt, Xúc xắc, Luật tạm thời' },
+  partnerCards: { title: 'Lá tự viết cho nhau', text: 'Mỗi người viết tối đa 3 lá cho người kia' },
 };
 
 /** "Biến tấu", "Biến tấu · Sự kiện mới", or nothing for Cổ điển. */
@@ -54,11 +54,11 @@ export const describePlayStyle = (settings: Pick<GameSettings, 'playStyle' | 're
 };
 
 /**
- * The two words of the game a couple meets at Setup before they have played, and what the levels
- * do not change: the Position deck comes at the end whatever levels are picked (App.tsx keeps it).
+ * What the levels do not change: the Position deck comes at the end whatever levels are picked
+ * (App.tsx keeps it). The picture of the levels page shows the way there, through Tim Hồng.
  */
 export const SETUP_TERMS_TEXT =
-  'Mức độ chỉ chọn lá Sự thật và Thử thách. **Tim Hồng** đầy dần mỗi lá hai bạn làm xong; đầy rồi thì tới **Bộ Tư thế**, phần thân mật cuối ván, có ở mọi mức. Giới hạn ngay bên dưới.';
+  'Mức độ chỉ chọn lá Sự thật, Thử thách. Mức nào cũng tới **Bộ Tư thế** cuối ván.';
 
 /** The Position families the couple can leave out, as the table names them. */
 export const POSITION_FAMILY_CHOICES: readonly { family: ExcludablePositionFamily; label: string; text: string }[] = [
@@ -68,7 +68,7 @@ export const POSITION_FAMILY_CHOICES: readonly { family: ExcludablePositionFamil
   { family: 'other', label: 'Tư thế khác', text: 'Các tư thế còn lại' },
 ];
 
-export const HAVE_SEX_LOCKED_TEXT = 'Lá cuối của ván. Hai bạn khép lại ván lúc nào cũng được.';
+export const HAVE_SEX_LOCKED_TEXT = 'Lá cuối. Khép ván lúc nào cũng được.';
 
 /** Over the family boxes, which stay open at Setup. */
 export const LIMITS_HINT = 'Bỏ chọn nhóm hai bạn không muốn gặp.';
@@ -77,8 +77,7 @@ export const LIMITS_HINT = 'Bỏ chọn nhóm hai bạn không muốn gặp.';
 export const NO_LIMITS_TEXT = 'Chưa đặt giới hạn';
 
 export const KEEP_UNDERWEAR_TITLE = 'Giữ đồ lót';
-export const KEEP_UNDERWEAR_TEXT =
-  'Không lá bài hay luật phạt nào đòi cởi đồ lót. Hai bạn vào Bộ Tư thế khi chỉ còn đồ lót.';
+export const KEEP_UNDERWEAR_TEXT = 'Không lá hay luật phạt nào đòi cởi đồ lót';
 
 /** NO_LIMITS_TEXT, or what the couple left out: "Bỏ Oral một người, Hand · Giữ đồ lót". */
 export const describeLimits = (limits?: GameLimits | null): string => {
@@ -100,7 +99,7 @@ export const STOP_WORD_TEXT = 'Từ dừng: một từ hai bạn hẹn trước,
 
 /** The penalty switch at Setup, shared with the app. */
 export const PENALTY_CLOTHING_TITLE = 'Hỏi cởi 1 món khi bỏ lá';
-export const PENALTY_CLOTHING_TEXT = 'Khi ván đã ấm lên (Tim Hồng từ 20%), người bỏ lá được chọn: không phạt, hoặc cởi 1 món của mình.';
+export const PENALTY_CLOTHING_TEXT = 'Từ 20% Tim Hồng: chọn không phạt hoặc cởi 1 món';
 
 /** Setup's folded group for the choices about this device and screen, not about the game. */
 export const PRIVATE_GROUP_TITLE = 'Riêng tư trên máy này';
