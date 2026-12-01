@@ -1,51 +1,94 @@
 /**
- * The welcome a couple sees the first time they open the game: four short cards, before Setup.
+ * The welcome a couple sees the first time they open the game: five short cards, before Setup,
+ * each on what makes the game fun. It looks like "Cách chơi & luật phạt" (rulesGuide.ts): a
+ * moving picture made of the table's own pieces, a title, one or two short lines, and the fun
+ * parts by name as small chips. Here the pictures loop.
  * The guide on the table (TableGuide) still points at the buttons in the first game.
  *
  * Shared with the app (synced to truth-or-dare-mobile/src/shared/data): edit it here.
  */
+import type { GuideIcon, GuideTone } from './rulesGuide';
+
+/**
+ * The looping picture of each card (web: components/welcome, app: components/welcome, the same
+ * timing). Each side draws them from its own pieces:
+ * - hello: the two of them either side of the deck; a card turns over as Sự thật, then one as
+ *   Thử thách, and Tim Hồng moves up after each;
+ * - heat: 🌸 → 🔥 → 💋 light up along a warm strip while his shirt, then hers, comes off (only
+ *   outer garments) and the blush deepens; they dress again for the next round;
+ * - surprise: Tim Hồng runs past 25 · 50 · 75 and an event pops at each mark, then the extras of
+ *   Biến tấu (blindfold, dice, written cards);
+ * - finale: three ticks (Tim Hồng full, nothing left on, both agree), the Position deck lights
+ *   up, three cards fan out face down and the middle one lifts;
+ * - control: the two of them together; Bỏ qua sends a card away, Tạm dừng shows a pause, Phòng
+ *   tối dims the picture.
+ */
+export type WelcomeScene = 'hello' | 'heat' | 'surprise' | 'finale' | 'control';
+
+/** A fun part by name, drawn like the chips of the rules. */
+export interface WelcomeChip {
+  icon: GuideIcon;
+  label: string;
+  tone: GuideTone;
+}
 
 export interface WelcomeSlide {
-  emoji: string;
+  scene: WelcomeScene;
   title: string;
   /** `**word**` is drawn bold. */
   text: string;
-  /** 0–1: how much the two figures blush and how many hearts rise. */
-  mood: number;
-  /** Accent of the card: the level palette, then white for the last one. */
-  accent: 'rose' | 'amber' | 'wine' | 'pearl';
+  chips?: readonly WelcomeChip[];
+  /** Accent of the card: its light, its title and its bold words. */
+  accent: 'rose' | 'amber' | 'violet' | 'wine' | 'pearl';
 }
 
 export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
   {
-    emoji: '💕',
+    scene: 'hello',
     title: 'Chào hai bạn!',
-    text: 'Hai người lần lượt rút lá **Sự thật** hoặc **Thử thách**. Làm xong, **Tim Hồng** đầy thêm một chút.',
-    mood: 0.2,
+    text: 'Lần lượt rút **Sự thật** hoặc **Thử thách**. Làm xong, **Tim Hồng** đầy thêm.',
     accent: 'rose',
   },
   {
-    emoji: '🔥',
-    title: 'Nóng dần lên',
-    text: 'Lá nhẹ trước, nóng sau. Quần áo rời đi **từng món theo lá bài**, không vội đâu.',
-    mood: 0.5,
+    scene: 'heat',
+    title: 'Nóng dần, cởi dần',
+    text: 'Lá nóng dần theo Tim Hồng. Quần áo rời đi **từng món theo lá bài**, không vội đâu.',
     accent: 'amber',
   },
   {
-    emoji: '✨',
-    title: 'Bộ Tư thế',
-    text: 'Tim Hồng đầy và **cả hai cùng gật đầu** thì mở. Cuối ván, chọn 1 trong 3 lá úp.',
-    mood: 0.85,
+    scene: 'surprise',
+    title: 'Luôn có bất ngờ',
+    text: 'Lượt đặc biệt ở 25 · 50 · 75%. Thích lạ hơn, chọn **Biến tấu**: bịt mắt, xúc xắc, lá tự viết cho nhau.',
+    chips: [
+      { icon: 'heartHandshake', label: 'Đoán ý nhau', tone: 'rose' },
+      { icon: 'repeat', label: 'Đổi vai', tone: 'neutral' },
+      { icon: 'sparkles', label: 'Nhân đôi', tone: 'amber' },
+    ],
+    accent: 'violet',
+  },
+  {
+    scene: 'finale',
+    title: 'Đích đến: Bộ Tư thế',
+    text: 'Tim Hồng đầy và **cả hai cùng gật đầu** thì mở. Lá cuối: chọn 1 trong 3 lá úp.',
     accent: 'wine',
   },
   {
-    emoji: '🤍',
+    scene: 'control',
     title: 'Hai bạn luôn cầm lái',
-    text: 'Không thích lá nào thì **bỏ qua**, không ai ép. Muốn nghỉ thì **Tạm dừng**; chơi buổi tối thì bật **Phòng tối** cho dịu mắt.',
-    mood: 0.6,
+    text: 'Không thích thì **bỏ qua**, không ai ép. Nghe **từ dừng** là dừng ngay.',
+    chips: [
+      { icon: 'skip', label: 'Bỏ qua', tone: 'sky' },
+      { icon: 'pause', label: 'Tạm dừng', tone: 'sky' },
+      { icon: 'moon', label: 'Phòng tối', tone: 'amber' },
+    ],
     accent: 'pearl',
   },
 ];
+
+/** Words drawn inside the pictures, so both sides say the same (the events come from the chips). */
+export const WELCOME_SCENE_TEXT = {
+  remix: 'Biến tấu',
+} as const;
 
 export const WELCOME_TEXT = {
   label: 'Lời chào',
@@ -54,6 +97,9 @@ export const WELCOME_TEXT = {
   back: 'Quay lại',
   start: 'Chơi thôi!',
   replay: 'Xem lại lời chào',
+  /** The button in the corner of a picture: it stops the moving pictures, and starts them again. */
+  pause: 'Dừng hình',
+  play: 'Chạy hình',
   /** "Thẻ 2 trên 4", for screen readers and the dots. */
   position: (index: number, total: number) => `Thẻ ${index + 1} trên ${total}`,
 } as const;

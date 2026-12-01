@@ -5,16 +5,17 @@ import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react';
 import { WELCOME_SLIDES, WELCOME_TEXT, markWelcomeSeen, type WelcomeSlide } from '../data/welcomeGuide';
 import { splitEmphasis } from '../data/rulesGuide';
 import { DURATION, EASE_OUT, dialogPanelMotion } from '../utils/motionTokens';
-import { DEFAULT_OUTFITS } from '../utils/wardrobe';
 import { fireHeartConfetti } from '../utils/confetti';
 import { soundEngine } from '../utils/audio';
-import { OutfitFigure } from './OutfitFigure';
+import { ChipRow } from './rules/RuleBlocks';
+import { WelcomeArt } from './welcome/WelcomeArt';
 import { useDialogFocus } from './useDialogFocus';
 import { BUTTON_PRIMARY, FOCUS_RING } from './game/tableStyles';
 
 const ACCENTS: Record<WelcomeSlide['accent'], { glow: string; ring: string; title: string; strong: string }> = {
   rose: { glow: 'rgba(255,107,157,.30)', ring: 'border-rose-300/35', title: 'text-rose-100', strong: 'text-rose-200' },
   amber: { glow: 'rgba(212,175,55,.28)', ring: 'border-amber-300/35', title: 'text-amber-100', strong: 'text-amber-200' },
+  violet: { glow: 'rgba(139,92,246,.30)', ring: 'border-violet-300/35', title: 'text-violet-100', strong: 'text-violet-200' },
   wine: { glow: 'rgba(190,40,70,.34)', ring: 'border-rose-400/35', title: 'text-rose-100', strong: 'text-rose-200' },
   pearl: { glow: 'rgba(255,240,230,.20)', ring: 'border-white/25', title: 'text-white', strong: 'text-amber-100' },
 };
@@ -31,13 +32,16 @@ const Emphasis: React.FC<{ text: string; strongClass: string }> = ({ text, stron
 );
 
 /**
- * The first time a couple opens the game: four short cards with the two of them on each,
- * blushing a little more from card to card. Any way out (Chơi thôi, Bỏ qua, Esc, Back, a tap
- * beside the panel) remembers it, so it never comes back by itself.
+ * The first time a couple opens the game: five short cards on what makes it fun, in the style of
+ * "Cách chơi & luật phạt" (a looping picture, a numbered title, a line or two, the fun parts as
+ * chips). Any way out (Chơi thôi, Bỏ qua, Esc, Back, a tap beside the panel) remembers it, so it
+ * never comes back by itself.
  */
 export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const reduceMotion = Boolean(useReducedMotion());
   const [[index, direction], setPage] = useState<[number, number]>([0, 0]);
+  /** The pictures stopped with the button in their corner: it holds from card to card. */
+  const [paused, setPaused] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
   const titleId = useId();
@@ -67,7 +71,7 @@ export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); }
   };
 
-  // A whole `transform` string, so the words slide on the compositor (see motionTokens).
+  // A whole `transform` string, so the card slides on the compositor (see motionTokens).
   const slideMotion = reduceMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: DURATION.fast } }
     : {
@@ -108,27 +112,21 @@ export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             if (info.offset.x < -SWIPE_PX) go(index + 1);
             else if (info.offset.x > SWIPE_PX) go(index - 1);
           }}
-          className="touch-pan-y select-none px-6 pb-2 pt-6 text-center sm:px-8"
+          className="touch-pan-y select-none px-5 pb-2 pt-14 text-center sm:px-8"
         >
-          {/* The two stay on stage from card to card; only their blush and the hearts change. */}
-          <div className={`welcome-tour__stage ${index === 0 ? 'welcome-tour__stage--hello' : ''}`} aria-hidden="true">
-            <span key={index} className="welcome-tour__emoji">{slide.emoji}</span>
-            <div className="welcome-tour__figure welcome-tour__figure--left">
-              <OutfitFigure outfit={DEFAULT_OUTFITS[0]} mood={slide.mood} compact />
-            </div>
-            <div className="welcome-tour__figure welcome-tour__figure--right">
-              <OutfitFigure outfit={DEFAULT_OUTFITS[1]} mood={slide.mood} compact />
-            </div>
-            {Array.from({ length: Math.round(slide.mood * 6) }, (_, heart) => (
-              <Heart key={heart} className="welcome-tour__heart" style={{ '--heart': heart } as React.CSSProperties} />
-            ))}
-          </div>
-          {/* Only an entrance: waiting for the old words to leave made a turn feel slow. */}
+          {/* Only an entrance: waiting for the old card to leave made a turn feel slow. */}
           <motion.div key={index} {...slideMotion} className="welcome-tour__slide">
-            <h2 id={titleId} className={`mt-3 font-serif-romantic text-2xl font-bold sm:text-3xl ${accent.title}`}>{slide.title}</h2>
+            <WelcomeArt scene={slide.scene} paused={paused} onTogglePause={() => setPaused((value) => !value)} />
+            <h2 id={titleId} className={`mt-4 flex items-center justify-center gap-2 font-serif-romantic text-2xl font-bold sm:text-3xl ${accent.title}`}>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold-gradient font-sans text-sm font-extrabold text-neutral-950" aria-hidden="true">
+                {index + 1}
+              </span>
+              {slide.title}
+            </h2>
             <p id={textId} className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-neutral-100" aria-live="polite">
               <Emphasis text={slide.text} strongClass={accent.strong} />
             </p>
+            {slide.chips && <ChipRow chips={slide.chips} className="mt-3 justify-center" />}
           </motion.div>
         </motion.div>
 

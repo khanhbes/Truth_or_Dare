@@ -7,6 +7,9 @@
  * frame, which shows the whole step; a tap plays it again. With reduced motion only the last
  * frame is shown. Only transform and opacity move. The pictures are decoration: the sentence
  * next to each one says the same, so screen readers skip them.
+ *
+ * The welcome's looping pictures (components/welcome/WelcomeArt.tsx) use the same pieces and
+ * worklets, so they are exported.
  */
 import React, { useEffect, useId, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -43,8 +46,8 @@ export const ART_H = 92;
 const CARD_W = 34;
 const CARD_H = 48;
 /** The two cards of the first picture are bigger, so their words stay at 12 points. */
-const DRAW_W = 46;
-const DRAW_H = 64;
+export const DRAW_W = 46;
+export const DRAW_H = 64;
 
 /** How long each picture plays, as on the web. */
 const SCENE_MS: Record<GuideScene, number> = {
@@ -61,36 +64,36 @@ const SCENE_MS: Record<GuideScene, number> = {
 
 /* Worklets: how far a part is between two moments of the play (0–1), and the eases. */
 
-const seg = (p: number, from: number, to: number) => {
+export const seg = (p: number, from: number, to: number) => {
   'worklet';
   return Math.min(1, Math.max(0, (p - from) / (to - from)));
 };
-const easeOut = (t: number) => {
+export const easeOut = (t: number) => {
   'worklet';
   return 1 - (1 - t) ** 3;
 };
-const easeIn = (t: number) => {
+export const easeIn = (t: number) => {
   'worklet';
   return t * t * t;
 };
-const easeInOut = (t: number) => {
+export const easeInOut = (t: number) => {
   'worklet';
   return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
 };
 /** Grows a little past its size and settles. */
-const backOut = (t: number) => {
+export const backOut = (t: number) => {
   'worklet';
   const c = 1.70158;
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
 };
 /** Up and back down again: 0 → 1 → 0. */
-const bump = (t: number) => {
+export const bump = (t: number) => {
   'worklet';
   return Math.sin(Math.PI * t);
 };
 
 /** Appears between `from` and `to`: fades in, rises and grows with a little overshoot. */
-const usePop = (p: SharedValue<number>, from: number, to: number, rise = 6) => useAnimatedStyle(() => {
+export const usePop = (p: SharedValue<number>, from: number, to: number, rise = 6) => useAnimatedStyle(() => {
   const t = seg(p.get(), from, to);
   return {
     opacity: seg(p.get(), from, from + (to - from) * 0.4),
@@ -107,9 +110,9 @@ const useSwap = (p: SharedValue<number>, at: number) => ({
 /* ─────────────── Pieces ─────────────── */
 
 /** A style an Animated.View takes: plain, animated, or a list of both. */
-type MovingStyle = React.ComponentProps<typeof Animated.View>['style'];
+export type MovingStyle = React.ComponentProps<typeof Animated.View>['style'];
 
-const MiniBack: React.FC<{ kind?: 'standard' | 'position'; width?: number; height?: number }> = ({
+export const MiniBack: React.FC<{ kind?: 'standard' | 'position'; width?: number; height?: number }> = ({
   kind = 'standard', width = CARD_W, height = CARD_H,
 }) => {
   const standard = kind === 'standard';
@@ -127,7 +130,7 @@ const MiniBack: React.FC<{ kind?: 'standard' | 'position'; width?: number; heigh
   );
 };
 
-const Face: React.FC<{ kind: 'truth' | 'dare' }> = ({ kind }) => {
+export const Face: React.FC<{ kind: 'truth' | 'dare' }> = ({ kind }) => {
   const truth = kind === 'truth';
   const color = truth ? '#bfdbfe' : '#fecdd3';
   return (
@@ -146,7 +149,7 @@ const DoneCard: React.FC<{ left: number; top: number }> = ({ left, top }) => (
 );
 
 /** Tim Hồng: the heart and its bar. `fillStyle` moves the fill; otherwise it stays at `fill`. */
-const Meter: React.FC<{
+export const Meter: React.FC<{
   left: number; right: number; top: number;
   fill?: number; fillStyle?: MovingStyle; marks?: readonly number[];
 }> = ({ left, right, top, fill = 0.3, fillStyle, marks = [] }) => (
@@ -176,8 +179,8 @@ const WalletCount: React.FC<{ p: SharedValue<number>; at: number; style: MovingS
   );
 };
 
-/** A small rounded label that pops in (centred on its row when `centered`). */
-const Chip: React.FC<{ style: MovingStyle; tone: { bg: string; text: string }; icon?: React.ReactNode; text: string }> = ({ style, tone, icon, text }) => (
+/** A small rounded label that pops in. */
+export const Chip: React.FC<{ style: MovingStyle; tone: { bg: string; text: string }; icon?: React.ReactNode; text: string }> = ({ style, tone, icon, text }) => (
   <Animated.View style={[styles.chip, { backgroundColor: tone.bg }, style]}>
     {icon}
     <Text style={[styles.chipText, { color: tone.text }]}>{text}</Text>
@@ -493,18 +496,20 @@ const GLOWS: Record<GuideScene, readonly [string, number]> = {
   stars: ['#facc15', 0.2],
 };
 
-const ArtGlow: React.FC<{ scene: GuideScene }> = ({ scene }) => {
+/** The soft light from the top of a picture, in its colour and strength. */
+export const ArtGlow: React.FC<{ color: string; strength: number; width?: number; height?: number }> = ({
+  color, strength, width = ART_W, height = ART_H,
+}) => {
   const id = `rule-art-glow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [color, strength] = GLOWS[scene];
   return (
-    <Svg width={ART_W} height={ART_H} style={StyleSheet.absoluteFill}>
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
         <RadialGradient id={id} cx="50%" cy="0%" rx="60%" ry="95%" fx="50%" fy="0%">
           <Stop offset="0" stopColor={color} stopOpacity={strength} />
           <Stop offset="0.72" stopColor={color} stopOpacity={0} />
         </RadialGradient>
       </Defs>
-      <Rect x="0" y="0" width={ART_W} height={ART_H} fill={`url(#${id})`} />
+      <Rect x="0" y="0" width={width} height={height} fill={`url(#${id})`} />
     </Svg>
   );
 };
@@ -544,7 +549,7 @@ export const RuleArt: React.FC<{ scene: GuideScene; seen: boolean }> = ({ scene,
       style={[styles.art, { backgroundColor: '#1b1016' }]}
       testID={`rules-art-${scene}`}
     >
-      <ArtGlow scene={scene} />
+      <ArtGlow color={GLOWS[scene][0]} strength={GLOWS[scene][1]} />
       {/* A new key starts the figures again too (the progress above restarts the rest). */}
       <View key={run} style={[StyleSheet.absoluteFill, styles.untouchable]}>
         <ScenePicture scene={scene} p={progress} playing={playing} still={still} />
@@ -557,7 +562,7 @@ export const RuleArt: React.FC<{ scene: GuideScene; seen: boolean }> = ({ scene,
 };
 
 /** Fills its parent (StyleSheet.absoluteFillObject is gone from React Native). */
-const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
+export const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
 const styles = StyleSheet.create({
   untouchable: { pointerEvents: 'none' },

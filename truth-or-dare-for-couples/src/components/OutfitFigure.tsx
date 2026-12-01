@@ -50,6 +50,8 @@ const useFigureLife = (svgRef: React.RefObject<SVGSVGElement | null>) => {
       if (document.hidden || stillness?.matches || svg.getClientRects().length === 0) return;
       // The table stands still while a dialog covers it.
       if (document.documentElement.hasAttribute('data-dialog-open') && svg.closest('.game-stage')) return;
+      // So does a picture its viewer paused (the welcome's pause button).
+      if (svg.closest('[data-motion-paused]')) return;
       svg.querySelectorAll(selector).forEach((part) => part.animate?.(frames, options));
     };
     const blink = () => {

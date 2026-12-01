@@ -186,6 +186,9 @@ const APP_OWNED = {
   'components/ConfirmDialog.tsx': ['components/game/ConfirmDialog.tsx'],
   'components/QuickHide.tsx': ['components/game/QuickHide.tsx'],
   'components/WelcomeTour.tsx': ['components/WelcomeTour.tsx'],
+  // The looping pictures of the welcome, redone in Reanimated with the same timing.
+  'components/welcome/WelcomeArt.tsx': ['components/welcome/WelcomeArt.tsx'],
+  'components/welcome/welcome.css': ['components/welcome/WelcomeArt.tsx'],
   'components/PenaltyPrompt.tsx': ['components/dialogs/PenaltyPrompt.tsx'],
   'components/SummaryModal.tsx': ['components/SummaryModal.tsx'],
   // The 18+ tick of "Chơi lại như cũ" (the summary and the first screen).

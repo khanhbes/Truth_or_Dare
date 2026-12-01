@@ -4,7 +4,7 @@
  * the star prices, the order garments come off, notes and the golden rules.
  */
 import React from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -42,7 +42,7 @@ import { COLORS, FONTS } from '@/theme';
 import { ART_H, ART_W, RuleArt } from './RuleArt';
 
 /** The guide's icons by meaning; the web maps the same names to lucide-react. */
-const ICONS: Record<GuideIcon, LucideIcon> = {
+export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   layers: Layers,
   refresh: RefreshCw,
   zap: Zap,
@@ -115,6 +115,24 @@ const Grid: React.FC<{ columns: number; gap?: number; children: React.ReactNode[
   );
 };
 
+/** Small labelled icons in a row: the events of the rules, the fun parts of the welcome. */
+export const ChipRow: React.FC<{ chips: readonly { icon: GuideIcon; label: string; tone: GuideTone }[]; style?: StyleProp<ViewStyle> }> = ({
+  chips, style,
+}) => (
+  <View style={[styles.chips, style]}>
+    {chips.map((chip) => {
+      const Icon = GUIDE_ICONS[chip.icon];
+      const tone = TONES[chip.tone];
+      return (
+        <View key={chip.label} style={[styles.chip, { borderColor: tone.border, backgroundColor: tone.bg }]}>
+          <Icon size={14} color={tone.text} />
+          <Text style={styles.chipLabel}>{chip.label}</Text>
+        </View>
+      );
+    })}
+  </View>
+);
+
 /** A picture with its step number, title and one sentence; `linked` draws the line to the next step. */
 const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean; seen: boolean }> = ({ block, linked, seen }) => (
   <View style={styles.sceneRow}>
@@ -127,20 +145,7 @@ const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean; seen: boolea
         <Text style={styles.sceneTitle} accessibilityRole="header">{block.title}</Text>
       </View>
       <Rich text={block.text} style={styles.sceneText} />
-      {block.chips && (
-        <View style={styles.chips}>
-          {block.chips.map((chip) => {
-            const Icon = ICONS[chip.icon];
-            const tone = TONES[chip.tone];
-            return (
-              <View key={chip.label} style={[styles.chip, { borderColor: tone.border, backgroundColor: tone.bg }]}>
-                <Icon size={14} color={tone.text} />
-                <Text style={styles.chipLabel}>{chip.label}</Text>
-              </View>
-            );
-          })}
-        </View>
-      )}
+      {block.chips && <ChipRow chips={block.chips} />}
     </View>
     {linked && <View style={styles.storyLine} />}
   </View>
@@ -170,7 +175,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked
           <Text style={styles.blockTitle} accessibilityRole="header">{block.title}</Text>
           <Grid columns={columnsFor(width, block.items.length, 108)}>
             {block.items.map((item) => {
-              const Icon = ICONS[item.icon];
+              const Icon = GUIDE_ICONS[item.icon];
               const tone = TONES[item.tone];
               return (
                 <View key={item.title} style={styles.tool}>
@@ -187,7 +192,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked
       return (
         <View style={styles.prices}>
           {block.items.map((item, index) => {
-            const Icon = ICONS[item.icon];
+            const Icon = GUIDE_ICONS[item.icon];
             return (
               <View key={item.title} style={[styles.priceRow, index > 0 && styles.priceDivider]}>
                 <View style={styles.priceIcon}><Icon size={17} color={TONES.amber.text} /></View>
@@ -230,7 +235,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked
         </View>
       );
     case 'note': {
-      const Icon = ICONS[block.icon];
+      const Icon = GUIDE_ICONS[block.icon];
       const tone = TONES[block.tone];
       return (
         <View style={[styles.note, { borderColor: tone.border, backgroundColor: tone.bg }]}>

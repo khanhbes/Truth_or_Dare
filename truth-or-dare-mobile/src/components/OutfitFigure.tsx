@@ -71,6 +71,8 @@ export interface OutfitFigureProps {
   /** Room for the figure (the web sizes it with CSS). */
   width?: number;
   height?: number;
+  /** Stands still, as with reduced motion: a picture its viewer paused (the welcome). */
+  still?: boolean;
 }
 
 type GarmentMap = Partial<Record<GarmentSlot, GarmentConfig>>;
@@ -480,6 +482,7 @@ export const OutfitFigure: React.FC<OutfitFigureProps> = ({
   mood = 0,
   width = 110,
   height = 210,
+  still = false,
 }) => {
   const generatedId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const reduceMotion = Boolean(useReducedMotion());
@@ -536,7 +539,7 @@ export const OutfitFigure: React.FC<OutfitFigureProps> = ({
   // Put back on (an undo) before it is gone: it is simply worn again.
   const leavingNow = leaving.filter((item) => !visibleGarments[item.slot]);
 
-  const moving = !reduceMotion;
+  const moving = !reduceMotion && !still;
   const clock = useClock(moving);
   // The figure bounces as the garment leaves; the layers are dropped once they have faded.
   const bounce = useSharedValue(0);

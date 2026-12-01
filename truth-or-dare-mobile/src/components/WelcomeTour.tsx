@@ -1,82 +1,33 @@
 /**
- * The welcome cards of the first visit (web: components/WelcomeTour.tsx). Landscape: the two
- * figures on the left, the words and the buttons on the right. The words come from
- * shared/data/welcomeGuide.ts, like the web.
+ * The welcome cards of the first visit (web: components/WelcomeTour.tsx): five short cards on
+ * what makes the game fun, in the style of "Cách chơi & luật phạt". Landscape: the looping
+ * picture on the left; the numbered title, a line or two, the fun parts as chips, the dots and
+ * the buttons on the right. The words come from shared/data/welcomeGuide.ts, like the web.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInLeft,
-  FadeInRight,
-  ZoomIn,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from 'react-native-reanimated';
 import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react-native';
 import { WELCOME_SLIDES, WELCOME_TEXT, markWelcomeSeen, type WelcomeSlide } from '@/shared/data/welcomeGuide';
 import { splitEmphasis } from '@/shared/data/rulesGuide';
-import { DEFAULT_OUTFITS } from '@/shared/utils/wardrobe';
 import { fireHeartConfetti } from '@/utils/confetti';
 import { soundEngine } from '@/utils/audio';
 import { AppModal } from '@/components/AppModal';
-import { OutfitFigure } from '@/components/OutfitFigure';
+import { ChipRow } from '@/components/rules/RuleBlocks';
 import { TableButton } from '@/components/game/TableButton';
-import { FONTS } from '@/theme';
+import { WelcomeArt } from '@/components/welcome/WelcomeArt';
+import { COLORS, FONTS } from '@/theme';
 
 const ACCENTS: Record<WelcomeSlide['accent'], { border: string; glow: string; title: string; strong: string }> = {
   rose: { border: 'rgba(253,164,175,0.35)', glow: 'rgba(255,107,157,0.16)', title: '#ffe4e6', strong: '#fecdd3' },
   amber: { border: 'rgba(252,211,77,0.35)', glow: 'rgba(212,175,55,0.14)', title: '#fef3c7', strong: '#fde68a' },
+  violet: { border: 'rgba(196,181,253,0.35)', glow: 'rgba(139,92,246,0.16)', title: '#ede9fe', strong: '#ddd6fe' },
   wine: { border: 'rgba(251,113,133,0.35)', glow: 'rgba(190,40,70,0.18)', title: '#ffe4e6', strong: '#fecdd3' },
   pearl: { border: 'rgba(255,255,255,0.25)', glow: 'rgba(255,240,230,0.10)', title: '#ffffff', strong: '#fef3c7' },
 };
 
 /** A swipe longer than this turns the card. */
 const SWIPE_PX = 50;
-
-/** One heart drifting up from between the two, again and again. */
-const RisingHeart: React.FC<{ order: number; reduceMotion: boolean }> = ({ order, reduceMotion }) => {
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    progress.value = withDelay(order * 450, withRepeat(withTiming(1, { duration: 2800 }), -1, false));
-  }, [order, progress, reduceMotion]);
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.value < 0.2 ? progress.value * 4.5 : (1 - progress.value) * 1.1,
-    transform: [{ translateY: -72 * progress.value }, { scale: 0.6 + 0.5 * progress.value }],
-  }));
-  if (reduceMotion) return null;
-  return (
-    <Animated.View pointerEvents="none" style={[styles.heart, { left: `${50 + (order - 2.5) * 7}%` }, style]}>
-      <Heart size={15} color="#fb7185" fill="#fb7185" />
-    </Animated.View>
-  );
-};
-
-/** A figure that bobs gently; on the first card it hops in from its side. */
-const Bobbing: React.FC<{ side: 'left' | 'right'; hello: boolean; reduceMotion: boolean; children: React.ReactNode }> = ({
-  side, hello, reduceMotion, children,
-}) => {
-  const lift = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    lift.value = withDelay(side === 'right' ? 650 : 0, withRepeat(withSequence(withTiming(-4, { duration: 1300 }), withTiming(0, { duration: 1300 })), -1));
-  }, [lift, reduceMotion, side]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
-  const entering = reduceMotion || !hello
-    ? undefined
-    : (side === 'left' ? FadeInLeft : FadeInRight).springify().damping(11).delay(side === 'left' ? 0 : 80);
-  return (
-    <Animated.View entering={entering} style={style}>
-      {children}
-    </Animated.View>
-  );
-};
 
 interface WelcomeTourProps {
   visible: boolean;
@@ -85,21 +36,23 @@ interface WelcomeTourProps {
 
 export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) => {
   const reduceMotion = Boolean(useReducedMotion());
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [[index, direction], setPage] = useState<[number, number]>([0, 0]);
+  /** The pictures stopped with the button in their corner: it holds from card to card. */
+  const [paused, setPaused] = useState(false);
   const closing = useRef(false);
   const slide = WELCOME_SLIDES[index];
   const last = index === WELCOME_SLIDES.length - 1;
   const accent = ACCENTS[slide.accent];
-  // The panel and the figures follow the phone: a short landscape screen gets a smaller stage.
-  const figureHeight = Math.max(104, Math.min(190, height * 0.42));
-  const figureWidth = figureHeight * 0.52;
 
-  // Each time the tour opens it starts again from the first card.
+  // Each time the tour opens it starts again from the first card, the pictures moving.
   const [openedFor, setOpenedFor] = useState(visible);
   if (visible !== openedFor) {
     setOpenedFor(visible);
-    if (visible) setPage([0, 0]);
+    if (visible) {
+      setPage([0, 0]);
+      setPaused(false);
+    }
   }
   useEffect(() => {
     if (visible) closing.current = false;
@@ -131,19 +84,20 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
     },
   }), []);
 
-  const textEntering = reduceMotion
+  // Only an entrance: waiting for the old card to leave made a turn feel slow.
+  const entering = reduceMotion
     ? FadeIn.duration(120)
     : (direction < 0 ? FadeInLeft : FadeInRight).duration(280);
 
   return (
     <AppModal visible={visible} onRequestClose={() => close()} dismissOnBackdrop backdropColor="rgba(0, 0, 0, 0.8)">
       <View
-        style={[styles.card, { borderColor: accent.border, maxWidth: Math.min(660, width - 32) }]}
+        style={[styles.card, { borderColor: accent.border, maxWidth: Math.min(700, width - 32) }]}
         accessibilityViewIsModal
         testID="welcome-tour"
         {...swipe.panHandlers}
       >
-        <View style={[StyleSheet.absoluteFill, styles.glow, { backgroundColor: accent.glow }]} pointerEvents="none" />
+        <View style={[StyleSheet.absoluteFill, styles.glow, { backgroundColor: accent.glow }]} />
         <Pressable
           onPress={() => close()}
           style={styles.skip}
@@ -156,32 +110,24 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
         </Pressable>
 
         <View style={styles.row}>
-          {/* The two stay on stage from card to card; only the hearts grow. */}
-          <View style={[styles.stage, { height: figureHeight + 34 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Animated.Text key={index} entering={reduceMotion ? undefined : ZoomIn.springify().damping(9)} style={styles.emoji}>
-              {slide.emoji}
-            </Animated.Text>
-            <View style={styles.figures}>
-              <Bobbing side="left" hello={index === 0} reduceMotion={reduceMotion}>
-                <OutfitFigure outfit={DEFAULT_OUTFITS[0]} mood={slide.mood} compact width={figureWidth} height={figureHeight} />
-              </Bobbing>
-              <Bobbing side="right" hello={index === 0} reduceMotion={reduceMotion}>
-                <OutfitFigure outfit={DEFAULT_OUTFITS[1]} mood={slide.mood} compact width={figureWidth} height={figureHeight} />
-              </Bobbing>
-            </View>
-            {Array.from({ length: Math.round(slide.mood * 6) }, (_, heart) => (
-              <RisingHeart key={`${index}-${heart}`} order={heart} reduceMotion={reduceMotion} />
-            ))}
-          </View>
+          <Animated.View key={`art-${index}`} entering={entering}>
+            <WelcomeArt scene={slide.scene} paused={paused} onTogglePause={() => setPaused((value) => !value)} />
+          </Animated.View>
 
           <View style={styles.side}>
-            <Animated.View key={index} entering={textEntering}>
-              <Text style={[styles.title, { color: accent.title }]} accessibilityRole="header">{slide.title}</Text>
+            <Animated.View key={index} entering={entering}>
+              <View style={styles.titleRow}>
+                <View style={styles.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <Text style={styles.badgeText}>{index + 1}</Text>
+                </View>
+                <Text style={[styles.title, { color: accent.title }]} accessibilityRole="header">{slide.title}</Text>
+              </View>
               <Text style={styles.body} accessibilityLiveRegion="polite">
                 {splitEmphasis(slide.text).map((part, at) => (part.strong
                   ? <Text key={at} style={{ fontFamily: FONTS.bodyBold, color: accent.strong }}>{part.text}</Text>
                   : part.text))}
               </Text>
+              {slide.chips ? <ChipRow chips={slide.chips} style={styles.chips} /> : null}
             </Animated.View>
 
             <View style={styles.dots}>
@@ -239,7 +185,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
-  glow: { borderRadius: 26 },
+  glow: { borderRadius: 26, pointerEvents: 'none' },
   skip: {
     position: 'absolute',
     top: 8,
@@ -253,18 +199,25 @@ const styles = StyleSheet.create({
   },
   skipText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#e5e5e5' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  stage: { flex: 0.85, alignItems: 'center', justifyContent: 'flex-end' },
-  emoji: { position: 'absolute', top: 0, fontSize: 26, lineHeight: 32, zIndex: 2 },
-  figures: { flexDirection: 'row', alignItems: 'flex-end', gap: 0 },
-  heart: { position: 'absolute', bottom: '38%' },
-  side: { flex: 1.15, paddingTop: 22 },
-  title: { fontFamily: FONTS.serifBold, fontSize: 24, lineHeight: 30 },
+  side: { flex: 1, paddingTop: 22 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  badge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.goldGradientMid,
+  },
+  badgeText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: '#171717' },
+  title: { flexShrink: 1, fontFamily: FONTS.serifBold, fontSize: 22, lineHeight: 28 },
   body: { marginTop: 6, fontFamily: FONTS.bodyRegular, fontSize: 14.5, lineHeight: 21, color: '#f5f5f5' },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 12 },
+  chips: { marginTop: 10 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 10 },
   dotHit: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)' },
   dotActive: { width: 22, backgroundColor: '#fde68a' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   back: {
     width: 46,
     height: 46,

@@ -1364,7 +1364,7 @@
   --color-neutral-500: oklch(70.8% 0 0);
 }
 
-/* ----- Welcome: four short cards the first time, the two figures blushing more on each ----- */
+/* ----- Welcome: five short cards the first time; each looping picture is in components/welcome ----- */
 .welcome-tour__panel {
   background:
     radial-gradient(120% 70% at 50% 0%, var(--welcome-glow, rgba(255, 107, 157, .3)), transparent 70%),
@@ -1372,99 +1372,7 @@
   transition: background .5s ease;
 }
 
-.welcome-tour__stage {
-  --stage-h: clamp(8rem, 30vh, 13.5rem);
-  position: relative;
-  height: var(--stage-h);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0;
-}
-
-.welcome-tour__figure {
-  /* The figure is about twice as tall as wide; leave the top for the emoji. */
-  width: min(calc(var(--stage-h) * .45), calc((var(--stage-h) - 1.9rem) / 1.95));
-  animation: welcome-bob 2.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-.welcome-tour__figure .outfit-figure { width: 100%; }
-.welcome-tour__figure--left { margin-right: -.9rem; }
-.welcome-tour__figure--right { margin-left: -.9rem; animation-delay: -1.3s; }
-
-/* First card: the two of them hop in from either side, then lean in. */
-.welcome-tour__stage--hello .welcome-tour__figure--left {
-  animation: welcome-hop-left .7s cubic-bezier(.22, 1, .36, 1) both, welcome-bob 2.6s ease-in-out .7s infinite;
-}
-.welcome-tour__stage--hello .welcome-tour__figure--right {
-  animation: welcome-hop-right .7s cubic-bezier(.22, 1, .36, 1) .08s both, welcome-bob 2.6s ease-in-out -0.5s infinite;
-}
-
-.welcome-tour__emoji {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 2;
-  font-size: clamp(1.6rem, 5vh, 2.1rem);
-  line-height: 1;
-  animation: welcome-pop .55s cubic-bezier(.34, 1.56, .64, 1) .15s both, welcome-wiggle 3.2s ease-in-out .8s infinite;
-}
-
-.welcome-tour__heart {
-  position: absolute;
-  bottom: 38%;
-  left: calc(50% - .5rem + (var(--heart) - 2.5) * .7rem);
-  width: 1rem;
-  height: 1rem;
-  color: #fb7185;
-  fill: #fb7185;
-  opacity: 0;
-  animation: welcome-heart 2.8s ease-out calc(var(--heart) * .45s) infinite;
-  pointer-events: none;
-}
-
-@keyframes welcome-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes welcome-hop-left {
-  0% { opacity: 0; transform: translateX(-3.5rem) translateY(0) rotate(-8deg); }
-  55% { opacity: 1; transform: translateX(.3rem) translateY(-14px) rotate(3deg); }
-  100% { opacity: 1; transform: translateX(0) translateY(0) rotate(0); }
-}
-
-@keyframes welcome-hop-right {
-  0% { opacity: 0; transform: translateX(3.5rem) translateY(0) rotate(8deg); }
-  55% { opacity: 1; transform: translateX(-.3rem) translateY(-14px) rotate(-3deg); }
-  100% { opacity: 1; transform: translateX(0) translateY(0) rotate(0); }
-}
-
-@keyframes welcome-pop {
-  0% { opacity: 0; transform: translateX(-50%) scale(.3); }
-  100% { opacity: 1; transform: translateX(-50%) scale(1); }
-}
-
-@keyframes welcome-wiggle {
-  0%, 80%, 100% { transform: translateX(-50%) rotate(0); }
-  85% { transform: translateX(-50%) rotate(-12deg) scale(1.08); }
-  90% { transform: translateX(-50%) rotate(10deg) scale(1.08); }
-  95% { transform: translateX(-50%) rotate(-5deg); }
-}
-
-@keyframes welcome-heart {
-  0% { opacity: 0; transform: translateY(0) scale(.6); }
-  20% { opacity: .9; }
-  100% { opacity: 0; transform: translateY(-4.5rem) scale(1.1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .welcome-tour__figure,
-  .welcome-tour__stage--hello .welcome-tour__figure--left,
-  .welcome-tour__stage--hello .welcome-tour__figure--right { animation: none; }
-  .welcome-tour__emoji { animation: none; transform: translateX(-50%); }
-  .welcome-tour__heart { display: none; }
   .welcome-tour__panel { transition: none; }
 }
 

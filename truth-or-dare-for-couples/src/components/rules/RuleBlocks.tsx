@@ -35,8 +35,8 @@ import {
 } from '../../data/rulesGuide';
 import { RuleArt } from './ruleIllustrations';
 
-/** The guide's icons by meaning; the app maps the same names to lucide-react-native. */
-const ICONS: Record<GuideIcon, LucideIcon> = {
+/** The guide's icons by meaning (the welcome uses them too); the app maps the same names to lucide-react-native. */
+export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   layers: Layers,
   refresh: RefreshCw,
   zap: Zap,
@@ -113,6 +113,23 @@ const Rich: React.FC<{ text: string }> = ({ text }) => (
   </>
 );
 
+/** Small labelled icons in a row: the events of the rules, the fun parts of the welcome. */
+export const ChipRow: React.FC<{ chips: readonly { icon: GuideIcon; label: string; tone: GuideTone }[]; className?: string }> = ({
+  chips, className = '',
+}) => (
+  <ul className={`flex flex-wrap gap-1.5 ${className}`}>
+    {chips.map((chip) => {
+      const Icon = GUIDE_ICONS[chip.icon];
+      return (
+        <li key={chip.label} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${CHIP_TONES[chip.tone]}`}>
+          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="font-semibold text-white">{chip.label}</span>
+        </li>
+      );
+    })}
+  </ul>
+);
+
 /**
  * A picture with its step number, title and one sentence; `linked` draws the line to the next
  * step. Chips go under the words on wide screens, under the picture on phones.
@@ -137,19 +154,7 @@ const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean }> = ({ block
         </h3>
         <p className="mt-1 text-sm leading-snug text-neutral-300 sm:text-[15px]"><Rich text={block.text} /></p>
       </div>
-      {block.chips && (
-        <ul className="col-span-2 flex flex-wrap gap-1.5 max-[347px]:col-span-1 sm:col-span-1 sm:col-start-2">
-          {block.chips.map((chip) => {
-            const Icon = ICONS[chip.icon];
-            return (
-              <li key={chip.label} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${CHIP_TONES[chip.tone]}`}>
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="font-semibold text-white">{chip.label}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {block.chips && <ChipRow chips={block.chips} className="col-span-2 max-[347px]:col-span-1 sm:col-span-1 sm:col-start-2" />}
     </article>
   );
 };
@@ -175,7 +180,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; linked?: boolean }> =
           <h3 className="mb-2 text-[15px] font-bold text-white sm:text-lg">{block.title}</h3>
           <ul className={`grid grid-cols-2 gap-2 ${toolColumns(block.items.length)}`}>
             {block.items.map((item, index) => {
-              const Icon = ICONS[item.icon];
+              const Icon = GUIDE_ICONS[item.icon];
               const alone = block.items.length % 2 === 1 && index === block.items.length - 1;
               return (
                 <li
@@ -204,7 +209,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; linked?: boolean }> =
         <section className="rounded-3xl border border-amber-300/20 bg-amber-500/[0.04] px-2 py-1 sm:px-3">
           <ul className="divide-y divide-white/[0.06]">
             {block.items.map((item) => {
-              const Icon = ICONS[item.icon];
+              const Icon = GUIDE_ICONS[item.icon];
               return (
                 <li key={item.title} className="flex items-center gap-3 px-1 py-2.5">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-200" aria-hidden="true">
@@ -257,7 +262,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; linked?: boolean }> =
         </section>
       );
     case 'note': {
-      const Icon = ICONS[block.icon];
+      const Icon = GUIDE_ICONS[block.icon];
       return (
         <p className={`flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm leading-snug text-neutral-200 ${NOTE_TONES[block.tone]}`}>
           <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

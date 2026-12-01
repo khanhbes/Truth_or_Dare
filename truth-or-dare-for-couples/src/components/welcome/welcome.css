@@ -1,0 +1,940 @@
+/* ----- Lời chào: the looping pictures (WelcomeArt) -----
+   The frame and the pieces of the pictures of "Cách chơi & luật phạt" (rules.css), bigger, and
+   looping. Every moving part (.wa) runs the loop of its picture (--loop); its own moments are set
+   by its keyframes, which end where they start, so the loop has no seam. A pause (.is-paused)
+   stops them all together; with reduced motion (.welcome-art--still) they hold the moment
+   --still of the loop, the frame that says the most. Only transform and opacity move
+   (GAMEPLAY_VA_LOGIC.md 8.3); words inside are 12px or more.
+   Each picture sets its --loop and --still on .welcome-art.welcome-art--<scene>: two classes, so
+   they win over the defaults of .rule-art.welcome-art below. */
+
+.rule-art.welcome-art {
+  --art-w: 18rem;
+  --art-h: 10.5rem;
+  --card-w: 2.9rem;
+  --card-h: 4.05rem;
+  --fig-w: calc(var(--art-h) * .4);
+  --loop: 6s;
+  --still: .5;
+  border-radius: 1.25rem;
+  margin: 0 auto;
+}
+
+@media (max-width: 359px) {
+  .rule-art.welcome-art {
+    --art-w: 15.5rem;
+    --art-h: 9rem;
+    --card-w: 2.6rem;
+    --card-h: 3.65rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .rule-art.welcome-art {
+    --art-w: 20rem;
+    --art-h: 11.5rem;
+    --card-w: 3.1rem;
+    --card-h: 4.35rem;
+  }
+}
+
+.welcome-art .wa {
+  animation-duration: var(--loop);
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(.45, 0, .25, 1);
+  animation-fill-mode: both;
+}
+
+/* The figures' own swaying and breathing stop with the rest. */
+.welcome-art.is-paused .wa,
+.welcome-art.is-paused .outfit-figure__sway,
+.welcome-art.is-paused .outfit-figure__svg {
+  animation-play-state: paused;
+}
+
+.welcome-art--still .wa {
+  animation-play-state: paused !important;
+  animation-delay: calc(var(--loop) * var(--still) * -1) !important;
+}
+
+/* The button in the corner: stops the pictures and starts them again (WCAG 2.2.2). */
+.welcome-art__pause {
+  position: absolute;
+  top: .375rem;
+  right: .375rem;
+  z-index: 8;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px;
+  background: rgba(15, 8, 11, .72);
+  color: rgba(255, 255, 255, .85);
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.welcome-art__pause:hover {
+  background: rgba(15, 8, 11, .92);
+  color: #fff;
+}
+
+.welcome-art__pause:focus-visible {
+  outline: 2px solid #fcd34d;
+  outline-offset: 2px;
+}
+
+.welcome-art__pause svg {
+  width: .8rem;
+  height: .8rem;
+}
+
+/* One of the two. When their shirt comes off, the dressed figure lies on top and fades away. */
+.welcome-fig {
+  position: absolute;
+  width: var(--fig-w);
+}
+
+.welcome-fig .outfit-figure { width: 100%; }
+
+.welcome-fig__top {
+  position: absolute;
+  inset: 0;
+}
+
+/* ① hello: the two either side of the deck; a card turns over as Sự thật and goes to him, then
+   one as Thử thách goes to her; Tim Hồng moves up after each and starts again. */
+
+.welcome-art.welcome-art--hello {
+  --loop: 6s;
+  --still: .3;
+  --art-glow: rgba(251, 113, 133, .24);
+}
+
+.wh-fig { bottom: -.35rem; }
+
+.wh-fig--left {
+  left: 5%;
+  animation-name: wh-hop-1;
+}
+
+.wh-fig--right {
+  right: 5%;
+  animation-name: wh-hop-2;
+}
+
+.wh-deck,
+.wh-card {
+  position: absolute;
+  left: calc(50% - var(--card-w) / 2);
+  top: 12%;
+  width: var(--card-w);
+  height: var(--card-h);
+}
+
+.wh-deck .rule-mini-card,
+.wh-side .rule-mini-card {
+  left: 0;
+  top: 0;
+}
+
+.wh-deck__under {
+  opacity: .75;
+  transform: translate(3px, 3px) rotate(5deg);
+}
+
+.wh-card--1 { animation-name: wh-card-1; }
+.wh-card--2 { animation-name: wh-card-2; }
+
+.wh-side {
+  position: absolute;
+  inset: 0;
+}
+
+/* A turn drawn flat: the back narrows to nothing, then the face opens. */
+.wh-back--1 { animation-name: wh-back-1; }
+.wh-back--2 { animation-name: wh-back-2; }
+.wh-face--1 { animation-name: wh-face-1; }
+.wh-face--2 { animation-name: wh-face-2; }
+
+.wh-meter {
+  left: 30%;
+  right: 30%;
+  bottom: 7%;
+}
+
+.welcome-art .wh-fill {
+  animation-name: wh-fill;
+}
+
+.wh-heart {
+  position: absolute;
+  top: 30%;
+  width: .95rem;
+  height: .95rem;
+  color: #fb7185;
+  fill: #fb7185;
+}
+
+.wh-heart--1 {
+  left: 15%;
+  animation-name: wh-heart-1;
+}
+
+.wh-heart--2 {
+  right: 15%;
+  animation-name: wh-heart-2;
+}
+
+@keyframes wh-card-1 {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  3% { opacity: 1; transform: translate(0, 0) scale(1); }
+  9%, 36% { opacity: 1; transform: translate(0, -12%) scale(1.04); }
+  44%, 100% { opacity: 0; transform: translate(-165%, 55%) scale(.55); }
+}
+
+@keyframes wh-card-2 {
+  0%, 50% { opacity: 0; transform: translate(0, 0) scale(1); }
+  53% { opacity: 1; transform: translate(0, 0) scale(1); }
+  59%, 80% { opacity: 1; transform: translate(0, -12%) scale(1.04); }
+  88%, 100% { opacity: 0; transform: translate(165%, 55%) scale(.55); }
+}
+
+@keyframes wh-back-1 {
+  0%, 10% { transform: scaleX(1); }
+  14.5%, 100% { transform: scaleX(0); }
+}
+
+@keyframes wh-face-1 {
+  0%, 14.5% { transform: scaleX(0); }
+  19%, 100% { transform: scaleX(1); }
+}
+
+@keyframes wh-back-2 {
+  0%, 60% { transform: scaleX(1); }
+  64.5%, 100% { transform: scaleX(0); }
+}
+
+@keyframes wh-face-2 {
+  0%, 64.5% { transform: scaleX(0); }
+  69%, 100% { transform: scaleX(1); }
+}
+
+@keyframes wh-fill {
+  0%, 43% { transform: scaleX(.3); }
+  50%, 87% { transform: scaleX(.5); }
+  93%, 96% { transform: scaleX(.7); }
+  100% { transform: scaleX(.3); }
+}
+
+@keyframes wh-heart-1 {
+  0%, 43% { opacity: 0; transform: translateY(0) scale(.5); }
+  47% { opacity: 1; transform: translateY(-20%) scale(1.1); }
+  58%, 100% { opacity: 0; transform: translateY(-150%) scale(.9); }
+}
+
+@keyframes wh-heart-2 {
+  0%, 87% { opacity: 0; transform: translateY(0) scale(.5); }
+  91% { opacity: 1; transform: translateY(-20%) scale(1.1); }
+  99%, 100% { opacity: 0; transform: translateY(-150%) scale(.9); }
+}
+
+@keyframes wh-hop-1 {
+  0%, 42%, 52%, 100% { transform: translateY(0); }
+  46% { transform: translateY(-6%); }
+}
+
+@keyframes wh-hop-2 {
+  0%, 86%, 96%, 100% { transform: translateY(0); }
+  90% { transform: translateY(-6%); }
+}
+
+/* ② heat: 🌸 → 🔥 → 💋 light up in turn along a warm strip; his shirt, then hers, comes off
+   (outer garments only) and the blush deepens; they dress again for the next round. */
+
+.welcome-art.welcome-art--heat {
+  --loop: 6.4s;
+  --still: .8;
+  --art-glow: rgba(245, 158, 11, .26);
+}
+
+.wn-strip {
+  position: absolute;
+  left: 12%;
+  right: 24%;
+  top: 1.05rem;
+  height: .3rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fda4af, #f59e0b, #e11d48);
+  opacity: .8;
+}
+
+.wn-marker {
+  position: absolute;
+  left: 12%;
+  top: .85rem;
+  width: .7rem;
+  height: .7rem;
+  margin-left: -.35rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #1b1016;
+  animation-name: wn-marker;
+}
+
+.wn-dot {
+  position: absolute;
+  top: .4rem;
+  z-index: 1;
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-left: -.8rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #2a1820;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
+  font-size: .95rem;
+  line-height: 1;
+}
+
+.wn-dot--1 {
+  left: 12%;
+  animation-name: wn-dot-1;
+}
+
+.wn-dot--2 {
+  left: 44%;
+  animation-name: wn-dot-2;
+}
+
+.wn-dot--3 {
+  left: 76%;
+  animation-name: wn-dot-3;
+}
+
+.wn-pair {
+  position: absolute;
+  bottom: -.4rem;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+
+.wn-pair .welcome-fig,
+.wc-pair .welcome-fig {
+  position: relative;
+}
+
+.wn-pair .welcome-fig + .welcome-fig { margin-left: -.5rem; }
+
+.wn-top--1 { animation-name: wn-top-1; }
+.wn-top--2 { animation-name: wn-top-2; }
+
+.wn-spark {
+  position: absolute;
+  top: 46%;
+  width: 1rem;
+  height: 1rem;
+  color: #fcd34d;
+}
+
+.wn-spark--1 {
+  left: calc(50% - var(--fig-w) * .7);
+  animation-name: wn-spark-1;
+}
+
+.wn-spark--2 {
+  left: calc(50% + var(--fig-w) * .45);
+  animation-name: wn-spark-2;
+}
+
+.wn-heart {
+  position: absolute;
+  left: calc(50% - .5rem);
+  top: 40%;
+  width: 1rem;
+  height: 1rem;
+  color: #fb7185;
+  fill: #fb7185;
+  animation-name: wn-heart;
+}
+
+@keyframes wn-dot-1 {
+  0%, 26% { opacity: 1; transform: scale(1.15); }
+  32%, 92% { opacity: .45; transform: scale(.85); }
+  98%, 100% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes wn-dot-2 {
+  0%, 30% { opacity: .45; transform: scale(.85); }
+  36%, 58% { opacity: 1; transform: scale(1.15); }
+  64%, 100% { opacity: .45; transform: scale(.85); }
+}
+
+@keyframes wn-dot-3 {
+  0%, 60% { opacity: .45; transform: scale(.85); }
+  66%, 90% { opacity: 1; transform: scale(1.15); }
+  96%, 100% { opacity: .45; transform: scale(.85); }
+}
+
+@keyframes wn-marker {
+  0%, 6% { opacity: 1; transform: translateX(0); }
+  88% { opacity: 1; transform: translateX(calc(var(--art-w) * .64)); }
+  93% { opacity: 0; transform: translateX(calc(var(--art-w) * .64)); }
+  94% { opacity: 0; transform: translateX(0); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes wn-top-1 {
+  0%, 30% { opacity: 1; }
+  38%, 92% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+
+@keyframes wn-top-2 {
+  0%, 60% { opacity: 1; }
+  68%, 92% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+
+@keyframes wn-spark-1 {
+  0%, 30% { opacity: 0; transform: scale(.3) rotate(0); }
+  35% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+  44%, 100% { opacity: 0; transform: scale(.6) rotate(45deg); }
+}
+
+@keyframes wn-spark-2 {
+  0%, 60% { opacity: 0; transform: scale(.3) rotate(0); }
+  65% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+  74%, 100% { opacity: 0; transform: scale(.6) rotate(45deg); }
+}
+
+@keyframes wn-heart {
+  0%, 70% { opacity: 0; transform: translateY(0) scale(.5); }
+  75% { opacity: 1; transform: translateY(-15%) scale(1.15); }
+  90%, 100% { opacity: 0; transform: translateY(-150%) scale(.9); }
+}
+
+/* ③ surprise: Tim Hồng runs past 25 · 50 · 75, an event pops at each mark with its name, then
+   the extras of Biến tấu: blindfold, dice, the cards written for each other. */
+
+.welcome-art.welcome-art--surprise {
+  --loop: 7s;
+  --still: .86;
+  --art-glow: rgba(167, 139, 250, .26);
+}
+
+.ws-meter {
+  left: 7%;
+  right: 7%;
+  bottom: 12%;
+}
+
+.welcome-art .ws-fill {
+  animation-name: ws-fill;
+  animation-timing-function: linear;
+}
+
+/* Over the bar of Tim Hồng (after its heart), so the events sit on their marks. */
+.ws-lane {
+  position: absolute;
+  left: calc(7% + 1.2rem);
+  right: 7%;
+  bottom: calc(12% + 1.15rem);
+  height: 0;
+}
+
+.ws-pop {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-left: -.95rem;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.ws-pop svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.welcome-art .ws-label {
+  bottom: 2.3rem;
+  transform: translateX(-50%);
+}
+
+.ws-pop--1,
+.ws-label--1 { left: 25%; }
+
+.ws-pop--2,
+.ws-label--2 { left: 50%; }
+
+.ws-pop--3,
+.ws-label--3 { left: 75%; }
+
+.ws-pop--1 { animation-name: ws-pop-1; }
+.ws-pop--2 { animation-name: ws-pop-2; }
+.ws-pop--3 { animation-name: ws-pop-3; }
+.ws-label--1 { animation-name: ws-label-1; }
+.ws-label--2 { animation-name: ws-label-2; }
+.ws-label--3 { animation-name: ws-label-3; }
+
+.ws-tone--rose {
+  background: rgba(244, 63, 94, .32);
+  color: #ffe4e6;
+}
+
+.ws-tone--neutral {
+  background: rgba(255, 255, 255, .16);
+  color: #f5f5f5;
+}
+
+.ws-tone--amber {
+  background: rgba(245, 158, 11, .32);
+  color: #fef3c7;
+}
+
+.ws-remix {
+  position: absolute;
+  top: .7rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+}
+
+.welcome-art .ws-remix__tag {
+  position: relative;
+  background: rgba(167, 139, 250, .32);
+  color: #ede9fe;
+  animation-name: ws-remix-tag;
+}
+
+.ws-remix__icon {
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, .22);
+  color: #ddd6fe;
+}
+
+.ws-remix__icon svg {
+  width: .85rem;
+  height: .85rem;
+}
+
+.ws-remix__icon--1 { animation-name: ws-remix-1; }
+.ws-remix__icon--2 { animation-name: ws-remix-2; }
+.ws-remix__icon--3 { animation-name: ws-remix-3; }
+
+@keyframes ws-fill {
+  0% { opacity: 1; transform: scaleX(0); }
+  80%, 90% { opacity: 1; transform: scaleX(1); }
+  94% { opacity: 0; transform: scaleX(1); }
+  95% { opacity: 0; transform: scaleX(0); }
+  100% { opacity: 1; transform: scaleX(0); }
+}
+
+@keyframes ws-pop-1 {
+  0%, 19% { opacity: 0; transform: translateY(.4rem) scale(.4); }
+  23% { opacity: 1; transform: translateY(0) scale(1.15); }
+  26%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  93%, 100% { opacity: 0; transform: translateY(0) scale(.6); }
+}
+
+@keyframes ws-pop-2 {
+  0%, 39% { opacity: 0; transform: translateY(.4rem) scale(.4); }
+  43% { opacity: 1; transform: translateY(0) scale(1.15); }
+  46%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  93%, 100% { opacity: 0; transform: translateY(0) scale(.6); }
+}
+
+@keyframes ws-pop-3 {
+  0%, 59% { opacity: 0; transform: translateY(.4rem) scale(.4); }
+  63% { opacity: 1; transform: translateY(0) scale(1.15); }
+  66%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  93%, 100% { opacity: 0; transform: translateY(0) scale(.6); }
+}
+
+@keyframes ws-label-1 {
+  0%, 21% { opacity: 0; transform: translate(-50%, .3rem); }
+  25%, 37% { opacity: 1; transform: translate(-50%, 0); }
+  41%, 100% { opacity: 0; transform: translate(-50%, -.2rem); }
+}
+
+@keyframes ws-label-2 {
+  0%, 41% { opacity: 0; transform: translate(-50%, .3rem); }
+  45%, 57% { opacity: 1; transform: translate(-50%, 0); }
+  61%, 100% { opacity: 0; transform: translate(-50%, -.2rem); }
+}
+
+@keyframes ws-label-3 {
+  0%, 61% { opacity: 0; transform: translate(-50%, .3rem); }
+  65%, 74% { opacity: 1; transform: translate(-50%, 0); }
+  78%, 100% { opacity: 0; transform: translate(-50%, -.2rem); }
+}
+
+@keyframes ws-remix-tag {
+  0%, 74% { opacity: 0; transform: scale(.6); }
+  78%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.9); }
+}
+
+@keyframes ws-remix-1 {
+  0%, 77% { opacity: 0; transform: scale(.4); }
+  81%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.8); }
+}
+
+@keyframes ws-remix-2 {
+  0%, 79% { opacity: 0; transform: scale(.4); }
+  83%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.8); }
+}
+
+@keyframes ws-remix-3 {
+  0%, 81% { opacity: 0; transform: scale(.4); }
+  85%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.8); }
+}
+
+/* ④ finale: three ticks (Tim Hồng full, nothing left on, both agree), the Position deck lights
+   up, three cards fan out face down and the middle one lifts with a glint. */
+
+.welcome-art.welcome-art--finale {
+  --loop: 6.4s;
+  --still: .72;
+  --art-glow: rgba(190, 40, 70, .3);
+}
+
+.wf-checks {
+  position: absolute;
+  left: 7%;
+  top: 50%;
+  display: grid;
+  gap: .3rem;
+  transform: translateY(-50%);
+}
+
+.wf-check {
+  position: relative;
+  display: grid;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: #fda4af;
+}
+
+.wf-check > svg {
+  width: .85rem;
+  height: .85rem;
+}
+
+.wf-tick {
+  position: absolute;
+  right: -.3rem;
+  bottom: -.15rem;
+  display: grid;
+  width: .9rem;
+  height: .9rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #10b981;
+  color: #fff;
+}
+
+.wf-tick svg {
+  width: .6rem;
+  height: .6rem;
+}
+
+.wf-tick--1 { animation-name: wf-tick-1; }
+.wf-tick--2 { animation-name: wf-tick-2; }
+.wf-tick--3 { animation-name: wf-tick-3; }
+
+.wf-deck,
+.wf-fan {
+  left: calc(60% - var(--card-w) / 2);
+  top: calc(50% - var(--card-h) / 2 + .3rem);
+}
+
+.wf-glow {
+  position: absolute;
+  left: calc(60% - var(--card-w) * 1.3);
+  top: calc(50% - var(--card-w) * 1.3 + .3rem);
+  width: calc(var(--card-w) * 2.6);
+  height: calc(var(--card-w) * 2.6);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(247, 231, 176, .55), rgba(226, 194, 117, 0) 68%);
+  animation-name: wf-glow;
+}
+
+.wf-fan--1 { animation-name: wf-fan-1; }
+.wf-fan--2 { animation-name: wf-fan-2; }
+.wf-fan--3 { animation-name: wf-fan-3; }
+
+.wf-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: .45rem;
+}
+
+.wf-shine__bar {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 214, .6), transparent);
+  animation-name: wf-shine;
+}
+
+.wf-spark {
+  position: absolute;
+  left: calc(60% + var(--card-w) * .35);
+  top: calc(50% - var(--card-h) / 2 - .5rem);
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #fde68a;
+  animation-name: wf-spark;
+}
+
+@keyframes wf-tick-1 {
+  0%, 5% { opacity: 0; transform: scale(.3); }
+  9%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wf-tick-2 {
+  0%, 13% { opacity: 0; transform: scale(.3); }
+  17%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wf-tick-3 {
+  0%, 21% { opacity: 0; transform: scale(.3); }
+  25%, 90% { opacity: 1; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wf-glow {
+  0%, 26% { opacity: 0; transform: scale(.6); }
+  34% { opacity: 1; transform: scale(1.05); }
+  44%, 88% { opacity: .55; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wf-fan-1 {
+  0%, 38% { opacity: 0; transform: translateX(0) rotate(0); }
+  40% { opacity: 1; transform: translateX(0) rotate(0); }
+  50%, 88% { opacity: 1; transform: translateX(-118%) rotate(-10deg); }
+  95%, 100% { opacity: 0; transform: translateX(0) rotate(0); }
+}
+
+@keyframes wf-fan-2 {
+  0%, 38% { opacity: 0; transform: translateY(0) scale(1); }
+  40%, 54% { opacity: 1; transform: translateY(0) scale(1); }
+  62%, 88% { opacity: 1; transform: translateY(-16%) scale(1.08); }
+  95%, 100% { opacity: 0; transform: translateY(0) scale(1); }
+}
+
+@keyframes wf-fan-3 {
+  0%, 38% { opacity: 0; transform: translateX(0) rotate(0); }
+  40% { opacity: 1; transform: translateX(0) rotate(0); }
+  50%, 88% { opacity: 1; transform: translateX(118%) rotate(10deg); }
+  95%, 100% { opacity: 0; transform: translateX(0) rotate(0); }
+}
+
+@keyframes wf-shine {
+  0%, 62% { opacity: 0; transform: translateX(-120%) rotate(18deg); }
+  64% { opacity: 1; transform: translateX(-120%) rotate(18deg); }
+  76% { opacity: 1; transform: translateX(320%) rotate(18deg); }
+  78%, 100% { opacity: 0; transform: translateX(320%) rotate(18deg); }
+}
+
+@keyframes wf-spark {
+  0%, 62% { opacity: 0; transform: scale(.3) rotate(0); }
+  68% { opacity: 1; transform: scale(1.2) rotate(25deg); }
+  80% { opacity: 1; transform: scale(1) rotate(40deg); }
+  88%, 100% { opacity: 0; transform: scale(.6) rotate(60deg); }
+}
+
+/* ⑤ control: the two of them together. Bỏ qua sends a card away, Tạm dừng shows a pause,
+   Phòng tối dims the picture warm; each button stays lit once pressed. */
+
+.welcome-art.welcome-art--control {
+  --loop: 6.6s;
+  --still: .5;
+  --art-glow: rgba(255, 240, 230, .2);
+  --fig-w: calc(var(--art-h) * .33);
+}
+
+.wc-pair {
+  position: absolute;
+  left: 50%;
+  bottom: 2.35rem;
+  display: flex;
+  transform: translateX(-50%);
+}
+
+.wc-pair .welcome-fig + .welcome-fig { margin-left: -.3rem; }
+
+.wc-heart {
+  position: absolute;
+  left: calc(50% - .5rem);
+  bottom: calc(2.35rem + var(--fig-w) * .95);
+  width: 1rem;
+  height: 1rem;
+  color: #fb7185;
+  fill: #fb7185;
+  animation-name: wc-heart;
+}
+
+.wc-card {
+  left: 9%;
+  top: 16%;
+  z-index: 2;
+  animation-name: wc-card;
+}
+
+.wc-pause {
+  position: absolute;
+  right: 12%;
+  top: 22%;
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .25);
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, .4);
+  color: #e0f2fe;
+  animation-name: wc-pause;
+}
+
+.wc-pause svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.wc-dark {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(120% 90% at 50% 100%, rgba(120, 53, 15, .25), rgba(8, 3, 6, .62) 70%);
+  animation-name: wc-dark;
+}
+
+.wc-moon {
+  position: absolute;
+  left: 8%;
+  top: 12%;
+  z-index: 4;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: #fde68a;
+  fill: rgba(253, 230, 138, .5);
+  animation-name: wc-moon;
+}
+
+.wc-buttons {
+  position: absolute;
+  left: 50%;
+  bottom: .4rem;
+  z-index: 4;
+  display: flex;
+  gap: .75rem;
+  transform: translateX(-50%);
+}
+
+.wc-btn {
+  position: relative;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: #e5e5e5;
+}
+
+.wc-btn > svg {
+  position: relative;
+  width: .85rem;
+  height: .85rem;
+}
+
+.wc-btn__lit {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .35);
+  box-shadow: 0 0 .7rem rgba(56, 189, 248, .55);
+}
+
+.wc-btn__lit--1 { animation-name: wc-lit-1; }
+.wc-btn__lit--2 { animation-name: wc-lit-2; }
+
+.wc-btn__lit--3 {
+  background: rgba(245, 158, 11, .35);
+  box-shadow: 0 0 .7rem rgba(245, 158, 11, .5);
+  animation-name: wc-lit-3;
+}
+
+@keyframes wc-heart {
+  0%, 20%, 40%, 60%, 80%, 100% { transform: scale(1); }
+  10%, 30%, 50%, 70%, 90% { transform: scale(1.18); }
+}
+
+@keyframes wc-card {
+  0%, 3% { opacity: 0; transform: translateY(.4rem) rotate(0); }
+  8%, 16% { opacity: 1; transform: translateY(0) rotate(-4deg); }
+  28%, 100% { opacity: 0; transform: translate(-60%, -10%) rotate(-25deg); }
+}
+
+@keyframes wc-pause {
+  0%, 34% { opacity: 0; transform: scale(.4); }
+  39% { opacity: 1; transform: scale(1.12); }
+  43%, 56% { opacity: 1; transform: scale(1); }
+  62%, 100% { opacity: 0; transform: scale(.7); }
+}
+
+@keyframes wc-dark {
+  0%, 64% { opacity: 0; }
+  72%, 90% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+
+@keyframes wc-moon {
+  0%, 66% { opacity: 0; transform: scale(.5) rotate(-20deg); }
+  74%, 90% { opacity: 1; transform: scale(1) rotate(0); }
+  98%, 100% { opacity: 0; transform: scale(.5) rotate(-20deg); }
+}
+
+@keyframes wc-lit-1 {
+  0%, 3% { opacity: 0; transform: scale(.6); }
+  7%, 92% { opacity: 1; transform: scale(1); }
+  98%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wc-lit-2 {
+  0%, 33% { opacity: 0; transform: scale(.6); }
+  37%, 92% { opacity: 1; transform: scale(1); }
+  98%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes wc-lit-3 {
+  0%, 63% { opacity: 0; transform: scale(.6); }
+  67%, 92% { opacity: 1; transform: scale(1); }
+  98%, 100% { opacity: 0; transform: scale(.6); }
+}

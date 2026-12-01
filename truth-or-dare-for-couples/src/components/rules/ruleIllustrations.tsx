@@ -40,14 +40,16 @@ const SCENE_MS: Record<GuideScene, number> = {
   stars: 3000,
 };
 
-const MiniBack: React.FC<{ kind?: DeckKind; className?: string; children?: React.ReactNode }> = ({ kind = 'standard', className = '', children }) => (
+/* The pieces below are shared with the looping pictures of the welcome (components/welcome). */
+
+export const MiniBack: React.FC<{ kind?: DeckKind; className?: string; children?: React.ReactNode }> = ({ kind = 'standard', className = '', children }) => (
   <span className={`rule-mini-card ${className}`}>
     <CardBack kind={kind} label="" footer={false} />
     {children}
   </span>
 );
 
-const Face: React.FC<{ kind: 'truth' | 'dare' }> = ({ kind }) => (
+export const Face: React.FC<{ kind: 'truth' | 'dare' }> = ({ kind }) => (
   <span className={`rule-face rule-face--${kind}`}>
     {kind === 'truth' ? <MessageCircle /> : <Zap />}
     <span>{kind === 'truth' ? RULES_SCENE_TEXT.truth : RULES_SCENE_TEXT.dare}</span>
@@ -60,7 +62,7 @@ const DoneCard: React.FC<{ className: string }> = ({ className }) => (
   </span>
 );
 
-const Meter: React.FC<{ className: string; fillClassName?: string; marks?: readonly number[] }> = ({ className, fillClassName = '', marks = [] }) => (
+export const Meter: React.FC<{ className: string; fillClassName?: string; marks?: readonly number[] }> = ({ className, fillClassName = '', marks = [] }) => (
   <span className={`rule-meter ${className}`}>
     <Heart className="rule-meter__heart" />
     <span className="rule-meter__track">
