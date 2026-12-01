@@ -95,7 +95,6 @@ import {
   type JournalEntry,
 } from './utils/gameJournal';
 import { soundEngine } from './utils/audio';
-import { hasSeenWelcome, markWelcomeSeen } from './data/welcomeGuide';
 import { WelcomeTour } from './components/WelcomeTour';
 import { resolveUnlockedCardsOnLoad } from './utils/unlockSync';
 import {
@@ -221,7 +220,8 @@ export default function App() {
   const [quickHidden, setQuickHidden] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [guideRequestId, setGuideRequestId] = useState(0);
-  const [welcomeWanted, setWelcomeWanted] = useState(() => !hasSeenWelcome());
+  /** The welcome cards, on every page load until closed or skipped (see showWelcome). */
+  const [welcomeWanted, setWelcomeWanted] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [forceShowLoginScreen, setForceShowLoginScreen] = useState(false);
   const [gameEndReason, setGameEndReason] = useState<GameEndReason | null>(null);
@@ -1548,12 +1548,17 @@ export default function App() {
     setScreen('intro');
   };
 
-  // One extra history entry catches the Back button (and the phone's back
-  // gesture): it closes what is open or asks first, instead of leaving the site.
-  // The welcome cards: on the first screen, the first time, never over a game to resume.
+  // The welcome cards: once per page load (a reload shows them again), on the first screen, never
+  // over a game to resume. A load that goes elsewhere first (the table after a refresh) or finds a
+  // game to resume skips them, so they do not pop up later when the couple comes back here.
   const showWelcome = welcomeWanted && appMode === 'player' && Boolean(playerSession?.loggedIn)
     && !forceShowLoginScreen && screen === 'intro' && !resumableGame && !quickHidden
     && !showRules && !showJournal && !showAccountModal;
+  useEffect(() => {
+    if (welcomeWanted && (screen !== 'intro' || resumableGame)) setWelcomeWanted(false);
+  }, [welcomeWanted, screen, resumableGame]);
+  // One extra history entry catches the Back button (and the phone's back
+  // gesture): it closes what is open or asks first, instead of leaving the site.
   const overlayOpen = showWelcome || showRules || showAccountModal || showJournal || (showSummary && gameEndReason === null);
   const guardBack = appMode === 'player' && Boolean(playerSession?.loggedIn) && (screen !== 'intro' || overlayOpen);
   const guardBackRef = useRef(false);
@@ -1572,10 +1577,8 @@ export default function App() {
   }, [appMode, guardBack]);
   const handleBackRef = useRef<() => void>(() => {});
   handleBackRef.current = () => {
-    if (showWelcome) {
-      markWelcomeSeen();
-      setWelcomeWanted(false);
-    } else if (showRules) setShowRules(false);
+    if (showWelcome) setWelcomeWanted(false);
+    else if (showRules) setShowRules(false);
     else if (showJournal) setShowJournal(false);
     else if (showClosing) setClosingBackId((id) => id + 1);
     else if (showAccountModal) setShowAccountModal(false);
@@ -1697,6 +1700,8 @@ export default function App() {
             onOpenJournal={() => setShowJournal(true)}
             lastSetup={lastSetupSaved ? { player1, player2, settings } : null}
             onQuickStart={handleReplaySetup}
+            outfits={settings.outfits}
+            covered={overlayOpen}
           />
           </div>
         )}
@@ -1886,10 +1891,6 @@ export default function App() {
             onShowGuide={screen === 'game' ? () => {
               setShowRules(false);
               setGuideRequestId((id) => id + 1);
-            } : undefined}
-            onShowWelcome={screen === 'intro' ? () => {
-              setShowRules(false);
-              setWelcomeWanted(true);
             } : undefined}
           />
         )}

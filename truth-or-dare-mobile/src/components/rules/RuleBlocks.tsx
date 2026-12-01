@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   Feather,
+  Flame,
   HandHeart,
   Heart,
   HeartHandshake,
@@ -63,6 +64,7 @@ export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   target: Target,
   skip: SkipForward,
   cover: ScanEye,
+  flame: Flame,
 };
 
 /** The web's Tailwind tones as plain colours: text, border, background, soft fill. */
@@ -134,9 +136,9 @@ export const ChipRow: React.FC<{ chips: readonly { icon: GuideIcon; label: strin
 );
 
 /** A picture with its step number, title and one sentence; `linked` draws the line to the next step. */
-const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean; seen: boolean }> = ({ block, linked, seen }) => (
+const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean; inView: boolean }> = ({ block, linked, inView }) => (
   <View style={styles.sceneRow}>
-    <RuleArt scene={block.scene} seen={seen} />
+    <RuleArt scene={block.scene} inView={inView} />
     <View style={styles.sceneWords}>
       <View style={styles.sceneTitleRow}>
         {block.step !== undefined && (
@@ -153,10 +155,10 @@ const SceneRow: React.FC<{ block: ShownGuideScene; linked: boolean; seen: boolea
 
 /**
  * One block of the guide. `width`: the room it has. `linked`: a scene followed by another scene
- * of the numbered story. `seen`: the picture of a scene has come into view, so it plays.
+ * of the numbered story. `inView`: the picture of a scene is in view, so it loops.
  */
-export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked?: boolean; seen?: boolean }> = ({
-  block, width, linked = false, seen = false,
+export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked?: boolean; inView?: boolean }> = ({
+  block, width, linked = false, inView = false,
 }) => {
   switch (block.kind) {
     case 'lead':
@@ -168,7 +170,7 @@ export const RuleBlock: React.FC<{ block: ShownGuideBlock; width: number; linked
         </View>
       );
     case 'scene':
-      return <SceneRow block={block} linked={linked} seen={seen} />;
+      return <SceneRow block={block} linked={linked} inView={inView} />;
     case 'tools':
       return (
         <View>

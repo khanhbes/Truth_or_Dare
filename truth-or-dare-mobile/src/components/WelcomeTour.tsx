@@ -1,14 +1,15 @@
 /**
- * The welcome cards of the first visit (web: components/WelcomeTour.tsx): five short cards on
- * what makes the game fun, in the style of "Cách chơi & luật phạt". Landscape: the looping
- * picture on the left; the numbered title, a line or two, the fun parts as chips, the dots and
- * the buttons on the right. The words come from shared/data/welcomeGuide.ts, like the web.
+ * The welcome cards, each time the app starts (web: components/WelcomeTour.tsx, each page load):
+ * five short cards on what makes the game fun, in the style of "Cách chơi & luật phạt".
+ * Landscape: the looping picture on the left; the numbered title, a line or two, the fun parts as
+ * chips, the dots and the buttons on the right. The words come from
+ * shared/data/welcomeGuide.ts, like the web.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from 'react-native-reanimated';
 import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react-native';
-import { WELCOME_SLIDES, WELCOME_TEXT, markWelcomeSeen, type WelcomeSlide } from '@/shared/data/welcomeGuide';
+import { WELCOME_SLIDES, WELCOME_TEXT, type WelcomeSlide } from '@/shared/data/welcomeGuide';
 import { splitEmphasis } from '@/shared/data/rulesGuide';
 import { fireHeartConfetti } from '@/utils/confetti';
 import { soundEngine } from '@/utils/audio';
@@ -38,21 +39,16 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
   const reduceMotion = Boolean(useReducedMotion());
   const { width } = useWindowDimensions();
   const [[index, direction], setPage] = useState<[number, number]>([0, 0]);
-  /** The pictures stopped with the button in their corner: it holds from card to card. */
-  const [paused, setPaused] = useState(false);
   const closing = useRef(false);
   const slide = WELCOME_SLIDES[index];
   const last = index === WELCOME_SLIDES.length - 1;
   const accent = ACCENTS[slide.accent];
 
-  // Each time the tour opens it starts again from the first card, the pictures moving.
+  // Each time the tour opens it starts again from the first card.
   const [openedFor, setOpenedFor] = useState(visible);
   if (visible !== openedFor) {
     setOpenedFor(visible);
-    if (visible) {
-      setPage([0, 0]);
-      setPaused(false);
-    }
+    if (visible) setPage([0, 0]);
   }
   useEffect(() => {
     if (visible) closing.current = false;
@@ -61,7 +57,6 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
   const close = (celebrate = false) => {
     if (closing.current) return;
     closing.current = true;
-    markWelcomeSeen();
     if (celebrate) {
       soundEngine.play('match');
       if (!reduceMotion) fireHeartConfetti();
@@ -111,7 +106,7 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
 
         <View style={styles.row}>
           <Animated.View key={`art-${index}`} entering={entering}>
-            <WelcomeArt scene={slide.scene} paused={paused} onTogglePause={() => setPaused((value) => !value)} />
+            <WelcomeArt scene={slide.scene} />
           </Animated.View>
 
           <View style={styles.side}>

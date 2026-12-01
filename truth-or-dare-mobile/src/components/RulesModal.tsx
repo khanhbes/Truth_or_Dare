@@ -23,7 +23,6 @@ import {
 } from '@/shared/data/rulesGuide';
 import { APP_GUIDE_CONTEXT } from '@/content/appFeatures';
 import { PRIVACY_POLICY, TERMS_OF_USE, type LegalDocument } from '@/shared/data/legalText';
-import { WELCOME_TEXT } from '@/shared/data/welcomeGuide';
 import { COLORS, FONTS } from '@/theme';
 
 interface RulesModalProps {
@@ -33,8 +32,6 @@ interface RulesModalProps {
   inGame?: boolean;
   /** Shows the three steps on the table once more. */
   onShowGuide?: () => void;
-  /** Shows the welcome cards once more (from the first screen). */
-  onShowWelcome?: () => void;
 }
 
 const MUTED = '#d4d4d4';
@@ -46,10 +43,10 @@ const isLinked = (blocks: readonly ShownGuideBlock[], index: number) => {
   return block.kind === 'scene' && block.step !== undefined && next?.kind === 'scene' && next.step !== undefined;
 };
 
-/** A picture counts as seen once this much of it is in the scrolling window. */
-const SEEN_SHARE = 0.6;
+/** A picture plays while this much of it is in the scrolling window. */
+const VIEW_SHARE = 0.6;
 
-export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame = false, onShowGuide, onShowWelcome }) => {
+export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame = false, onShowGuide }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const tabs = useMemo(() => selectGuideTabs(APP_GUIDE_CONTEXT), []);
@@ -89,11 +86,6 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
           {onShowGuide && (
             <Pressable onPress={leaveWith(onShowGuide)} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-guide">
               <Text style={styles.secondaryButtonText}>{RULES_GUIDE_TEXT.showTableGuide}</Text>
-            </Pressable>
-          )}
-          {onShowWelcome && (
-            <Pressable onPress={leaveWith(onShowWelcome)} style={styles.secondaryButton} accessibilityRole="button" testID="rules-show-welcome">
-              <Text style={styles.secondaryButtonText}>{WELCOME_TEXT.replay}</Text>
             </Pressable>
           )}
           <Pressable
@@ -142,7 +134,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ visible, onClose, inGame
   );
 };
 
-/** The scrolling guide of one tab (or a legal page). Says to each picture when it comes into view. */
+/** The scrolling guide of one tab (or a legal page). Says to each picture whether it is in view. */
 const GuideContent: React.FC<{
   tab: ShownGuideTab;
   legal: LegalDocument['id'] | null;
@@ -153,27 +145,22 @@ const GuideContent: React.FC<{
   const pictureTops = useRef<Record<number, number>>({});
   /** The scrolling window: how far down it is and how tall. */
   const view = useRef({ top: 0, height: 0 });
-  /** Blocks whose picture has come into view: each plays once, when it first does. */
-  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set());
-  const seenRef = useRef<ReadonlySet<number>>(seen);
+  /** Blocks whose picture is in view now: those loop, the others wait. */
+  const [inView, setInView] = useState<ReadonlySet<number>>(() => new Set());
+  const inViewRef = useRef<ReadonlySet<number>>(inView);
 
-  const refreshSeen = () => {
+  const refreshInView = () => {
     const { top: windowTop, height: windowHeight } = view.current;
     if (!windowHeight) return;
-    let next: Set<number> | null = null;
+    const next = new Set<number>();
     for (const [key, y] of Object.entries(pictureTops.current)) {
-      const index = Number(key);
-      if (seenRef.current.has(index)) continue;
-      const inView = Math.min(y + ART_H, windowTop + windowHeight) - Math.max(y, windowTop);
-      if (inView >= ART_H * SEEN_SHARE) {
-        next = next ?? new Set(seenRef.current);
-        next.add(index);
-      }
+      const shown = Math.min(y + ART_H, windowTop + windowHeight) - Math.max(y, windowTop);
+      if (shown >= ART_H * VIEW_SHARE) next.add(Number(key));
     }
-    if (next) {
-      seenRef.current = next;
-      setSeen(next);
-    }
+    const was = inViewRef.current;
+    if (next.size === was.size && [...next].every((index) => was.has(index))) return;
+    inViewRef.current = next;
+    setInView(next);
   };
 
   return (
@@ -183,11 +170,11 @@ const GuideContent: React.FC<{
       onLayout={(event) => {
         setContentWidth(event.nativeEvent.layout.width);
         view.current.height = event.nativeEvent.layout.height;
-        refreshSeen();
+        refreshInView();
       }}
       onScroll={(event) => {
         view.current.top = event.nativeEvent.contentOffset.y;
-        refreshSeen();
+        refreshInView();
       }}
       scrollEventThrottle={64}
       showsVerticalScrollIndicator
@@ -209,10 +196,10 @@ const GuideContent: React.FC<{
               key={index}
               onLayout={block.kind === 'scene' ? (event) => {
                 pictureTops.current[index] = event.nativeEvent.layout.y;
-                refreshSeen();
+                refreshInView();
               } : undefined}
             >
-              <RuleBlock block={block} width={contentWidth - 32} linked={isLinked(tab.blocks, index)} seen={seen.has(index)} />
+              <RuleBlock block={block} width={contentWidth - 32} linked={isLinked(tab.blocks, index)} inView={inView.has(index)} />
             </View>
           ))}
           <View style={styles.legalLinks}>

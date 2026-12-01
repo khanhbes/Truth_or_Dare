@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check, X } from 'lucide-react';
-import { WELCOME_TEXT } from '../data/welcomeGuide';
 import {
   ALL_GUIDE_FEATURES,
   RULES_GUIDE_TEXT,
@@ -20,8 +19,6 @@ interface RulesModalProps {
   inGame?: boolean;
   /** Shows the three steps on the table once more. */
   onShowGuide?: () => void;
-  /** Shows the welcome cards once more (from the first screen). */
-  onShowWelcome?: () => void;
 }
 
 /**
@@ -39,7 +36,7 @@ const isLinked = (blocks: readonly ShownGuideBlock[], index: number) => {
 
 /* ─────────────── Dialog ─────────────── */
 
-export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false, onShowGuide, onShowWelcome }) => {
+export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false, onShowGuide }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
@@ -139,16 +136,6 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose, inGame = false,
               className="min-h-12 w-full rounded-full border border-white/20 bg-white/[0.05] px-5 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:max-w-60"
             >
               {RULES_GUIDE_TEXT.showTableGuide}
-            </button>
-          )}
-          {onShowWelcome && (
-            <button
-              type="button"
-              data-action="show-welcome"
-              onClick={onShowWelcome}
-              className="min-h-12 w-full rounded-full border border-white/20 bg-white/[0.05] px-5 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:max-w-60"
-            >
-              {WELCOME_TEXT.replay}
             </button>
           )}
           <button

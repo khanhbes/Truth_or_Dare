@@ -7,9 +7,11 @@ import { useDialogFocus } from './useDialogFocus';
 /**
  * Small "admin mode" switch for the player screens. Signed-in admins go
  * straight to the dashboard; everyone else first sees what will happen and
- * is then sent to the admin login (Cloudflare Access).
+ * is then sent to the admin login (Cloudflare Access). `quiet`: plain small
+ * words without a border, for the foot of the first screen, where players
+ * should hardly notice it.
  */
-export const AdminModeButton: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const AdminModeButton: React.FC<{ className?: string; quiet?: boolean }> = ({ className = '', quiet = false }) => {
   const [loggedIn, setLoggedIn] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const continueRef = useRef<HTMLButtonElement>(null);
@@ -32,7 +34,7 @@ export const AdminModeButton: React.FC<{ className?: string }> = ({ className = 
       <button
         type="button"
         onClick={() => (loggedIn ? goToAdmin() : setShowInfo(true))}
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/10 px-4 text-xs font-semibold text-neutral-300 transition-colors hover:border-amber-200/40 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${className}`}
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs transition-colors hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${quiet ? 'font-medium text-neutral-400' : 'border border-white/10 font-semibold text-neutral-300 hover:border-amber-200/40'} ${className}`}
       >
         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
         {loggedIn ? 'Chuyển sang trang Admin' : 'Chế độ Admin'}

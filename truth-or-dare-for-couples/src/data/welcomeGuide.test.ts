@@ -1,47 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  TABLE_GUIDE_SEEN_KEY,
-  WELCOME_SEEN_KEY,
-  WELCOME_SLIDES,
-  WELCOME_TEXT,
-  hasSeenWelcome,
-  markWelcomeSeen,
-} from './welcomeGuide';
-
-const memoryStorage = () => {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => { items.set(key, value); },
-    items,
-  };
-};
-
-test('a new device sees the welcome once', () => {
-  const storage = memoryStorage();
-  assert.equal(hasSeenWelcome(storage), false);
-  markWelcomeSeen(storage);
-  assert.equal(storage.items.get(WELCOME_SEEN_KEY), '1');
-  assert.equal(hasSeenWelcome(storage), true);
-});
-
-test('a couple that has played already does not get it', () => {
-  const storage = memoryStorage();
-  storage.setItem(TABLE_GUIDE_SEEN_KEY, '1');
-  assert.equal(hasSeenWelcome(storage), true);
-});
-
-test('broken or missing storage never shows it and never throws', () => {
-  const broken = {
-    getItem: () => { throw new Error('blocked'); },
-    setItem: () => { throw new Error('blocked'); },
-  };
-  assert.equal(hasSeenWelcome(broken), true);
-  assert.equal(hasSeenWelcome(null), true);
-  assert.doesNotThrow(() => markWelcomeSeen(broken));
-  assert.doesNotThrow(() => markWelcomeSeen(null));
-});
+import { WELCOME_SLIDES, WELCOME_TEXT } from './welcomeGuide';
 
 test('the cards are short, complete and each has its own picture', () => {
   assert.equal(WELCOME_SLIDES.length, 5);

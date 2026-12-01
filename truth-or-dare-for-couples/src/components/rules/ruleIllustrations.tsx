@@ -6,7 +6,6 @@ import {
   HeartHandshake,
   MessageCircle,
   Repeat2,
-  RotateCcw,
   Shirt,
   Sparkles,
   Star,
@@ -16,15 +15,16 @@ import {
 import { CardBack, type DeckKind } from '../game/CardBack';
 import { OutfitFigure } from '../OutfitFigure';
 import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '../../utils/wardrobe';
-import { RULES_GUIDE_TEXT, RULES_SCENE_TEXT, type GuideScene } from '../../data/rulesGuide';
+import { RULES_SCENE_TEXT, type GuideScene } from '../../data/rulesGuide';
 import './rules.css';
 
 /**
  * The small moving pictures of "Cách chơi & luật phạt", built from the table's own pieces:
- * card backs, the two figures, Tim Hồng, the stars. Each plays once when it comes into view
- * and rests on its last frame, which shows the whole step; a tap plays it again. With
- * reduced motion only the last frame is shown. The pictures are decoration: the sentence
- * next to each one says the same, so screen readers skip them.
+ * card backs, the two figures, Tim Hồng, the stars. Each loops while it is mostly in view: it
+ * plays, rests on its last frame (which shows the whole step), fades out and plays again from
+ * the start; out of view it stops. With reduced motion only the last frame is shown. The
+ * pictures are decoration: the sentence next to each one says the same, so screen readers skip
+ * them.
  */
 
 /** How long each picture plays, as in rules.css. */
@@ -213,50 +213,64 @@ const ScenePicture: React.FC<{ scene: GuideScene; playing: boolean; still: boole
   }
 };
 
-/** One picture: plays once when mostly in view, again on a tap; still with reduced motion. */
+/** How long a picture rests on its last frame before it fades out (rules.css), and the fade. */
+const REST_MS = 1800;
+const FADE_MS = 300;
+/** A picture plays while at least this share of it is in view. */
+const VIEW_SHARE = 0.6;
+
+/**
+ * One picture, looping while most of it is in view: it plays, rests on its last frame, fades out
+ * and plays again from the start. Out of view it stops; back in view it starts from the
+ * beginning. With reduced motion it shows its last frame, still.
+ */
 export const RuleArt: React.FC<{ scene: GuideScene }> = ({ scene }) => {
   const still = Boolean(useReducedMotion());
   const ref = useRef<HTMLDivElement>(null);
-  const canWatch = typeof IntersectionObserver !== 'undefined';
-  /** 0 while waiting to come into view; each play (the first one and every tap) adds one. */
-  const [run, setRun] = useState(canWatch ? 0 : 1);
-  const [restedRun, setRestedRun] = useState(-1);
+  /** Where nothing can tell, the picture counts as in view. */
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
+  /** Each time it comes into view (`visit`) and each play since (`run`) starts it again (a new key). */
+  const [play, setPlay] = useState({ visit: 0, run: 0 });
 
   useEffect(() => {
-    if (still || run > 0) return undefined;
     const node = ref.current;
-    if (!node) return undefined;
+    if (still || !node || typeof IntersectionObserver === 'undefined') return undefined;
+    let shown = false;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setRun(1);
-        observer.disconnect();
-      }
-    }, { threshold: 0.6 });
+      const entry = entries[entries.length - 1];
+      const visible = entry.isIntersecting && entry.intersectionRatio >= VIEW_SHARE;
+      if (visible === shown) return;
+      shown = visible;
+      setInView(visible);
+      if (visible) setPlay((current) => ({ visit: current.visit + 1, run: 0 }));
+    }, { threshold: [0, VIEW_SHARE] });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [still, run]);
+  }, [still]);
 
+  // Played, rested and faded out (rules.css times the fade): the next play.
   useEffect(() => {
-    if (still || run === 0) return undefined;
-    const timer = window.setTimeout(() => setRestedRun(run), SCENE_MS[scene]);
+    if (still || !inView) return undefined;
+    const timer = window.setTimeout(
+      () => setPlay((current) => ({ ...current, run: current.run + 1 })),
+      SCENE_MS[scene] + REST_MS + FADE_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [still, run, scene]);
+  }, [still, inView, play, scene]);
 
-  const playing = !still && run > 0;
+  const playing = !still && inView;
   return (
     <div
       ref={ref}
-      className={`rule-art rule-art--${scene} ${playing ? 'is-playing' : ''} ${still ? 'rule-art--still' : 'rule-art--replay'} ${restedRun === run ? 'is-rested' : ''}`}
+      className={`rule-art rule-art--${scene} ${still ? 'rule-art--still' : 'rule-art--loop'} ${playing ? 'is-playing' : ''}`}
+      style={{ '--rest-at': `${SCENE_MS[scene] + REST_MS}ms` } as React.CSSProperties}
       data-scene={scene}
       aria-hidden="true"
-      title={still ? undefined : RULES_GUIDE_TEXT.replay}
-      onClick={still ? undefined : () => setRun((count) => count + 1)}
     >
-      {/* A new key starts every animation inside from the beginning (the first play only unpauses them). */}
-      <div key={Math.max(1, run)} className="rule-art__picture">
+      {/* A new key starts every animation inside from the beginning; a play after the first fades in. */}
+      <div key={`${play.visit}-${play.run}`} className={`rule-art__picture ${play.run > 0 ? 'is-again' : ''}`}>
         <ScenePicture scene={scene} playing={playing} still={still} />
       </div>
-      {!still && <span className="rule-art__again"><RotateCcw /></span>}
     </div>
   );
 };

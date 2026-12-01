@@ -7,7 +7,7 @@
         "app/game.tsx",
         "state/AppData.tsx"
       ],
-      "webHash": "bbb2091bab0e13a2"
+      "webHash": "3463813ba7865aad"
     },
     "utils/cloudCatalog.ts": {
       "app": [
@@ -32,7 +32,7 @@
       "app": [
         "components/RulesModal.tsx"
       ],
-      "webHash": "553d43d48082470b"
+      "webHash": "6fdef383cb713a3d"
     },
     "components/ClosingRitual.tsx": {
       "app": [
@@ -236,7 +236,7 @@
       "app": [
         "components/WelcomeTour.tsx"
       ],
-      "webHash": "14f8ca8c065932ef"
+      "webHash": "7796dc0c3ee81372"
     },
     "utils/audio.ts": {
       "app": [
@@ -272,31 +272,31 @@
       "app": [
         "components/rules/RuleArt.tsx"
       ],
-      "webHash": "cc0256ac9ebfe1fe"
+      "webHash": "c783d0846de8c339"
     },
     "components/rules/rules.css": {
       "app": [
         "components/rules/RuleArt.tsx"
       ],
-      "webHash": "21a162a49b6da485"
+      "webHash": "1249a6be202b657f"
     },
     "components/rules/RuleBlocks.tsx": {
       "app": [
         "components/rules/RuleBlocks.tsx"
       ],
-      "webHash": "4897f63040e6b146"
+      "webHash": "3a92fe5d435beaf2"
     },
     "components/welcome/WelcomeArt.tsx": {
       "app": [
         "components/welcome/WelcomeArt.tsx"
       ],
-      "webHash": "6300c70d73889d83"
+      "webHash": "672a946487a3e90b"
     },
     "components/welcome/welcome.css": {
       "app": [
         "components/welcome/WelcomeArt.tsx"
       ],
-      "webHash": "107755fa9b4dc00e"
+      "webHash": "a8f1e9ac8fda93d9"
     },
     "components/SetupScreen.tsx": {
       "app": [
@@ -333,6 +333,18 @@
         "components/setup/SetupPages.tsx"
       ],
       "webHash": "b3e0ea027931799e"
+    },
+    "components/intro/IntroStage.tsx": {
+      "app": [
+        "components/intro/IntroStage.tsx"
+      ],
+      "webHash": "2f453a91726ce56f"
+    },
+    "components/intro/intro.css": {
+      "app": [
+        "components/intro/IntroStage.tsx"
+      ],
+      "webHash": "5a8cb49851a013ca"
     }
   }
 }

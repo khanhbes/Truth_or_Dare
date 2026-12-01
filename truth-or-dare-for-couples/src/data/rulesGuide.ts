@@ -71,7 +71,8 @@ export type GuideTone = 'rose' | 'amber' | 'violet' | 'emerald' | 'sky' | 'blue'
 /** Icons by meaning; each side maps them to its lucide icon (the same names on both). */
 export type GuideIcon =
   | 'layers' | 'refresh' | 'zap' | 'heartHandshake' | 'repeat' | 'sparkles' | 'shirt' | 'handHeart' | 'pause'
-  | 'stop' | 'feather' | 'undo' | 'eyeOff' | 'moon' | 'users' | 'swap' | 'eye' | 'target' | 'skip' | 'cover';
+  | 'stop' | 'feather' | 'undo' | 'eyeOff' | 'moon' | 'users' | 'swap' | 'eye' | 'target' | 'skip' | 'cover'
+  | 'flame';
 
 /**
  * The small animated pictures (web: components/rules/ruleIllustrations.tsx, app:
@@ -152,8 +153,6 @@ export const RULES_GUIDE_TEXT = {
   doneInGame: 'Đã hiểu, chơi tiếp',
   showTableGuide: 'Xem lại hướng dẫn trên bàn',
   close: 'Đóng luật chơi',
-  /** A tap on a picture plays it again (the web says so when the mouse is over it). */
-  replay: 'Chạm để xem lại',
   /** The arrow between outer garments and underwear in the outfits block. */
   then: 'rồi',
 } as const;

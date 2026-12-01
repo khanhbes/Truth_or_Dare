@@ -353,7 +353,7 @@ const runGame = async (browser, width, height, gameNumber) => {
     await clickText('Chơi ngay, không cần tài khoản', 'Chơi ngay');
     if (!(await waitFor('Bắt đầu chơi', 15_000))) return false;
     await sleep(900);
-    // The welcome cards of a new device: skip them half the time, read them through otherwise.
+    // The welcome cards, shown on every page load: skip them half the time, read them through otherwise.
     const skipWelcome = random() < 0.5;
     for (let step = 0; step < 6; step += 1) {
       const pressed = await evaluate(`(() => {

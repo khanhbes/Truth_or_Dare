@@ -1,6 +1,6 @@
 /**
- * The welcome a couple sees the first time they open the game: five short cards, before Setup,
- * each on what makes the game fun. It looks like "Cách chơi & luật phạt" (rulesGuide.ts): a
+ * The welcome a couple sees each time they open the game (each page load on the web, each start
+ * of the app): five short cards, before Setup, each on what makes the game fun. It looks like "Cách chơi & luật phạt" (rulesGuide.ts): a
  * moving picture made of the table's own pieces, a title, one or two short lines, and the fun
  * parts by name as small chips. Here the pictures loop.
  * The guide on the table (TableGuide) still points at the buttons in the first game.
@@ -96,43 +96,6 @@ export const WELCOME_TEXT = {
   next: 'Tiếp',
   back: 'Quay lại',
   start: 'Chơi thôi!',
-  replay: 'Xem lại lời chào',
-  /** The button in the corner of a picture: it stops the moving pictures, and starts them again. */
-  pause: 'Dừng hình',
-  play: 'Chạy hình',
   /** "Thẻ 2 trên 4", for screen readers and the dots. */
   position: (index: number, total: number) => `Thẻ ${index + 1} trên ${total}`,
 } as const;
-
-export const WELCOME_SEEN_KEY = 'tod_couples_welcome';
-/** Set by the guide on the table: whoever has played a game already knows the game. */
-export const TABLE_GUIDE_SEEN_KEY = 'tod_couples_table_guide';
-
-type FlagStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-const deviceStorage = (): FlagStorage | null => {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-};
-
-/** True when the welcome should stay away: seen, already played, or no storage to remember it. */
-export const hasSeenWelcome = (storage: FlagStorage | null = deviceStorage()): boolean => {
-  if (!storage) return true;
-  try {
-    return storage.getItem(WELCOME_SEEN_KEY) === '1' || storage.getItem(TABLE_GUIDE_SEEN_KEY) === '1';
-  } catch {
-    // Without storage it would come back every time.
-    return true;
-  }
-};
-
-export const markWelcomeSeen = (storage: FlagStorage | null = deviceStorage()): void => {
-  try {
-    storage?.setItem(WELCOME_SEEN_KEY, '1');
-  } catch {
-    // Not remembered; it still closes.
-  }
-};

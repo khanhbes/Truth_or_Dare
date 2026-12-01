@@ -126,19 +126,20 @@ Trò chơi gồm 4 trạng thái hành trình:
 
 ### 3.2d. Riêng tư, hướng dẫn và âm thanh
 - **Ẩn nhanh** (chỉ khi bật **Nút Ẩn nhanh** ở Thiết lập, mặc định tắt; nút con mắt hoặc phím `H`, kể cả khi đang mở hộp thoại): cả màn hình thành một trang "Ghi chú" có ngày hôm nay và một ô chữ gõ được (`data/quickNotes.ts`, dùng chung với app). Lần mở đầu có sẵn vài dòng việc vặt, những lần sau hiện đúng chữ đã gõ. Chữ tự lưu sau khoảng 300 ms và khi đóng trang, chỉ nằm trên máy này (khóa `tod_couples_quick_notes`). Tên và biểu tượng tab đổi theo, âm thanh tắt ngay, đồng hồ dừng, lá úp lại (nội dung rời khỏi DOM). Nút "Xong" hoặc `H` (khi không đang gõ trong ô chữ) đưa ván trở lại. Rời tab giữa ván luôn úp lá và dừng đồng hồ; tên tab chỉ đổi khi đã bật Ẩn nhanh.
-- **Bảng chào lần đầu** (`WelcomeTour`, chữ ở `data/welcomeGuide.ts`, web và app đọc chung): lần đầu vào màn đầu trên một máy, trước Thiết lập. Cùng phong cách "Cách chơi & luật phạt", nhấn vào điểm vui của trò chơi: 5 thẻ, mỗi thẻ một hình động chạy lặp, huy hiệu số vàng, tiêu đề, một hai câu có chữ đậm ở ý chính, có thẻ thêm chip.
+- **Lời chào** (`WelcomeTour`, chữ ở `data/welcomeGuide.ts`, web và app đọc chung): mỗi lần mở trò chơi (web: mỗi lần tải trang; app: mỗi lần mở app), ở màn đầu, trước Thiết lập. Cùng phong cách "Cách chơi & luật phạt", nhấn vào điểm vui của trò chơi: 5 thẻ, mỗi thẻ một hình động chạy lặp, huy hiệu số vàng, tiêu đề, một hai câu có chữ đậm ở ý chính, có thẻ thêm chip.
   - Các thẻ: Chào hai bạn! (rút Sự thật/Thử thách, Tim Hồng đầy thêm) · Nóng dần, cởi dần · Luôn có bất ngờ (chip Đoán ý nhau · Đổi vai · Nhân đôi, kèm Biến tấu) · Đích đến: Bộ Tư thế (chọn 1 trong 3 lá úp) · Hai bạn luôn cầm lái (chip Bỏ qua · Tạm dừng · Phòng tối).
   - Hình dựng từ chính các mảnh của bàn chơi (lá bài, Tim Hồng, hai nhân vật chibi). Mỗi hình là một vòng 6–7 giây, khung cuối trùng khung đầu nên lặp không giật; chỉ hình của thẻ đang xem chạy. Nhân vật chỉ bỏ áo ngoài (hai lớp hình mờ chuyển), đồ lót luôn còn. Chỉ transform và opacity chuyển động, chữ trong hình từ 12px.
-  - Nút ⏸ nhỏ ở góc hình dừng mọi chuyển động, kể cả nhịp đung đưa và chớp mắt của nhân vật (WCAG 2.2.2); bấm lại thì chạy tiếp. Trạng thái dừng giữ nguyên khi sang thẻ khác; mở lại lời chào thì hình chạy lại.
-  - Giảm chuyển động: mỗi hình đứng yên ở khoảnh khắc nói rõ nhất của vòng, không có nút dừng, đổi thẻ chỉ mờ chuyển.
-  - Lướt bằng nút, chấm tròn, phím ←/→ hoặc vuốt; "Chơi thôi!" bắn tim. Bỏ qua, Esc, Back hay chạm ra ngoài đều đóng và ghi nhớ (`tod_couples_welcome`); máy đã từng xem hướng dẫn trên bàn coi như đã xem; không hiện khi có ván dở. Xem lại bằng nút "Xem lại lời chào" trong Luật (mở từ màn đầu).
-  - Mã: web `components/welcome/` (`WelcomeArt.tsx`, `welcome.css`: mỗi phần chuyển động chạy theo vòng `--loop` của hình, dừng bằng `animation-play-state`, đứng yên bằng `animation-delay` âm theo `--still`); app `components/welcome/WelcomeArt.tsx` (Reanimated: một frame callback chạy vòng, mỗi phần đọc keyframes giống web).
+  - Không có nút dừng (chủ dự án chọn, 01/12): hình lặp liên tục. Ai cần hình đứng yên thì bật giảm chuyển động trong máy (WCAG 2.2.2).
+  - Giảm chuyển động: mỗi hình đứng yên ở khoảnh khắc nói rõ nhất của vòng, đổi thẻ chỉ mờ chuyển.
+  - Lướt bằng nút, chấm tròn, phím ←/→ hoặc vuốt; "Chơi thôi!" bắn tim. Bỏ qua, Esc, Back hay chạm ra ngoài đều đóng, và lời chào không hiện lại cho tới lần tải trang (app: lần mở app) sau. Máy không ghi nhớ đã xem, và không có nút "Xem lại lời chào".
+  - Không hiện khi có ván dở; tải lại giữa ván thì về thẳng bàn chơi. Hai trường hợp này bỏ qua lời chào của lần tải đó, nên nó không bật ra khi quay về màn đầu (web: `welcomeWanted` trong `App.tsx`; app: biến cấp module trong `app/index.tsx`).
+  - Mã: web `components/welcome/` (`WelcomeArt.tsx`, `welcome.css`: mỗi phần chuyển động chạy theo vòng `--loop` của hình, đứng yên bằng `animation-delay` âm theo `--still`); app `components/welcome/WelcomeArt.tsx` (Reanimated: một frame callback chạy vòng, mỗi phần đọc keyframes giống web).
 - **Hướng dẫn lần đầu** (`TableGuide`): ba bước ngay trên bàn ở lượt đầu của ván đầu tiên trên máy, bỏ qua được, xem lại trong Luật.
 - **Cách chơi & luật phạt** (`RulesModal`; chữ ở `data/rulesGuide.ts`, web và app đọc chung; hình ở `components/rules` của mỗi bên, cùng nhịp):
   - 4 thẻ. "Cách chơi" kể một ván bằng 7 cảnh đánh số. Mỗi cảnh có một hình động nhỏ dựng từ chính các thành phần của bàn chơi (lá bài, hai nhân vật, Tim Hồng, sao), một tiêu đề và một câu ngắn.
   - "Luật phạt", "Sao" và "An toàn" để tra nhanh: lưới icon, bảng giá sao, thứ tự cởi đồ và luật vàng. Ô nào tên đã đủ nghĩa thì không có chữ phụ.
   - Chỉ nói điều người chơi cần biết trước khi vào bàn. Thứ gì bàn chơi tự giải thích lúc nó xảy ra thì không nhắc: dải "Kèm theo", cách chơi từng sự kiện, câu hỏi nhịp ở 50%, Biến tấu (đã có ở Thiết lập), phần cuối ván.
-  - Mỗi hình chạy một lần khi vào tầm nhìn rồi dừng ở khung cuối, khung này tự nói đủ ý; chạm để xem lại. Giảm chuyển động thì chỉ hiện khung cuối. Hình chỉ dùng transform và opacity; chữ trong hình từ 12px.
+  - Hình lặp liên tục khi còn trong tầm nhìn (từ 60% trở lên): chạy cảnh, giữ khung cuối 1,8 giây (khung này tự nói đủ ý), mờ đi 0,3 giây rồi chạy lại từ đầu. Ra khỏi tầm nhìn thì dừng; vào lại thì chạy từ đầu. Không có kiểu chạm để xem lại. Giảm chuyển động thì chỉ hiện khung cuối. Hình chỉ dùng transform và opacity; chữ trong hình từ 12px.
   - Hình nhân vật chỉ bỏ đồ ngoài.
   - Bảng tỉ lệ và các con số tăng Tim Hồng không còn trong phần luật; Admin vẫn chỉnh ở trang Admin.
   - Mỗi nền tảng chỉ hiện phần nó có (`selectGuideTabs`). Test giữ bản web dưới 20% số chữ của bản 6 thẻ trước (1.762 → 313 âm tiết) và giới hạn độ dài từng câu.
@@ -255,6 +256,26 @@ Màn Thiết lập thành **5 trang ngắn**, thay cho trang cuộn dài của 3
   - App thêm: chip tóm tắt là `summary-players|levels|style|length|limits`; `setup-figure-1|2` (chạm nhân vật), `avatar-1|2`, `name-1|2`, `outfit-of-1|2`, `outfit-slot-<món>`, `outfit-toggle-<món>`, `setup-art-<trang>`, `setup-page-<trang>`, `setup-page-title`, `level-<mức>`, `draw-<cách>`.
   - Các `data-field` cũ vẫn giữ.
   - `scripts/smoke-game.mjs` đi qua 5 trang bằng `setup-next`; với `--style remix` thì chọn Biến tấu ở trang 4.
+
+### 3.2h. Trang chủ sân khấu (01/12)
+Màn đầu trước đây gần như chỉ có chữ. Giờ nó có một sân khấu hoạt hình bên cạnh chữ. Chủ dự án chọn: bố cục sân khấu hai cột, thanh trên cùng gọn lại, 3 điểm nhấn thay cho chip, nút Chế độ Admin nhỏ lại, nền ánh đèn ấm; làm cả web và app.
+- **Chữ:** `data/homeGuide.ts` (dùng chung với app) giữ phụ đề, 3 điểm nhấn (Nóng dần · Cởi dần · Bộ Tư thế, icon Flame · Shirt · Sparkles), chữ nút "Bắt đầu chơi" và dòng 18+. `homeGuide.test.ts` kiểm số điểm nhấn và độ dài chữ.
+- **Bố cục web** (`IntroScreen.tsx`, khối `.intro-screen` trong `index.css`):
+  - Thanh trên: Nhạc bên trái; Bộ sưu tập và Tài khoản (hoặc Đăng nhập) bên phải, cùng một kiểu nút. Nút tài khoản có viền vàng nhạt. Dưới 420px, Bộ sưu tập chỉ còn icon.
+  - Từ 1024px, hoặc điện thoại xoay ngang: hai cột, chữ bên trái, sân khấu bên phải. Hẹp hơn thì sân khấu nằm trên tiêu đề.
+  - Cột chữ: tiêu đề vàng, phụ đề, hàng 3 điểm nhấn (không viền, không nền, để không trông như nút), nút chính hoặc thẻ "Ván đang chơi dở" / "Chơi như lần trước", rồi "Cách chơi & luật phạt" và "Nhật ký". Ngọn nến, 3 chip mức độ và câu mô tả đã bỏ; Chế độ Admin vẫn có câu riêng.
+  - Chân trang: dòng 18+; "Chế độ Admin" là chữ nhỏ, mờ (`AdminModeButton quiet`), vùng chạm vẫn từ 44px.
+  - Nút chính luôn thấy ngay, không cần cuộn, ở 390×664, 390×844, 1366×768 và 1920×1080, với cả 3 trạng thái (mới, có ván dở, chơi như lần trước). Màn thấp thì sân khấu nhỏ lại.
+  - Điện thoại đang hiện thẻ (`data-card="saved|replay"`): hai bạn đã từng chơi, nên hàng điểm nhấn nhường chỗ cho thẻ. Sân khấu ẩn khi màn cao từ 760px trở xuống (thẻ ván dở) hoặc từ 820px trở xuống (thẻ "Chơi như lần trước", thẻ cao hơn vì có ô 18+). Từ 700px trở xuống, thẻ "Chơi như lần trước" còn bỏ dòng phụ đề. Nhờ vậy cả 3 trạng thái vừa một màn từ 664px trở lên (390×664 là iPhone 12–14 khi Safari hiện thanh công cụ).
+- **Sân khấu** (web `components/intro/IntroStage.tsx` và `intro.css`; app `components/intro/IntroStage.tsx`, cùng nhịp):
+  - Hai nhân vật chibi mặc trang phục của thiết lập gần nhất (`settings.outfits`) và luôn mặc đủ đồ. Hai người đứng hai bên bộ bài, dưới vầng sáng ấm, có vệt sáng dưới chân và 3 lá mờ trôi chậm phía sau.
+  - Vòng 9 giây: một lá bật lên, lật thành Sự thật và bay về người bên trái; Tim Hồng nhích lên, tim bay ra. Rồi lá Thử thách bay về người bên phải. Cuối vòng mọi thứ trở về như đầu nên lặp không giật.
+  - Nhân vật đung đưa, thở và chớp mắt. Khi màn hiện, hai người nhún vào một lần.
+  - Sân khấu dừng khi có bảng che (lời chào, luật, nhật ký, tài khoản). Web dùng `overlayOpen`; app dừng cả khi màn khác ở phía trước. Lần nhún vào chờ tới khi màn hiện ra.
+  - Giảm chuyển động: sân khấu đứng yên ở lúc lá Sự thật đang mở (24% vòng).
+  - Chỉ transform và opacity chuyển động; chữ trong hình từ 12px. Sân khấu là hình trang trí nên trình đọc màn hình bỏ qua.
+- **App (xoay ngang):** ô trái (44%) là sân khấu, tỉ lệ 1,32. Trên điện thoại (rộng dưới 1000) có thẻ "Chơi như lần trước" thì ô này còn 36%, để ô 18+ trong thẻ đủ chỗ. Ô phải là tiêu đề, phụ đề, điểm nhấn, nút hoặc thẻ, rồi Luật và Nhật ký. Thanh trên có Nhạc (khi app có nhạc) và Bộ sưu tập. Chân trang có dòng 18+, ẩn khi màn thấp. App chưa có tài khoản, nên `IntroScreen` vẫn nằm trong `NOT_YET_PORTED` của `sync-shared`.
+- **Móc cho bot:** web `data-action="intro-start"`, `replay-card`, `replay-start`, `replay-change`, `journal`; app `testID` `intro-stage`, `intro-highlights`, `intro-adult`, cùng các tên cũ (`start`, `saved-game`, `resume`, `discard-saved`, `open-rules`, `journal`, `open-collection`).
 
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.

@@ -1,10 +1,10 @@
 /* ----- Lời chào: the looping pictures (WelcomeArt) -----
    The frame and the pieces of the pictures of "Cách chơi & luật phạt" (rules.css), bigger, and
-   looping. Every moving part (.wa) runs the loop of its picture (--loop); its own moments are set
-   by its keyframes, which end where they start, so the loop has no seam. A pause (.is-paused)
-   stops them all together; with reduced motion (.welcome-art--still) they hold the moment
-   --still of the loop, the frame that says the most. Only transform and opacity move
-   (GAMEPLAY_VA_LOGIC.md 8.3); words inside are 12px or more.
+   looping without end. Every moving part (.wa) runs the loop of its picture (--loop); its own
+   moments are set by its keyframes, which end where they start, so the loop has no seam. With
+   reduced motion (.welcome-art--still) they hold the moment --still of the loop, the frame that
+   says the most. Only transform and opacity move (GAMEPLAY_VA_LOGIC.md 8.3); words inside are
+   12px or more.
    Each picture sets its --loop and --still on .welcome-art.welcome-art--<scene>: two classes, so
    they win over the defaults of .rule-art.welcome-art below. */
 
@@ -45,48 +45,9 @@
   animation-fill-mode: both;
 }
 
-/* The figures' own swaying and breathing stop with the rest. */
-.welcome-art.is-paused .wa,
-.welcome-art.is-paused .outfit-figure__sway,
-.welcome-art.is-paused .outfit-figure__svg {
-  animation-play-state: paused;
-}
-
 .welcome-art--still .wa {
   animation-play-state: paused !important;
   animation-delay: calc(var(--loop) * var(--still) * -1) !important;
-}
-
-/* The button in the corner: stops the pictures and starts them again (WCAG 2.2.2). */
-.welcome-art__pause {
-  position: absolute;
-  top: .375rem;
-  right: .375rem;
-  z-index: 8;
-  display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 999px;
-  background: rgba(15, 8, 11, .72);
-  color: rgba(255, 255, 255, .85);
-  transition: background-color .2s ease, color .2s ease;
-}
-
-.welcome-art__pause:hover {
-  background: rgba(15, 8, 11, .92);
-  color: #fff;
-}
-
-.welcome-art__pause:focus-visible {
-  outline: 2px solid #fcd34d;
-  outline-offset: 2px;
-}
-
-.welcome-art__pause svg {
-  width: .8rem;
-  height: .8rem;
 }
 
 /* One of the two. When their shirt comes off, the dressed figure lies on top and fades away. */

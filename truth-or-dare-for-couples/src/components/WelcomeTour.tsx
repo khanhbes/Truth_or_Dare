@@ -2,7 +2,7 @@ import React, { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react';
-import { WELCOME_SLIDES, WELCOME_TEXT, markWelcomeSeen, type WelcomeSlide } from '../data/welcomeGuide';
+import { WELCOME_SLIDES, WELCOME_TEXT, type WelcomeSlide } from '../data/welcomeGuide';
 import { splitEmphasis } from '../data/rulesGuide';
 import { DURATION, EASE_OUT, dialogPanelMotion } from '../utils/motionTokens';
 import { fireHeartConfetti } from '../utils/confetti';
@@ -32,16 +32,14 @@ const Emphasis: React.FC<{ text: string; strongClass: string }> = ({ text, stron
 );
 
 /**
- * The first time a couple opens the game: five short cards on what makes it fun, in the style of
- * "Cách chơi & luật phạt" (a looping picture, a numbered title, a line or two, the fun parts as
- * chips). Any way out (Chơi thôi, Bỏ qua, Esc, Back, a tap beside the panel) remembers it, so it
- * never comes back by itself.
+ * Each time the game is opened (App.tsx: once per page load, on the first screen): five short
+ * cards on what makes it fun, in the style of "Cách chơi & luật phạt" (a looping picture, a
+ * numbered title, a line or two, the fun parts as chips). Any way out (Chơi thôi, Bỏ qua, Esc,
+ * Back, a tap beside the panel) closes it until the next load.
  */
 export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const reduceMotion = Boolean(useReducedMotion());
   const [[index, direction], setPage] = useState<[number, number]>([0, 0]);
-  /** The pictures stopped with the button in their corner: it holds from card to card. */
-  const [paused, setPaused] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
   const titleId = useId();
@@ -53,7 +51,6 @@ export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const close = (celebrate = false) => {
     if (closing.current) return;
     closing.current = true;
-    markWelcomeSeen();
     if (celebrate) {
       soundEngine.play('match');
       if (!reduceMotion) fireHeartConfetti();
@@ -116,7 +113,7 @@ export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         >
           {/* Only an entrance: waiting for the old card to leave made a turn feel slow. */}
           <motion.div key={index} {...slideMotion} className="welcome-tour__slide">
-            <WelcomeArt scene={slide.scene} paused={paused} onTogglePause={() => setPaused((value) => !value)} />
+            <WelcomeArt scene={slide.scene} />
             <h2 id={titleId} className={`mt-4 flex items-center justify-center gap-2 font-serif-romantic text-2xl font-bold sm:text-3xl ${accent.title}`}>
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold-gradient font-sans text-sm font-extrabold text-neutral-950" aria-hidden="true">
                 {index + 1}

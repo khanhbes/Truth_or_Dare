@@ -3,16 +3,16 @@
  * (ruleIllustrations.tsx and rules.css) redone in Reanimated, with the same timing.
  *
  * Built from the table's own pieces: card backs, the two figures, Tim Hồng, the stars. A picture
- * plays once when it comes into view (RulesModal says when: `seen`), then rests on its last
- * frame, which shows the whole step; a tap plays it again. With reduced motion only the last
- * frame is shown. Only transform and opacity move. The pictures are decoration: the sentence
- * next to each one says the same, so screen readers skip them.
+ * loops while it is in view (RulesModal says when: `inView`): it plays, rests on its last frame
+ * (which shows the whole step), fades out and plays again from the start. With reduced motion
+ * only the last frame is shown. Only transform and opacity move. The pictures are decoration:
+ * the sentence next to each one says the same, so screen readers skip them.
  *
  * The welcome's looping pictures (components/welcome/WelcomeArt.tsx) use the same pieces and
  * worklets, so they are exported.
  */
 import React, { useEffect, useId, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -29,7 +29,6 @@ import {
   HeartHandshake,
   MessageCircle,
   Repeat2,
-  RotateCcw,
   Shirt,
   Sparkles,
   Star,
@@ -514,35 +513,57 @@ export const ArtGlow: React.FC<{ color: string; strength: number; width?: number
   );
 };
 
-/** One picture: plays once when `seen`, again on a tap; still with reduced motion. */
-export const RuleArt: React.FC<{ scene: GuideScene; seen: boolean }> = ({ scene, seen }) => {
+/** How long a picture rests on its last frame before it fades out, and the fade (as on the web). */
+const REST_MS = 1800;
+const FADE_MS = 300;
+
+/**
+ * One picture, looping while `inView`: it plays, rests on its last frame, fades out and plays
+ * again from the start. Out of view it waits on its first frame; back in view it starts from the
+ * beginning. With reduced motion it shows its last frame, still.
+ */
+export const RuleArt: React.FC<{ scene: GuideScene; inView: boolean }> = ({ scene, inView }) => {
   const still = Boolean(useReducedMotion());
-  /** Taps so far: each one plays the picture again from the start. */
-  const [run, setRun] = useState(0);
-  const [restedRun, setRestedRun] = useState(-1);
-  const started = seen || run > 0;
+  const playing = inView && !still;
+  /** Each time it comes into view (`visit`) and each play since (`run`) starts it again (a new key). */
+  const [play, setPlay] = useState({ visit: 0, run: 0 });
+  const [wasInView, setWasInView] = useState(inView);
+  if (inView !== wasInView) {
+    setWasInView(inView);
+    if (inView) setPlay((current) => ({ visit: current.visit + 1, run: 0 }));
+  }
   const progress = useSharedValue(still ? 1 : 0);
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
 
   useEffect(() => {
     if (still) {
       progress.set(1);
-      return undefined;
-    }
-    if (!started) {
-      progress.set(0);
+      fade.set(1);
       return undefined;
     }
     progress.set(0);
+    fade.set(1);
+    if (!playing) return undefined;
+    if (play.run > 0) {
+      fade.set(0);
+      fade.set(withTiming(1, { duration: FADE_MS, easing: Easing.out(Easing.cubic) }));
+    }
     progress.set(withTiming(1, { duration: SCENE_MS[scene], easing: Easing.linear }));
-    const timer = setTimeout(() => setRestedRun(run), SCENE_MS[scene]);
-    return () => clearTimeout(timer);
-  }, [still, started, run, scene, progress]);
+    const toFade = setTimeout(() => {
+      fade.set(withTiming(0, { duration: FADE_MS, easing: Easing.in(Easing.cubic) }));
+    }, SCENE_MS[scene] + REST_MS);
+    const toNext = setTimeout(() => {
+      setPlay((current) => ({ ...current, run: current.run + 1 }));
+    }, SCENE_MS[scene] + REST_MS + FADE_MS);
+    return () => {
+      clearTimeout(toFade);
+      clearTimeout(toNext);
+    };
+  }, [still, playing, play, scene, progress, fade]);
 
-  const playing = started && !still;
   return (
-    <Pressable
-      onPress={still ? undefined : () => setRun((count) => count + 1)}
-      disabled={still}
+    <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
@@ -551,13 +572,10 @@ export const RuleArt: React.FC<{ scene: GuideScene; seen: boolean }> = ({ scene,
     >
       <ArtGlow color={GLOWS[scene][0]} strength={GLOWS[scene][1]} />
       {/* A new key starts the figures again too (the progress above restarts the rest). */}
-      <View key={run} style={[StyleSheet.absoluteFill, styles.untouchable]}>
+      <Animated.View key={`${play.visit}-${play.run}`} style={[StyleSheet.absoluteFill, styles.untouchable, fadeStyle]}>
         <ScenePicture scene={scene} p={progress} playing={playing} still={still} />
-      </View>
-      {!still && started && restedRun === run && (
-        <View style={[styles.again, styles.untouchable]} testID="rules-art-again"><RotateCcw size={11} color="rgba(255, 255, 255, 0.75)" /></View>
-      )}
-    </Pressable>
+      </Animated.View>
+    </View>
   );
 };
 
@@ -574,18 +592,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  again: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(15, 8, 11, 0.72)',
-  },
-
   back: { borderRadius: 7, borderWidth: 1.5, overflow: 'hidden' },
   backStandard: { borderColor: '#d4af37', backgroundColor: '#1a080d' },
   backPosition: { borderColor: 'rgba(226, 194, 117, 0.72)', backgroundColor: '#0c1530' },

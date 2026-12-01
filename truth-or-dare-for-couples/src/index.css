@@ -915,41 +915,86 @@
   select:focus { transform: none; }
 }
 
-/* ===== Intro =====
-   Everything scales with the width and the height of the window, so the main
-   button is on screen even on a low laptop. */
+/* ===== Intro: the first screen =====
+   A header (music on the left; Bộ sưu tập and the account on the right), then the stage
+   (components/intro) and the words. On a phone: one column with the stage on top, sized from the
+   height of the window so the main button shows without scrolling; with a card (a game to
+   resume, "Chơi như lần trước") the highlights leave and the stage gets smaller, and on a low
+   screen the stage leaves too. On a wide window, or a low and wide one: the words on the left,
+   the stage on the right, the highlights always. */
 .intro-screen {
   position: relative;
   z-index: 10;
   display: flex;
   width: 100%;
-  max-width: 60rem;
+  max-width: 76rem;
   min-height: 100svh;
   flex-direction: column;
+  gap: clamp(.5rem, 1.6svh, 1.25rem);
+  margin: 0 auto;
+  padding: clamp(.75rem, 2.4svh, 1.5rem) 1rem clamp(.75rem, 2svh, 1.25rem);
+  text-align: center;
+}
+
+.intro-screen__header {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(.75rem, 2svh, 1.5rem);
-  margin: 0 auto;
-  padding: clamp(1rem, 3svh, 2rem) 1rem clamp(.9rem, 2.4svh, 1.5rem);
-  text-align: center;
+  gap: .5rem;
+}
+
+.intro-screen__header-end {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
 }
 
 .intro-screen__main {
   display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.25rem, 1.6svh, 1rem);
+}
+
+.intro-screen .intro-stage {
+  --art-h: clamp(8rem, calc(100svh - 30rem), 17rem);
+  --art-w: min(100%, calc(var(--art-h) * 1.6));
+}
+
+/* A card (a game to resume, "Chơi như lần trước") means the couple has played before: on a phone
+   the card takes the place of the highlights, and the stage gets smaller. The replay card is the
+   taller one (it asks for 18+), so its stage stays smaller and leaves sooner (below). */
+.intro-screen[data-card] .intro-stage {
+  --art-h: clamp(6rem, calc(100svh - 46rem), 9rem);
+}
+
+.intro-screen[data-card="saved"] .intro-stage {
+  --art-h: clamp(6rem, calc(100svh - 43rem), 10rem);
+}
+
+.intro-screen[data-card] .intro-screen__highlights {
+  display: none;
+}
+
+.intro-screen[data-card] .intro-screen__tagline {
+  margin-bottom: 1rem;
+}
+
+.intro-screen__copy {
+  display: flex;
   width: 100%;
   flex-direction: column;
   align-items: center;
-}
-
-.intro-screen__candle {
-  position: relative;
-  width: clamp(3.5rem, 10svh, 5rem);
-  height: clamp(3.5rem, 10svh, 5rem);
-  margin-bottom: clamp(.6rem, 2.4svh, 1.5rem);
+  container-type: inline-size;
 }
 
 .intro-screen__title {
-  font-size: clamp(2.5rem, min(10.5vw, 13svh), 6rem);
+  font-size: clamp(2rem, min(10.5cqi, 11svh), 5.5rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: .08em;
@@ -957,70 +1002,165 @@
 }
 
 .intro-screen__tagline {
-  margin-top: clamp(.4rem, 1.4svh, .75rem);
+  margin-top: clamp(.3rem, 1.2svh, .7rem);
   color: #ff8bb4;
-  font-size: clamp(1.1rem, min(5vw, 3.6svh), 1.5rem);
+  font-size: clamp(1.05rem, min(4.6cqi, 3.4svh), 1.5rem);
   font-style: italic;
   font-weight: 500;
 }
 
+/* The admin's first screen keeps one sentence in place of the highlights. */
 .intro-screen__lead {
   max-width: 32rem;
-  margin-top: clamp(.6rem, 2svh, 1rem);
+  margin: clamp(.6rem, 2svh, 1rem) 0 clamp(1rem, 3.4svh, 2rem);
   color: #e5e5e5;
   font-size: 1rem;
   line-height: 1.6;
 }
 
-.intro-screen__levels {
+/* Words with an icon, no border or fill: they must not look like buttons. */
+.intro-screen__highlights {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: .5rem;
-  margin-top: clamp(.75rem, 2.8svh, 1.75rem);
-  margin-bottom: clamp(1rem, 3.6svh, 2.25rem);
+  gap: .25rem .55rem;
+  margin: clamp(.6rem, 2svh, 1.1rem) 0 clamp(1rem, 3.4svh, 2rem);
+}
+
+.intro-screen__highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: #f5f5f5;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.intro-screen__highlight + .intro-screen__highlight::before {
+  content: '·';
+  margin-right: .15rem;
+  color: rgba(255, 255, 255, .4);
+}
+
+.intro-screen__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 .25rem;
+  margin-top: .75rem;
 }
 
 .intro-screen__footer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .6rem;
+  gap: .1rem;
 }
 
-/* With a game to go back to, that card is what matters on this screen. */
-.intro-screen__main[data-saved-game] .intro-screen__lead {
-  display: none;
-}
-
-.intro-screen__main[data-saved-game] .intro-screen__levels {
-  margin-bottom: clamp(.75rem, 2.4svh, 1.5rem);
-}
-
-@media (max-height: 880px) {
-  .intro-screen__main[data-saved-game] .intro-screen__levels {
-    display: none;
-  }
-
-  .intro-screen__main[data-saved-game] .intro-screen__tagline {
-    margin-bottom: 1rem;
-  }
-}
-
+/* A low phone with a card: the card and its button come first. */
 @media (max-height: 760px) {
-  .intro-screen {
-    gap: .4rem;
-    padding-block: .75rem .6rem;
-  }
-
-  .intro-screen__main[data-saved-game] .intro-screen__candle {
+  .intro-screen[data-card] .intro-stage {
     display: none;
   }
 }
 
-@media (max-height: 700px) {
-  .intro-screen__candle {
+@media (max-height: 820px) {
+  .intro-screen[data-card="replay"] .intro-stage {
     display: none;
+  }
+}
+
+/* Lower still (a phone with the browser's bars showing), the replay card also takes the
+   tagline's room. */
+@media (max-height: 700px) {
+  .intro-screen[data-card="replay"] .intro-screen__tagline {
+    display: none;
+  }
+
+  .intro-screen[data-card="replay"] .intro-screen__title {
+    margin-bottom: .75rem;
+  }
+
+  .intro-screen[data-card="replay"] .intro-screen__links {
+    margin-top: .25rem;
+  }
+}
+
+/* Wide, or low and wide: the words on the left, the stage on the right. */
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 600px) and (orientation: landscape) {
+  .intro-screen__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "copy stage";
+    align-items: center;
+    column-gap: clamp(1.5rem, 4vw, 4.5rem);
+  }
+
+  .intro-screen .intro-stage,
+  .intro-screen[data-card] .intro-stage {
+    --art-h: clamp(15rem, min(54svh, 32vw), 30rem);
+    --art-w: calc(var(--art-h) * 1.32);
+    display: block;
+    grid-area: stage;
+  }
+
+  .intro-screen[data-card] .intro-screen__highlights {
+    display: flex;
+  }
+
+  .intro-screen[data-card] .intro-screen__tagline {
+    display: block;
+    margin-bottom: 0;
+  }
+
+  .intro-screen[data-card] .intro-screen__title {
+    margin-bottom: 0;
+  }
+
+  .intro-screen[data-card] .intro-screen__links {
+    margin-top: .75rem;
+  }
+
+  .intro-screen__copy {
+    grid-area: copy;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .intro-screen__highlights,
+  .intro-screen__links {
+    justify-content: flex-start;
+  }
+
+  /* The first link's words line up with the column; its padding hangs outside. */
+  .intro-screen__links {
+    margin-left: -1rem;
+  }
+
+  .intro-screen__footer {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 600px) and (orientation: landscape) {
+  .intro-screen .intro-stage,
+  .intro-screen[data-card] .intro-stage {
+    --art-h: clamp(9rem, calc(100svh - 7rem), 17rem);
+  }
+}
+
+/* A big screen: more room for the words and the stage. */
+@media (min-width: 1600px) {
+  .intro-screen {
+    max-width: 92rem;
+  }
+
+  .intro-screen .intro-stage,
+  .intro-screen[data-card] .intro-stage {
+    --art-h: clamp(15rem, min(54svh, 32vw), 36rem);
   }
 }
 

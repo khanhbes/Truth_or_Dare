@@ -1,15 +1,15 @@
 /**
  * The looping pictures of the welcome: the web's components/welcome (WelcomeArt.tsx and
- * welcome.css) redone in Reanimated, with the same moments. A picture is one loop: a frame
- * callback runs `p` from 0 to 1 again and again and every moving part reads its keyframes from it,
- * so the button in the corner stops them all at once (the figures' own sway too), and reduced
- * motion holds the moment that says the most. Built from the pieces of the rules' pictures
- * (rules/RuleArt.tsx); only transform and opacity move, and the words inside are 12 points or
- * more. The pictures are decoration (the words beside them say the same), so screen readers skip
- * them; the button is not.
+ * welcome.css) redone in Reanimated, with the same moments. A picture is one loop without end: a
+ * frame callback runs `p` from 0 to 1 again and again and every moving part reads its keyframes
+ * from it, and reduced motion holds the moment that says the most. Built from the pieces of the
+ * rules' pictures (rules/RuleArt.tsx); only transform and opacity move, and the words inside are
+ * 12 points or more. The pictures are decoration (the words beside them say the same), so screen
+ * readers skip them. The loop and its keyframes (useLoop, Track, Moving) also run the stage of
+ * the first screen (components/intro/IntroStage.tsx).
  */
 import React, { useEffect, useId } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useFrameCallback,
@@ -27,7 +27,6 @@ import {
   Moon,
   Pause,
   PenLine,
-  Play,
   Shirt,
   SkipForward,
   Sparkles,
@@ -37,7 +36,7 @@ import { GUIDE_ICONS } from '@/components/rules/RuleBlocks';
 import { ArtGlow, Chip, DRAW_H, DRAW_W, FILL, Face, Meter, MiniBack, easeInOut } from '@/components/rules/RuleArt';
 import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '@/shared/utils/wardrobe';
 import type { GuideTone } from '@/shared/data/rulesGuide';
-import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, WELCOME_TEXT, type WelcomeScene } from '@/shared/data/welcomeGuide';
+import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, type WelcomeScene } from '@/shared/data/welcomeGuide';
 
 /** The size of a picture: the web's on a phone (18 × 10.5rem). */
 export const WELCOME_ART_W = 288;
@@ -68,7 +67,7 @@ const SCENES: Record<WelcomeScene, { loop: number; still: number; glow: readonly
  * each property has one value per moment. Between two moments the value eases, or moves evenly
  * when `linear`. Distances are in points, angles in degrees.
  */
-interface Track {
+export interface Track {
   at: readonly number[];
   opacity?: readonly number[];
   x?: readonly number[];
@@ -79,7 +78,7 @@ interface Track {
   linear?: boolean;
 }
 
-const valueAt = (p: number, at: readonly number[], values: readonly number[], linear: boolean) => {
+export const valueAt = (p: number, at: readonly number[], values: readonly number[], linear: boolean) => {
   'worklet';
   if (p <= at[0]) return values[0];
   for (let i = 1; i < at.length; i += 1) {
@@ -91,7 +90,7 @@ const valueAt = (p: number, at: readonly number[], values: readonly number[], li
   return values[values.length - 1];
 };
 
-const useTrack = (p: SharedValue<number>, track: Track) => useAnimatedStyle(() => {
+export const useTrack = (p: SharedValue<number>, track: Track) => useAnimatedStyle(() => {
   const now = p.get();
   const linear = Boolean(track.linear);
   const read = (values: readonly number[] | undefined, rest: number) => (values ? valueAt(now, track.at, values, linear) : rest);
@@ -111,7 +110,7 @@ const useTrack = (p: SharedValue<number>, track: Track) => useAnimatedStyle(() =
  * The loop of a picture: `p` goes 0 → 1 again and again while `running`, and stays where it is
  * when stopped. `hold` (reduced motion) puts it on one moment.
  */
-const useLoop = (loop: number, running: boolean, hold: number | null) => {
+export const useLoop = (loop: number, running: boolean, hold: number | null) => {
   const elapsed = useSharedValue((hold ?? 0) * loop);
   const p = useSharedValue(hold ?? 0);
   const clock = useFrameCallback((frame) => {
@@ -133,7 +132,7 @@ const useLoop = (loop: number, running: boolean, hold: number | null) => {
 };
 
 /** A part that moves with the loop. `offscreen` fades it as one picture (Android). */
-const Moving: React.FC<{
+export const Moving: React.FC<{
   p: SharedValue<number>; track: Track; style?: StyleProp<ViewStyle>; offscreen?: boolean; children?: React.ReactNode;
 }> = ({ p, track, style, offscreen, children }) => {
   const motion = useTrack(p, track);
@@ -511,34 +510,17 @@ const ScenePicture: React.FC<{ scene: WelcomeScene; p: SharedValue<number>; stil
   }
 };
 
-/**
- * The picture of one welcome card, looping. `paused` comes from the tour, so a pause holds from
- * card to card. With reduced motion it stands still on its best moment and has no button.
- */
-export const WelcomeArt: React.FC<{ scene: WelcomeScene; paused: boolean; onTogglePause: () => void }> = ({
-  scene, paused, onTogglePause,
-}) => {
+/** The picture of one welcome card, looping without end; with reduced motion it stands still on its best moment. */
+export const WelcomeArt: React.FC<{ scene: WelcomeScene }> = ({ scene }) => {
   const still = Boolean(useReducedMotion());
   const { loop, still: best, glow } = SCENES[scene];
-  const p = useLoop(loop, !paused && !still, still ? best : null);
+  const p = useLoop(loop, !still, still ? best : null);
   return (
     <View style={styles.art} testID={`welcome-art-${scene}`}>
       <ArtGlow color={glow[0]} strength={glow[1]} width={W} height={H} />
       <View style={[FILL, styles.untouchable]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <ScenePicture scene={scene} p={p} still={still || paused} />
+        <ScenePicture scene={scene} p={p} still={still} />
       </View>
-      {still ? null : (
-        <Pressable
-          onPress={onTogglePause}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={paused ? WELCOME_TEXT.play : WELCOME_TEXT.pause}
-          style={styles.pauseButton}
-          testID="welcome-pause"
-        >
-          {paused ? <Play size={13} color="rgba(255, 255, 255, 0.85)" /> : <Pause size={13} color="rgba(255, 255, 255, 0.85)" />}
-        </Pressable>
-      )}
     </View>
   );
 };
@@ -553,20 +535,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     backgroundColor: '#1b1016',
-  },
-  pauseButton: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    zIndex: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    backgroundColor: 'rgba(15, 8, 11, 0.72)',
   },
   absolute: { position: 'absolute' },
   card: { position: 'absolute', width: CARD_W, height: CARD_H },

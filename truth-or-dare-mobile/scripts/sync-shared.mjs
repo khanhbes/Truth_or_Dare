@@ -33,6 +33,7 @@ const SYNCED = [
   'data/eventQuestions.ts',
   'data/expansionCards.ts',
   'data/gameOptions.ts',
+  'data/homeGuide.ts',
   'data/legalText.ts',
   'data/quickNotes.ts',
   'data/rulesGuide.ts',
@@ -190,6 +191,9 @@ const APP_OWNED = {
   // The looping pictures of the welcome, redone in Reanimated with the same timing.
   'components/welcome/WelcomeArt.tsx': ['components/welcome/WelcomeArt.tsx'],
   'components/welcome/welcome.css': ['components/welcome/WelcomeArt.tsx'],
+  // The stage of the first screen, redone in Reanimated with the same moments (the welcome's loop).
+  'components/intro/IntroStage.tsx': ['components/intro/IntroStage.tsx'],
+  'components/intro/intro.css': ['components/intro/IntroStage.tsx'],
   // Setup in five pages: the same pages, words and checks, laid out for a landscape phone; the
   // pictures redone in Reanimated.
   'components/SetupScreen.tsx': ['screens/SetupScreen.tsx'],
@@ -222,7 +226,7 @@ const APP_OWNED = {
  * is ported, move it to APP_OWNED and run --accept for it.
  */
 const NOT_YET_PORTED = {
-  'components/IntroScreen.tsx': 'accounts on the first screen (step 4); "Chơi như lần trước" is in',
+  'components/IntroScreen.tsx': 'accounts on the first screen (step 4); the stage, the highlights and "Chơi như lần trước" are in',
   'components/CardCollection.tsx': 'opened and locked cards in the Collection (step 4)',
   'components/CoupleAccountModal.tsx': 'accounts (step 4)',
   'components/PlayerLoginScreen.tsx': 'accounts (step 4)',

@@ -1,9 +1,9 @@
 /* ----- Cách chơi & luật phạt: the small moving pictures (RuleArt) -----
-   A picture plays once when it comes into view, then rests on its last frame, which tells the
-   whole step on its own; a tap plays it again. Only transform and opacity move
-   (GAMEPLAY_VA_LOGIC.md 8.3). Moving parts carry the class .ra: they wait on their first frame
-   until the picture gets .is-playing. With reduced motion (.rule-art--still) they jump straight
-   to their last frame. */
+   A picture loops while it is mostly in view: it plays, rests on its last frame (which tells the
+   whole step on its own), fades out and plays again from the start. Only transform and opacity
+   move (GAMEPLAY_VA_LOGIC.md 8.3). Moving parts carry the class .ra: they wait on their first
+   frame until the picture gets .is-playing. With reduced motion (.rule-art--still) they jump
+   straight to their last frame. */
 
 .rule-art {
   --art-w: 8.5rem;
@@ -34,8 +34,6 @@
   }
 }
 
-.rule-art--replay { cursor: pointer; }
-
 .rule-art__picture {
   position: absolute;
   inset: 0;
@@ -54,32 +52,24 @@
   animation-play-state: running !important;
 }
 
-/* "Tap to play again": with a mouse while hovering; on touch screens once it has played. */
-.rule-art__again {
-  position: absolute;
-  top: .25rem;
-  right: .25rem;
-  z-index: 6;
-  display: grid;
-  width: 1.15rem;
-  height: 1.15rem;
-  place-items: center;
-  border-radius: 999px;
-  background: rgba(15, 8, 11, .72);
-  color: rgba(255, 255, 255, .75);
-  opacity: 0;
-  transition: opacity .3s ease;
+/* The loop (RuleArt sets --rest-at: the play and the rest on its last frame): the picture fades
+   out there, and the next play, a new element, fades in. */
+.rule-art--loop.is-playing .rule-art__picture {
+  animation: rule-art-out .3s ease-in var(--rest-at, 5s) forwards;
 }
 
-.rule-art__again svg {
-  width: .7rem;
-  height: .7rem;
+.rule-art--loop.is-playing .rule-art__picture.is-again {
+  animation:
+    rule-art-in .3s ease-out both,
+    rule-art-out .3s ease-in var(--rest-at, 5s) forwards;
 }
 
-.rule-art--replay:hover .rule-art__again { opacity: 1; }
+@keyframes rule-art-in {
+  from { opacity: 0; }
+}
 
-@media (hover: none) {
-  .rule-art.is-rested .rule-art__again { opacity: 1; }
+@keyframes rule-art-out {
+  to { opacity: 0; }
 }
 
 /* ----- Shared pieces: small card backs and faces, Tim Hồng, chips, the wallet ----- */

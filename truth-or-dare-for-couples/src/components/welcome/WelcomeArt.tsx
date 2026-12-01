@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
   Check,
@@ -9,7 +9,6 @@ import {
   Moon,
   Pause,
   PenLine,
-  Play,
   Shirt,
   SkipForward,
   Sparkles,
@@ -18,16 +17,15 @@ import { OutfitFigure } from '../OutfitFigure';
 import { GUIDE_ICONS } from '../rules/RuleBlocks';
 import { Face, Meter, MiniBack } from '../rules/ruleIllustrations';
 import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '../../utils/wardrobe';
-import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, WELCOME_TEXT, type WelcomeScene } from '../../data/welcomeGuide';
+import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, type WelcomeScene } from '../../data/welcomeGuide';
 import './welcome.css';
 
 /**
  * The looping pictures of the welcome (welcomeGuide.ts says what each one shows). They use the
- * frame and the pieces of the pictures of "Cách chơi & luật phạt", only bigger, and they loop:
- * every moving part runs the one loop of its picture (welcome.css), so the button in the corner
- * stops them all at once, and reduced motion holds the frame that says the most. The pictures
- * are decoration (the words next to them say the same), so screen readers skip them; the
- * button is not.
+ * frame and the pieces of the pictures of "Cách chơi & luật phạt", only bigger, and they loop
+ * without end: every moving part runs the one loop of its picture (welcome.css), and reduced
+ * motion holds the frame that says the most. The pictures are decoration (the words next to
+ * them say the same), so screen readers skip them.
  */
 
 const DRESSED = [createOutfitState(DEFAULT_OUTFITS[0], 0), createOutfitState(DEFAULT_OUTFITS[1], 1)] as const;
@@ -167,47 +165,19 @@ const ScenePicture: React.FC<{ scene: WelcomeScene }> = ({ scene }) => {
   }
 };
 
-/**
- * The picture of one welcome card, looping. `paused` comes from the tour, so a pause holds from
- * card to card. With reduced motion it stands still and has no button.
- */
-export const WelcomeArt: React.FC<{ scene: WelcomeScene; paused: boolean; onTogglePause: () => void }> = ({
-  scene, paused, onTogglePause,
-}) => {
+/** The picture of one welcome card, looping without end; with reduced motion it stands still. */
+export const WelcomeArt: React.FC<{ scene: WelcomeScene }> = ({ scene }) => {
   const still = Boolean(useReducedMotion());
-  const artRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!paused) return;
-    // The figures' little signs of life already under way (a blink, a breath of wind) end at once;
-    // data-motion-paused keeps new ones from starting (OutfitFigure).
-    artRef.current?.getAnimations?.({ subtree: true }).forEach((animation) => {
-      if (!(animation instanceof CSSAnimation)) animation.finish();
-    });
-  }, [paused]);
   return (
     <div
-      ref={artRef}
-      className={`rule-art welcome-art welcome-art--${scene} ${still ? 'welcome-art--still' : ''} ${paused && !still ? 'is-paused' : ''}`}
+      className={`rule-art welcome-art welcome-art--${scene} ${still ? 'welcome-art--still' : ''}`}
       data-scene={scene}
-      data-motion-paused={paused || still ? '' : undefined}
+      data-motion-paused={still ? '' : undefined}
+      aria-hidden="true"
     >
-      <div className="rule-art__picture" aria-hidden="true">
+      <div className="rule-art__picture">
         <ScenePicture scene={scene} />
       </div>
-      {!still && (
-        <button
-          type="button"
-          data-action="welcome-pause"
-          data-no-hover
-          aria-pressed={paused}
-          aria-label={WELCOME_TEXT.pause}
-          title={paused ? WELCOME_TEXT.play : WELCOME_TEXT.pause}
-          onClick={onTogglePause}
-          className="welcome-art__pause"
-        >
-          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-        </button>
-      )}
     </div>
   );
 };

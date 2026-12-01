@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Feather,
+  Flame,
   HandHeart,
   Heart,
   HeartHandshake,
@@ -57,6 +58,7 @@ export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   target: Target,
   skip: SkipForward,
   cover: ScanEye,
+  flame: Flame,
 };
 
 /* Full class names, so Tailwind finds them. */
