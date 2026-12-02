@@ -8,6 +8,7 @@ import { DURATION, EASE_OUT } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FOCUS_RING } from './game/tableStyles';
 import { useActionGuard } from './game/useActionGuard';
+import { CLOSING_PRIVACY_TEXT, CLOSING_REST_TEXT } from '../data/tableCopy';
 
 export interface ClosingResult {
   moments: [string | null, string | null];
@@ -213,7 +214,7 @@ export const ClosingRitual: React.FC<ClosingRitualProps> = ({ players, highlight
                   <span className="closing__seal" aria-hidden="true"><MoonStar className="h-6 w-6" /></span>
                   <h2 ref={setTitle} tabIndex={-1} id={titleId} className="closing__title">Nghỉ một chút, ôm nhau nhé</h2>
                   <p className="closing__lead">
-                    Ván đã khép lại. Nằm sát vào nhau, uống chút nước, hỏi nhau thấy thế nào.
+                    {CLOSING_REST_TEXT}
                   </p>
                   <Breathing reduceMotion={reduceMotion} />
                 </div>
@@ -251,7 +252,7 @@ export const ClosingRitual: React.FC<ClosingRitualProps> = ({ players, highlight
                     ))}
                   </div>
                   <p className="mt-2 text-balance text-xs leading-relaxed text-neutral-300">
-                    Nhật ký chỉ nằm trên máy này, không gửi lên mạng. Xóa được bất cứ lúc nào ở trang đầu.
+                    {CLOSING_PRIVACY_TEXT}
                   </p>
                 </div>
                 <div className="closing__actions">

@@ -176,7 +176,7 @@ export const TableCard: React.FC<TableCardProps> = ({
 
           <div className="table-card__body">
             <div className="table-card__top">
-              <div className="flex min-w-0 flex-wrap items-center gap-1">
+              <div className="table-card__chips flex min-w-0 flex-wrap items-center gap-1">
                 {isPosition ? (
                   <span style={badgeSize} className="rounded-full border border-[#e2c275]/45 bg-[#e2c275]/10 px-2.5 py-1 font-bold text-[#f7e7b0]">
                     ✦ {getPositionFamilyLabel(card)}
@@ -189,8 +189,8 @@ export const TableCard: React.FC<TableCardProps> = ({
                     >
                       {card.type === 'truth' ? 'Sự thật' : 'Thử thách'}
                     </span>
-                    <span style={badgeSize} className={`rounded-full border px-2 py-1 ${level.badgeBg}`}>
-                      {level.icon} {level.name}
+                    <span style={badgeSize} title={level.name} className={`rounded-full border px-2 py-1 ${level.badgeBg}`}>
+                      {level.icon}<span className="table-card__level-name"> {level.name}</span>
                     </span>
                   </>
                 )}

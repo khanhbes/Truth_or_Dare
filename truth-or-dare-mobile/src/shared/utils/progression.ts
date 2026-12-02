@@ -597,6 +597,11 @@ export interface SelectJourneyCardOptions {
   directorState?: CardDirectorState;
   /** The couple's pace after the check-in (getPaceBandShift). */
   bandShift?: -1 | 0 | 1;
+  /**
+   * The draw right after a garment came off (isClothingRestDraw): cards that take one off by
+   * themselves wait a card, unless nothing else is left.
+   */
+  clothingRest?: boolean;
   random?: () => number;
 }
 
@@ -613,7 +618,7 @@ const getJourneyPool = (options: SelectJourneyCardOptions) => {
   const enabledLevels = new Set(options.levels);
   const excluded = new Set(options.excludedCardIds ?? []);
   const wardrobeMaxStars = getIntimacyStarCap(options.intimacyPercent, options.outfits);
-  const eligible = options.cards.filter(
+  const playable = options.cards.filter(
     (card) => !excluded.has(card.id)
       && enabledLevels.has(card.level)
       && deriveDifficultyStars(card) <= wardrobeMaxStars
@@ -621,6 +626,10 @@ const getJourneyPool = (options: SelectJourneyCardOptions) => {
       && isClothingIntensityAllowed(card, options.intimacyPercent)
       && !(getCardClothingFamily(card) === 'both' && options.intimacyPercent < 20),
   );
+  const resting = options.clothingRest
+    ? playable.filter((card) => card.clothingEffect?.kind !== 'remove_garment')
+    : playable;
+  const eligible = resting.length > 0 ? resting : playable;
   // Clothing preferences (active opportunity, unseen family, first-removal
   // balance) are applied later as gentle within-tier multipliers. They must
   // never narrow the pool: narrowing used to collapse the draw onto a single

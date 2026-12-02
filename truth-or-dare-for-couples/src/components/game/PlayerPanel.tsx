@@ -26,7 +26,10 @@ const OUTFIT_STAGE_COPY = {
   empty: 'Hết đồ đã chọn',
 } as const;
 
-/** The wallet pops and shows "+2★" when stars arrive. */
+/**
+ * The wallet pops and shows "+2★" when stars arrive, "−8★" when they are spent. The label stays on
+ * the wallet line: rising, it covered the words above it.
+ */
 const StarBalance: React.FC<{ value: number }> = ({ value }) => {
   const reduceMotion = useReducedMotion();
   const previous = useRef(value);
@@ -34,11 +37,7 @@ const StarBalance: React.FC<{ value: number }> = ({ value }) => {
   useEffect(() => {
     const amount = value - previous.current;
     previous.current = value;
-    if (amount <= 0) {
-      // Stars were spent: the label of the last gain goes away with its timer.
-      setGain(null);
-      return;
-    }
+    if (amount === 0) return undefined;
     const id = Date.now();
     setGain({ id, amount });
     const timeout = window.setTimeout(() => setGain((current) => (current?.id === id ? null : current)), 1500);
@@ -50,7 +49,7 @@ const StarBalance: React.FC<{ value: number }> = ({ value }) => {
       <motion.span
         // A new element for each gain: only then does the pop play.
         key={gain?.id ?? 'still'}
-        initial={reduceMotion || !gain ? false : { transform: 'scale(1.28)' }}
+        initial={reduceMotion || !gain || gain.amount < 0 ? false : { transform: 'scale(1.28)' }}
         animate={{ transform: 'scale(1)' }}
         transition={{ duration: 0.4, ease: EASE_OUT }}
         className="inline-flex items-center gap-1"
@@ -62,13 +61,13 @@ const StarBalance: React.FC<{ value: number }> = ({ value }) => {
           <motion.span
             key={gain.id}
             aria-hidden="true"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(4px)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(-14px)' }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateX(-6px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateX(0px)' }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.5, ease: EASE_OUT }}
-            className="pointer-events-none absolute left-full top-0 ml-1 whitespace-nowrap text-xs font-black text-amber-200"
+            transition={{ duration: 0.45, ease: EASE_OUT }}
+            className={`pointer-events-none absolute inset-y-0 left-full ml-1.5 flex items-center whitespace-nowrap text-xs font-black ${gain.amount > 0 ? 'text-amber-200' : 'text-rose-300'}`}
           >
-            +{gain.amount}★
+            {gain.amount > 0 ? `+${gain.amount}` : `−${-gain.amount}`}★
           </motion.span>
         )}
       </AnimatePresence>
@@ -111,7 +110,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
       />
       <div className="player-panel__info">
         <div className="player-panel__name">
-          <span aria-hidden="true">{player.avatar}</span>
+          <span className="player-panel__avatar" aria-hidden="true">{player.avatar}</span>
           <span className="truncate">{player.name}</span>
         </div>
         <div className={`player-panel__stage ${stageTone}`}>

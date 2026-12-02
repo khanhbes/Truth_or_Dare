@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { GarmentSlot, OutfitState } from '@/shared/types';
 import { getPresentGarmentSlots, getRemovableGarmentSlots } from '@/shared/utils/wardrobe';
+import { DUAL_REMOVAL_TEXT } from '@/shared/data/tableCopy';
 import { TableButton } from '../game/TableButton';
 import { OutfitFigure } from '../OutfitFigure';
 import { GarmentChoice, GarmentDialogFrame, PersonChoices, dialogStyles, figureSize, useDialogSize } from './GarmentDialogParts';
@@ -50,7 +51,7 @@ export const DualGarmentRemovalDialog: React.FC<DualGarmentRemovalDialogProps> =
     <GarmentDialogFrame
       source="Theo lá bài · cả hai"
       title="Mỗi người chọn 1 món để bỏ"
-      description="Hai món chỉ bỏ cùng lúc, sau khi xác nhận. Hủy thì cả hai giữ nguyên."
+      description={DUAL_REMOVAL_TEXT}
       closeLabel="Hủy và giữ nguyên trang phục"
       onCancel={onCancel}
       maxWidth={820}

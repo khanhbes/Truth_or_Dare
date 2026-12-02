@@ -188,6 +188,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     return () => clearTimeout(timeout);
   }, [percent, standard]);
 
+  // "Bịt mắt" and "×2" for the next card: they take the place of the hint (as on the web).
+  const nextCardChips = [
+    blindfoldNext && standard ? <Text key="blindfold" style={styles.double}>Bịt mắt lá kế</Text> : null,
+    doubleNext && standardOdds ? <Text key="double" style={styles.double}>×2 lá kế</Text> : null,
+  ].filter(Boolean);
   const progressHint = describeProgressHint(
     !standard ? 'position' : journeyPhase === 'position_consent' ? 'consent' : 'standard',
     percent,
@@ -229,9 +234,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           <Heart size={16} color={standard ? '#fda4af' : '#f0d7ff'} fill={standard ? 'rgba(244,63,94,0.8)' : 'rgba(215,177,255,0.4)'} />
           <Text style={styles.progressLabel} numberOfLines={1}>{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</Text>
           {tableRule && standard ? (
-            <Text testID="table-rule" style={[styles.progressHint, styles.rule, small(11)]} numberOfLines={1}>Luật: {tableRule.text}</Text>
+            <Text testID="table-rule" style={[styles.progressHint, styles.rule, small(12)]} numberOfLines={1}>Luật: {tableRule.text}</Text>
+          ) : nextCardChips.length > 0 ? (
+            // What the next card brings says more than the hint, and there is no room for both.
+            <View style={styles.chips}>{nextCardChips}</View>
           ) : (
-            <Text testID="progress-hint" style={[styles.progressHint, small(11)]} numberOfLines={1}>{progressHint}</Text>
+            <Text testID="progress-hint" style={[styles.progressHint, small(12)]} numberOfLines={1}>{progressHint}</Text>
           )}
           <View style={styles.progressEnd}>
             {gain && (
@@ -240,8 +248,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               </Animated.Text>
             )}
             {tableRule && standard && <Text style={styles.double}>còn {tableRule.turnsLeft} lượt</Text>}
-            {blindfoldNext && standard && <Text style={styles.double}>Bịt mắt lá kế</Text>}
-            {doubleNext && standardOdds && <Text style={styles.double}>×2 lá kế</Text>}
+            {tableRule && standard && nextCardChips}
             <Text style={[styles.percent, !standard && { color: '#f1d6ff' }]}>{percent}%</Text>
           </View>
         </View>
@@ -269,7 +276,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         </View>
         <View style={styles.heatNote}>
           <Info size={11} color="#d4d4d4" />
-          <Text style={[styles.heatText, small(11)]} numberOfLines={1}>
+          <Text style={[styles.heatText, small(12)]} numberOfLines={1}>
             {!standard ? `Have Sex ${chance(finalChance)}` : difficultyBoostActive ? 'Tăng khó +1' : 'Độ nóng'}
           </Text>
         </View>
@@ -386,11 +393,12 @@ const styles = StyleSheet.create({
   progress: { flex: 1, minWidth: 120 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#f5f5f5', flexShrink: 0 },
-  progressHint: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#d4d4d4', flexShrink: 1, minWidth: 0 },
+  progressHint: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4', flexShrink: 1, minWidth: 0 },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
   progressEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
   gain: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 11,
+    fontSize: 12,
     color: '#fff1f2',
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -402,7 +410,7 @@ const styles = StyleSheet.create({
   rule: { fontFamily: FONTS.bodySemiBold, color: '#fef3c7' },
   double: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 11,
+    fontSize: 12,
     color: '#fef3c7',
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -432,7 +440,7 @@ const styles = StyleSheet.create({
   pips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   pip: { width: 11, height: 5, borderRadius: 3 },
   heatNote: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
-  heatText: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: '#d4d4d4' },
+  heatText: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   iconButton: {
     width: 42,

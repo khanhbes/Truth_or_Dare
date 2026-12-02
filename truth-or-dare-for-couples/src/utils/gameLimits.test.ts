@@ -25,11 +25,10 @@ import {
   withoutExcludedPositionFamilies,
 } from './progression';
 import {
-  CLOTHING_CATCH_UP_PERCENT,
-  STANDARD_CLOTHING_TIMING,
+  buildCardClock,
   createDynamicClothingSchedule,
+  expectedDrawsLeft,
   getActiveClothingRemovalTarget,
-  getClothingTiming,
   shouldForceClothingDare,
 } from './dynamicClothingScheduler';
 import {
@@ -119,38 +118,27 @@ test('a short game and the pace scale each card, in whole points', () => {
   assert.equal(calculateCompletedPositionLuxury(40, positionCard('sex', 'have_sex'), DEFAULT_LUXURY_PROGRESSION_CONFIG, positionScale).nextPercent, 40);
 });
 
-test('a faster game asks for its removals sooner and never lets a due one wait a draw', () => {
-  const standard = getClothingTiming();
-  assert.deepEqual(standard, STANDARD_CLOTHING_TIMING);
-  assert.equal(standard.catchUpPercent, CLOTHING_CATCH_UP_PERCENT);
-  assert.equal(standard.forceAtOnce, false);
-  // Neither pace changes the timing of a standard game: Tim Hồng never fills faster than usual.
-  assert.deepEqual(getClothingTiming('standard', getGainScale('standard', 'slower')), standard);
-  assert.deepEqual(getClothingTiming('standard', getGainScale('standard', 'hotter')), standard);
+test('the game length and the pace set the card clock the removals are planned on', () => {
+  const standard = buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale());
+  const short = buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale('short'));
+  assert.ok(short.percents.length < standard.percents.length);
+  assert.ok(short.removalBonus > standard.removalBonus);
+  // "Nóng hơn" draws hotter cards that fill faster; "Chậm lại" fills slower.
+  const hotter = buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale('standard', 'hotter'), getPaceBandShift('hotter'));
+  const slower = buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale('standard', 'slower'), getPaceBandShift('slower'));
+  assert.ok(hotter.percents.length <= standard.percents.length);
+  assert.ok(slower.percents.length > standard.percents.length);
 
-  const short = getClothingTiming('short', getGainScale('short'));
-  assert.ok(short.startPercent < standard.startPercent);
-  assert.ok(short.outer[1] < standard.outer[1] && short.inner[1] < standard.inner[1]);
-  assert.ok(short.catchUpPercent < standard.catchUpPercent);
-  assert.equal(short.forceAtOnce, true);
-  // "Chậm lại" in a short game still fills faster than a standard game.
-  const shortSlower = getClothingTiming('short', getGainScale('short', 'slower'));
-  assert.ok(shortSlower.forceAtOnce && shortSlower.catchUpPercent >= short.catchUpPercent);
-  assert.deepEqual(shortSlower.outer, short.outer);
-
-  const trigger = { itemId: 'strip-0-1' };
-  assert.equal(shouldForceClothingDare(trigger, null, 40), false);
-  assert.equal(shouldForceClothingDare(trigger, null, 40, short), true);
-  assert.equal(shouldForceClothingDare(null, null, 40, short), false);
-
-  // Every garment is planned inside the short windows, and the first may come before 20%.
+  // A short game plans every garment before Tim Hồng is expected to be full, the first on the 4th card.
   const outfits = createGameOutfits(DEFAULT_GAME_SETTINGS);
   const schedule = createDynamicClothingSchedule(outfits, () => 0, short);
   assert.equal(schedule.items.length, 7);
-  assert.ok(schedule.items.every((item) =>
-    item.triggerIntimacyPercent >= short.outer[0] && item.triggerIntimacyPercent <= short.inner[1]));
-  assert.equal(getActiveClothingRemovalTarget(schedule, short.startPercent, outfits), null);
-  assert.ok(getActiveClothingRemovalTarget(schedule, short.startPercent, outfits, short));
+  assert.equal(schedule.items[0].triggerRound, 4);
+  assert.ok(schedule.items.every((item) => item.triggerRound! < Math.ceil(expectedDrawsLeft(short, 0, 7))));
+  assert.equal(getActiveClothingRemovalTarget(schedule, 15, outfits, short, 3), null);
+  const due = getActiveClothingRemovalTarget(schedule, 15, outfits, short, 4);
+  assert.ok(due);
+  assert.equal(shouldForceClothingDare(due), true);
 });
 
 test('"Nóng hơn" and "Chậm lại" draw from the next or the previous Tim Hồng band', () => {

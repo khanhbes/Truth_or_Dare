@@ -1,7 +1,7 @@
 /**
  * Full-journey Monte Carlo simulator. It mirrors GameTable: the same selection options
- * (clothing preferences, account novelty, director), a Dare only when a clothing milestone
- * has already waited one draw, skip penalties (never before 20%), the "both outfits empty"
+ * (clothing preferences, account novelty, director), the clothing plan on the card clock (a Dare as
+ * soon as a removal is due, a rest draw after each one), skip penalties (never before 20%), the "both outfits empty"
  * rule before the Position deck, event turns at 25/50/75%, the free lighter card, stars
  * spent in the Position deck and the three-card Have Sex choice.
  *
@@ -70,8 +70,10 @@ import {
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
-  getClothingTiming,
+  buildCardClock,
   injectClothingDirective,
+  isClothingRestDraw,
+  retimeClothingSchedule,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
   updateDynamicClothingScheduler,
@@ -237,6 +239,10 @@ interface SessionResult {
   bothUnderwearAt: number | null;
   allRemovedByCards: boolean;
   removals: Record<'scheduled' | 'fixed' | 'penalty', number>;
+  /** The Tim Hồng draws (1 = the first) on which at least one garment came off. */
+  removalDraws: number[];
+  /** What asked for each of those removals. */
+  removalSources: Array<'scheduled' | 'fixed' | 'penalty'>;
   standardNew: number;
   repeats: number;
   starsByBand: number[][];
@@ -294,8 +300,8 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     createOutfitState(DEFAULT_OUTFITS[1], 1, { keepUnderwear }),
   ];
   let pace: GamePace | null = null;
-  let timing = getClothingTiming(gameLength, getGainScale(gameLength));
-  let scheduler = createDynamicClothingSchedule(outfits, random, timing);
+  let clock = buildCardClock(progressionConfig, getGainScale(gameLength));
+  let scheduler = createDynamicClothingSchedule(outfits, random, clock);
   let journey = createClothingJourney();
   let director = createCardDirectorState([...unlocked]);
   let rewards: [PlayerRewardState, PlayerRewardState] = createRewardStates();
@@ -308,12 +314,11 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
   let intimacy = 0;
   let actor: PlayerIndex = 0;
   let turnNumber = 1;
-  let waitedId: string | null = null;
   const lighterUsed: [boolean, boolean] = [false, false];
   const seen = new Set<string>();
   const result: SessionResult = {
     standardDraws: 0, standardCompleted: 0, extensionDraws: 0, firstRemovalAt: null, bothUnderwearAt: null,
-    allRemovedByCards: false, removals: { scheduled: 0, fixed: 0, penalty: 0 }, standardNew: 0, repeats: 0,
+    allRemovedByCards: false, removals: { scheduled: 0, fixed: 0, penalty: 0 }, removalDraws: [], removalSources: [], standardNew: 0, repeats: 0,
     starsByBand: Array.from({ length: 6 }, () => [0, 0, 0, 0, 0]),
     truthByBand: Array.from({ length: 6 }, () => [0, 0]),
     performed: [0, 0], starsEarned: [0, 0], eventsOffered: 0, eventsPlayed: 0, eventStars: 0, lighterUsed: 0,
@@ -326,6 +331,11 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
   };
   const markRemoval = (source: keyof SessionResult['removals']) => {
     result.removals[source] += 1;
+    // One entry per draw: a card that takes a garment from both counts once.
+    if (result.removalDraws.at(-1) !== result.standardDraws) {
+      result.removalDraws.push(result.standardDraws);
+      result.removalSources.push(source);
+    }
     if (result.firstRemovalAt === null) result.firstRemovalAt = intimacy;
     if (result.bothUnderwearAt === null && outfits.every((outfit) => getOutfitStage(outfit) !== 'dressed')) {
       result.bothUnderwearAt = intimacy;
@@ -352,7 +362,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
 
   // ---------------- Standard (Tim Hồng) ----------------
   for (let turn = 0; turn < 400; turn += 1) {
-    let due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing);
+    let due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, clock, turnNumber);
     const opportunity = getActiveOpportunity(journey, intimacy);
     let options = {
       cards, actorIndex: actor, outfits, usedCardIds: used, levels: LEVELS, intimacyPercent: intimacy,
@@ -360,6 +370,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       preferredClothingFamily: opportunity?.eventType === 'catch_up' ? 'opponent' as const : opportunity?.eventType ?? null,
       clothingHistory: journey.history, firstRemoval: journey.firstRemoval, directorState: director,
       bandShift: getPaceBandShift(pace), playHistory: history,
+      clothingRest: isClothingRestDraw(scheduler, intimacy, outfits, clock, turnNumber),
     };
     // "Giữ được luật chứ?" comes before the next draw.
     if (isRuleCheckDue(events)) {
@@ -372,7 +383,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         result.remix.stars += RULE_STAR_REWARD * 2;
       } else result.remix.rulesLost += 1;
     }
-    let force = shouldForceClothingDare(due, waitedId, intimacy, timing);
+    let force = shouldForceClothingDare(due);
 
     // An event comes before the draw that follows its milestone.
     const event = eventRate > 0 ? getDueEvent(events, intimacy) : null;
@@ -418,15 +429,17 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       pace = paceAnswer;
       result.paceCheckAt = intimacy;
       result.standardSeconds += PACE_SECONDS;
-      timing = getClothingTiming(gameLength, getGainScale(gameLength, pace));
+      const nextClock = buildCardClock(progressionConfig, getGainScale(gameLength, pace), getPaceBandShift(pace));
+      scheduler = retimeClothingSchedule(scheduler, intimacy, clock, nextClock, turnNumber);
+      clock = nextClock;
       options = { ...options, bandShift: getPaceBandShift(pace) };
-      due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing);
-      force = shouldForceClothingDare(due, waitedId, intimacy, timing);
+      due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, clock, turnNumber);
+      force = shouldForceClothingDare(due);
     }
     // Biến tấu: a card the partner wrote may take this draw.
     let written = false;
     if (!drawn && partner) {
-      const due = pickDuePartnerCard(partner, { recipient: actor, intimacyPercent: intimacy, clothingDue: getActiveClothingRemovalTarget(scheduler, intimacy, outfits, timing) !== null, random });
+      const due = pickDuePartnerCard(partner, { recipient: actor, intimacyPercent: intimacy, clothingDue: getActiveClothingRemovalTarget(scheduler, intimacy, outfits, clock, turnNumber) !== null, random });
       if (due) {
         partner = markPartnerCardPlayed(partner, due.id);
         drawn = { card: toPartnerCardItem(due), used };
@@ -452,8 +465,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     if (due && shouldInjectClothingDirective(card)) {
       trigger = due;
       card = injectClothingDirective(card, actor, due.targetIndex);
-      waitedId = null;
-    } else waitedId = due?.itemId ?? null;
+    }
     director = recordDirectedCard(director, card);
     result.standardDraws += 1;
     if (intimacy >= 100) result.extensionDraws += 1;
@@ -474,7 +486,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       if (refused) {
         result.remix.partnerSkipped += 1;
         result.standardSeconds += SKIP_SECONDS;
-        if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber);
+        if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber, clock);
         if (intimacy >= 100 && bothEmpty()) break;
         endStandardTurn();
         continue;
@@ -488,7 +500,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         result.lighterUsed += 1;
         result.standardSeconds += LIGHTER_SECONDS;
         if (trigger) {
-          scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber);
+          scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber, clock);
           trigger = null;
         }
         const active = getActiveOpportunity(journey, intimacy);
@@ -520,13 +532,13 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         if (targets.length === 2) {
           removeOne(0, 'fixed');
           removeOne(1, 'fixed');
-          scheduler = consumeScheduledRemoval(consumeScheduledRemoval(scheduler, 0), 1);
+          scheduler = consumeScheduledRemoval(consumeScheduledRemoval(scheduler, 0, turnNumber), 1, turnNumber);
           includeBonus = true;
         } else if (targets.length === 1 && getRemovableGarments(outfits[targets[0]]).length > 0) {
           removeOne(targets[0], trigger ? 'scheduled' : 'fixed');
           removalTarget = targets[0];
           includeBonus = true;
-          if (!trigger) scheduler = consumeScheduledRemoval(scheduler, targets[0]);
+          if (!trigger) scheduler = consumeScheduledRemoval(scheduler, targets[0], turnNumber);
         }
       }
       const multiplier = events.doubleNext ? DOUBLE_MULTIPLIER : 1;
@@ -558,12 +570,12 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       result.standardSeconds += SKIP_SECONDS;
       if (intimacy >= 20 && getRemovableGarments(outfits[actor]).length > 0 && random() < penaltyRate) {
         removeOne(actor, 'penalty');
-        scheduler = consumeScheduledRemoval(scheduler, actor);
+        scheduler = consumeScheduledRemoval(scheduler, actor, turnNumber);
         result.standardSeconds += PENALTY_SECONDS;
       }
       const active = getActiveOpportunity(journey, intimacy);
       journey = active ? resolveClothingOpportunity(journey, active.index, 'skipped') : { ...journey, pityCounter: Math.min(5, journey.pityCounter + 1) };
-      if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber);
+      if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber, clock);
       if (intimacy >= 100 && bothEmpty()) break;
       endStandardTurn();
     }
@@ -707,6 +719,57 @@ if (sessions > 0) {
     })),
   }, null, 2));
 } else {
+  /**
+   * When the garments come off along the Tim Hồng draws (GAMEPLAY_VA_LOGIC.md, the card clock):
+   * the share of removal draws in each fifth of a game's draws, the draw of the first one, back-to-back
+   * removal draws, the gaps between them and the share in a game's last three draws.
+   */
+  const removalTimeline = (games: SessionResult[]) => {
+    const fifths = [0, 0, 0, 0, 0];
+    let total = 0;
+    let lastThree = 0;
+    const gaps: number[] = [];
+    const longestRuns: number[] = [];
+    const backToBackBy: Record<string, number> = {};
+    let backToBackFromCards = 0;
+    for (const game of games) {
+      let run = 0;
+      let longest = 0;
+      let fromCards = false;
+      game.removalDraws.forEach((draw, index) => {
+        fifths[Math.min(4, Math.floor(((draw - 1) / Math.max(1, game.standardDraws)) * 5))] += 1;
+        total += 1;
+        if (draw > game.standardDraws - 3) lastThree += 1;
+        const previous = game.removalDraws[index - 1];
+        if (previous !== undefined) gaps.push(draw - previous - 1);
+        if (previous !== undefined && draw === previous + 1) {
+          const key = `${game.removalSources[index - 1]} > ${game.removalSources[index]}`;
+          backToBackBy[key] = (backToBackBy[key] ?? 0) + 1;
+          if (game.removalSources[index - 1] !== 'penalty' && game.removalSources[index] !== 'penalty') fromCards = true;
+        }
+        run = previous !== undefined && draw === previous + 1 ? run + 1 : 1;
+        longest = Math.max(longest, run);
+      });
+      longestRuns.push(longest);
+      if (fromCards) backToBackFromCards += 1;
+    }
+    const share = (value: number) => `${round((value / Math.max(1, total)) * 100)}%`;
+    return {
+      byFifthOfDraws: fifths.map(share),
+      firstRemovalDraw: stat(games.map((game) => game.removalDraws[0]).filter((draw): draw is number => draw !== undefined)),
+      /** Games whose first garment came off on the 4th or 5th card (FIRST_REMOVAL_CARDS). */
+      firstOnCard4or5: `${round((games.filter((game) => game.removalDraws[0] === 4 || game.removalDraws[0] === 5).length / Math.max(1, games.length)) * 100)}%`,
+      /** Draws without a removal between two removal draws. */
+      gap: stat(gaps),
+      longestRun: stat(longestRuns),
+      backToBackGames: `${round((longestRuns.filter((value) => value >= 2).length / Math.max(1, games.length)) * 100)}%`,
+      /** Games with two removals in a row that the cards asked for, a skip penalty (the couple's own choice) left out. */
+      backToBackFromCards: `${round((backToBackFromCards / Math.max(1, games.length)) * 100)}%`,
+      inLastThreeDraws: share(lastThree),
+      /** Back-to-back removal draws per game, by what asked for each of the two. */
+      backToBackBy: Object.fromEntries(Object.entries(backToBackBy).sort().map(([key, value]) => [key, round(value / Math.max(1, games.length))])),
+    };
+  };
   const outcomes = Array.from({ length: runs }, () => simulateSession(new Set<string>()));
   const reached = outcomes.filter((outcome) => outcome.reachedPosition);
   const sum = (key: 'starsByBand' | 'truthByBand') => outcomes.reduce(
@@ -744,6 +807,7 @@ if (sessions > 0) {
       firstRemovalAt: stat(outcomes.map((outcome) => outcome.firstRemovalAt).filter((value): value is number => value !== null)),
       bothUnderwearAt: stat(outcomes.map((outcome) => outcome.bothUnderwearAt).filter((value): value is number => value !== null)),
       removalsPerSession: Object.fromEntries((['scheduled', 'fixed', 'penalty'] as const).map((key) => [key, round(avg(outcomes.map((outcome) => outcome.removals[key])))])),
+      removalTimeline: removalTimeline(reached),
       performedByPlayer: [mean((outcome) => outcome.performed[0]), mean((outcome) => outcome.performed[1])],
       starsByBand: sum('starsByBand').map((row, band) => {
         const total = row.reduce((a, b) => a + b, 0) || 1;

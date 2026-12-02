@@ -9,9 +9,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Image } from 'expo-image';
+import { Eye } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import type { FinalChoiceSnapshot } from '@/shared/utils/gameSession';
 import { FINAL_FLIP_THREE_STAR_COST, FINAL_FLIP_TWO_STAR_COST } from '@/shared/utils/rewards';
+import { FINAL_BLIND_TEXT, finalFlipText } from '@/shared/data/tableCopy';
 import { derivePositionDifficultyStars } from '@/shared/utils/progression';
 import { DURATION, TABLE_TIMING } from '@/shared/utils/motionTokens';
 import { soundEngine } from '@/utils/audio';
@@ -19,6 +21,7 @@ import { FONTS } from '@/theme';
 import { CardBack } from './CardBack';
 import { CardIcon } from './CardIcon';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
+import { SpellTiles, type SpellTile } from './SpellTiles';
 import { TableButton } from './TableButton';
 import { finalCardTitle } from './tableStyles';
 import { SmallText } from './SmallText';
@@ -214,10 +217,43 @@ export const FinalChoice: React.FC<FinalChoiceProps> = ({
   const guide = chosenId
     ? 'Cùng xem nhé.'
     : flips === 1
-      ? count === 1 ? 'Giữ lá bài để mở.' : 'Giữ một lá úp để chọn. Muốn xem trước, dùng sao trong ví chung.'
+      ? count === 1 ? 'Giữ lá bài để mở.' : FINAL_BLIND_TEXT
       : flips === 2 && flipsLeft > 0
-        ? `Chạm để lật thêm ${flipsLeft} lá, rồi giữ nút dưới lá hai bạn muốn.`
+        ? finalFlipText(flipsLeft)
         : 'Giữ nút dưới lá hai bạn muốn.';
+
+  // Seeing the last cards before choosing, paid by the shared wallet (the web's flip tiles).
+  const wallet = `Ví chung ${sharedStarBalance}★`;
+  const flipTiles: SpellTile[] = [];
+  if (flips < 2 && count >= 2) {
+    flipTiles.push({
+      action: 'flip-two',
+      icon: Eye,
+      name: 'Lật 2 lá',
+      cost: FINAL_FLIP_TWO_STAR_COST,
+      balance: sharedStarBalance,
+      wallet,
+      tone: 'gold',
+      status: chosenId ? 'done' : sharedStarBalance >= FINAL_FLIP_TWO_STAR_COST ? 'ready' : 'short',
+      label: `Lật 2 lá rồi chọn 1, tốn ${FINAL_FLIP_TWO_STAR_COST} sao của ví chung`,
+      onUse: () => onBuyFlips(2),
+    });
+  }
+  if (flips < 3 && count >= 3) {
+    const cost = flips === 2 ? flipThreeCost : FINAL_FLIP_THREE_STAR_COST;
+    flipTiles.push({
+      action: 'flip-three',
+      icon: Eye,
+      name: flips === 2 ? 'Lật lá còn lại' : 'Lật cả 3 lá',
+      cost,
+      balance: sharedStarBalance,
+      wallet,
+      tone: 'lilac',
+      status: chosenId ? 'done' : sharedStarBalance >= cost ? 'ready' : 'short',
+      label: `Lật ${flips === 2 ? 'lá còn lại' : 'cả 3 lá'}, tốn ${cost} sao của ví chung`,
+      onUse: () => onBuyFlips(3),
+    });
+  }
 
   return (
     <View style={styles.root}>
@@ -254,27 +290,7 @@ export const FinalChoice: React.FC<FinalChoiceProps> = ({
         )}
       </View>
       <View style={[styles.shop, chosenId ? { opacity: 0 } : null]} pointerEvents={chosenId ? 'none' : 'auto'}>
-        {count > 1 && (
-          <Text style={styles.wallet}>Ví chung: <Text style={styles.walletValue}>{sharedStarBalance}★</Text></Text>
-        )}
-        {flips < 2 && count >= 2 && (
-          <TableButton
-            testID="flip-two"
-            variant="quiet"
-            label={`Lật 2 lá · ${FINAL_FLIP_TWO_STAR_COST}★`}
-            disabled={Boolean(chosenId) || sharedStarBalance < FINAL_FLIP_TWO_STAR_COST}
-            onPress={() => onBuyFlips(2)}
-          />
-        )}
-        {flips < 3 && count >= 3 && (
-          <TableButton
-            testID="flip-three"
-            variant="quiet"
-            label={flips === 2 ? `Lật lá còn lại · ${flipThreeCost}★` : `Lật cả 3 lá · ${FINAL_FLIP_THREE_STAR_COST}★`}
-            disabled={Boolean(chosenId) || sharedStarBalance < flipThreeCost}
-            onPress={() => onBuyFlips(3)}
-          />
-        )}
+        <SpellTiles tiles={flipTiles} direction="row" />
       </View>
     </View>
   );
@@ -301,10 +317,8 @@ const styles = StyleSheet.create({
   art: { width: 52, height: 52 },
   cardTitle: { fontFamily: FONTS.serifBold, fontSize: 14, lineHeight: 19, color: '#fff4d6', textAlign: 'center' },
   cardStars: { fontFamily: FONTS.bodyBold, fontSize: 13, color: '#e2c275' },
-  holdText: { fontFamily: FONTS.bodySemiBold, fontSize: 11, color: '#f7e7b0' },
+  holdText: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#f7e7b0' },
   holdBar: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: '#f7e7b0', borderRadius: 2 },
   pick: { minHeight: 52, justifyContent: 'center', paddingTop: 6 },
-  shop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 36 },
-  wallet: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: '#e2e8f0' },
-  walletValue: { fontFamily: FONTS.bodyBold, color: '#fde68a' },
+  shop: { alignItems: 'center', justifyContent: 'center', minHeight: 46 },
 });

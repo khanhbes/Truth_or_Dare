@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { SWAP_PICK_TEXT } from '../data/tableCopy';
 import { ArrowLeftRight, Check, Lock, X } from 'lucide-react';
 import type { GarmentSlot, OutfitState } from '../types';
 import {
@@ -55,7 +56,7 @@ export const GarmentSwapDialog: React.FC<GarmentSwapDialogProps> = ({
           <div>
             <span className="garment-dialog__source">Lá đổi trang phục</span>
             <h2 id={titleId}>Chọn 2 món để đổi</h2>
-            <p id={descriptionId}>Mỗi người chọn một món đang tháo được. Trang phục chỉ thay đổi sau khi xác nhận.</p>
+            <p id={descriptionId}>{SWAP_PICK_TEXT}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onCancel} className="garment-dialog__close" aria-label="Đóng và giữ nguyên trang phục"><X aria-hidden="true" /></button>
         </header>

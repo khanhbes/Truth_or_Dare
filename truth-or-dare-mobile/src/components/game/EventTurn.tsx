@@ -6,11 +6,9 @@ import type { Player } from '@/shared/types';
 import type { MatchQuestion } from '@/shared/data/eventQuestions';
 import type { DiceRoll } from '@/shared/data/eventDice';
 import type { TableRule } from '@/shared/data/tableRules';
+import { EVENT_SKIP_NOTE, MATCH_MISS_TEXT, eventIntroText, matchGateText, ruleCheckText } from '@/shared/data/tableCopy';
 import {
-  BLINDFOLD_STAR_REWARD,
   DICE_STAR_REWARD,
-  DOUBLE_MULTIPLIER,
-  MATCH_QUESTION_COUNT,
   MATCH_STAR_REWARD,
   RULE_STAR_REWARD,
   RULE_TURNS,
@@ -53,17 +51,6 @@ const INTRO: Record<DueGameEvent['kind'], { icon: LucideIcon; title: string; act
   blindfold: { icon: EyeOff, title: 'Bịt mắt', action: 'Nhận thử thách' },
   dice: { icon: Dices, title: 'Xúc xắc', action: 'Lắc xúc xắc' },
   rule: { icon: ScrollText, title: 'Luật tạm thời', action: 'Rút luật' },
-};
-
-const introText = (event: DueGameEvent, player: string, partner: string): string => {
-  if (event.kind === 'match') {
-    return `${MATCH_QUESTION_COUNT} câu hỏi, mỗi người bí mật chọn một đáp án. Mỗi câu chọn giống nhau, cả hai được +${MATCH_STAR_REWARD}★.`;
-  }
-  if (event.kind === 'swap') return `${partner} xem trước hai lá và chọn lá nào ${player} sẽ làm.`;
-  if (event.kind === 'blindfold') return `Lá kế tiếp của ${player}: ${player} nhắm mắt, ${partner} đọc to lá bài. Làm xong được +${BLINDFOLD_STAR_REWARD}★.`;
-  if (event.kind === 'dice') return `Lắc ra một hành động, một chỗ và số giây. ${player} làm cho ${partner}, xong được +${DICE_STAR_REWARD}★.`;
-  if (event.kind === 'rule') return `Một luật nhỏ cho ${RULE_TURNS} lượt tới. Giữ được thì mỗi người +${RULE_STAR_REWARD}★.`;
-  return `Lá hoàn thành kế tiếp cho gấp ${DOUBLE_MULTIPLIER === 2 ? 'đôi' : DOUBLE_MULTIPLIER} % Tim Hồng.`;
 };
 
 /** The text scrolls when the screen is low; the footer (the main buttons) always stays on screen. */
@@ -128,7 +115,7 @@ const MatchTurn: React.FC<{
         footer={(
           <>
             <Text style={tableText.body}>
-              {matches > 0 ? `Cả hai được +${matches * MATCH_STAR_REWARD}★ mỗi người.` : 'Hỏi nhau xem vì sao nhé, rồi chơi tiếp.'}
+              {matches > 0 ? `Cả hai được +${matches * MATCH_STAR_REWARD}★ mỗi người.` : MATCH_MISS_TEXT}
             </Text>
             <TableButton testID="event-done" variant="primary" label="Chơi tiếp" onPress={guarded(() => onDone(matches))} style={styles.wide} />
           </>
@@ -188,9 +175,7 @@ const MatchTurn: React.FC<{
         <EventSeal icon={EyeOff} />
         <Text style={styles.title} accessibilityRole="header">{stage.who === 0 ? `${name} trả lời trước` : `Đưa máy cho ${name}`}</Text>
         <Text style={tableText.body}>
-          {stage.who === 0
-            ? `${other} nhìn đi chỗ khác một chút nhé.`
-            : `Đáp án của ${other} đã được giữ kín. Chọn điều ${name} nghĩ ${other} cũng sẽ chọn.`}
+          {matchGateText(stage.who === 0, name, other)}
         </Text>
       </EventPanel>
     );
@@ -256,7 +241,7 @@ const DiceTurn: React.FC<{
               <TableButton testID="dice-done" variant="primary" label={`Xong · +${DICE_STAR_REWARD}★`} onPress={guarded(() => onDone(true))} style={styles.flex} />
             )}
           </View>
-          <SmallText>Không hợp thì bỏ qua, không bị phạt.</SmallText>
+          <SmallText>{EVENT_SKIP_NOTE}</SmallText>
         </>
       )}
     >
@@ -294,7 +279,7 @@ export const RuleCheck: React.FC<{
       <EventSeal icon={ScrollText} />
       <Text style={styles.kicker}>Hết {RULE_TURNS} lượt của luật</Text>
       <Text style={[styles.title, { fontSize: 26 }]} accessibilityRole="header">Giữ được luật chứ?</Text>
-      <Text style={tableText.body}>“{rule.text}”. Cả hai cùng giữ được thì mỗi người +{RULE_STAR_REWARD}★.</Text>
+      <Text style={tableText.body}>{ruleCheckText(rule.text)}</Text>
     </EventPanel>
   );
 };
@@ -349,7 +334,7 @@ export const EventTurn: React.FC<EventTurnProps> = ({
             <TableButton testID="event-skip" label="Bỏ qua" onPress={onRefuse} style={styles.flex} />
             <TableButton testID="event-start" variant="primary" label={intro.action} onPress={onAccept} style={styles.flex} />
           </View>
-          <SmallText>Bỏ qua sự kiện không bị phạt, ván vẫn tiếp tục như thường.</SmallText>
+          <SmallText>{EVENT_SKIP_NOTE}</SmallText>
         </>
       )}
     >
@@ -359,7 +344,7 @@ export const EventTurn: React.FC<EventTurnProps> = ({
         <Text style={styles.kicker}>Lượt sự kiện · Tim Hồng {event.milestone}%</Text>
       </View>
       <Text style={[styles.title, { fontSize: 26 }]} accessibilityRole="header">{intro.title}</Text>
-      <Text style={tableText.body}>{introText(event, player.name, partner.name)}</Text>
+      <Text style={tableText.body}>{eventIntroText(event.kind, player.name, partner.name)}</Text>
     </EventPanel>
   );
 };

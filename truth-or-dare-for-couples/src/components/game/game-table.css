@@ -3,7 +3,8 @@
    action row, so the main button is always on screen and the card never moves
    between states. Everything on the card scales with that height. */
 .game-root {
-  --action-h: 5.75rem;
+  /* The main buttons (3rem), a gap and the row of spell tiles (3rem). */
+  --action-h: 6.5rem;
   --table-gap: clamp(.5rem, 1.6svh, 1.1rem);
   --card-h: 30rem;
   --card-w: calc(var(--card-h) * 11 / 15);
@@ -137,6 +138,69 @@
   gap: .35rem;
 }
 
+/* Narrow phones: "⋯" alone opens the menu (its label is read out), so a long name keeps its room. */
+@media (max-width: 479px) {
+  .game-header__more-label {
+    display: none;
+  }
+
+  /* "còn 3 lượt" → "3 lượt": the room goes to the table rule beside it. */
+  .game-header__rule-left {
+    display: none;
+  }
+
+  /* "Lá mới" keeps its icon in the message; the words are still read out. */
+  .game-toast__new {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .game-header__name {
+    font-size: 1rem;
+  }
+}
+
+/* Phones: the table rule of Biến tấu is read whole, on up to two lines; "Tim Hồng" gives it the
+   room while it lasts (the heart and the bar stay). One line cut it to "Luật: Trước m…". */
+@media (max-width: 767px) {
+  .game-header__progress:has(.game-header__rule) .game-header__label {
+    display: none;
+  }
+
+  /* Two lines of 14px are the 28px of the row (the percent beside it), so the header keeps its
+     height and the card does not move when a rule starts or ends. */
+  .game-header__rule {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    line-height: .875rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* Phones and tablets: the heat meter and its label on one line, so the header stays short. */
+@media (max-width: 1023px) {
+  /* The figure beside the name already shows who it is: the name gets the room (12-letter names). */
+  .player-panel__avatar {
+    display: none;
+  }
+
+  .game-header__heat-button {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+  }
+
+  .game-header__heat-button .game-header__heat-label {
+    margin-top: 0;
+  }
+}
+
 @media (min-width: 1024px) {
   .game-header {
     height: var(--header-h);
@@ -199,12 +263,19 @@
   z-index: 20;
   top: -.35rem;
   left: 50%;
-  display: flex;
+  display: grid;
   width: max-content;
   max-width: min(calc(100vw - 1.5rem), 36rem);
-  justify-content: center;
+  align-items: start;
+  justify-items: center;
   pointer-events: none;
   transform: translateX(-50%);
+}
+
+/* A message on its way out fades in the same place as the new one, instead of squeezing it
+   into a narrow column beside it. */
+.game-toast > * {
+  grid-area: 1 / 1;
 }
 
 .game-toast__pill {
@@ -307,6 +378,12 @@
   justify-items: center;
 }
 
+/* A panel (event turn, check-in, the gate of the Position deck) leaves the top edge to the short
+   messages that float there (.game-toast), so "+4% · Hoàn tác" never covers its first lines. */
+.game-stage__center > .table-span:has(> .table-panel) {
+  padding-top: 2.75rem;
+}
+
 .table-slot {
   position: relative;
   width: var(--card-w);
@@ -321,8 +398,199 @@
   display: grid;
   width: min(100%, 28rem);
   height: var(--action-h);
-  grid-template-rows: 3rem 2.25rem;
+  grid-template-rows: 3rem 3rem;
   row-gap: .5rem;
+}
+
+/* ----- Spell tiles: the star tools under the card (SpellTiles.tsx) ----- */
+.spell-tiles {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  align-items: stretch;
+  justify-content: center;
+  gap: .5rem;
+}
+
+.spell-tiles__note {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  color: rgb(212 212 212);
+  font-size: .75rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.spell-tile {
+  --tone: 253 230 138;
+  position: relative;
+  display: grid;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 2.875rem;
+  flex: 1 1 0;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: .5rem;
+  overflow: hidden;
+  border: 1px solid rgb(var(--tone) / .42);
+  border-radius: 1rem;
+  background: linear-gradient(155deg, rgb(var(--tone) / .17), rgb(24 16 20 / .94) 62%);
+  padding: .3rem .65rem .3rem .4rem;
+  color: #fff;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 6px 18px rgb(0 0 0 / .32);
+  transition: border-color .2s ease, transform .15s ease, opacity .2s ease, filter .2s ease;
+}
+
+/* One tile alone (Tăng khó, a long name in it) may be wider. */
+.spell-tiles[data-count='1'] .spell-tile {
+  max-width: 17rem;
+}
+
+.spell-tile[data-tone='green'] { --tone: 110 231 183; }
+.spell-tile[data-tone='violet'] { --tone: 196 181 253; }
+.spell-tile[data-tone='orange'] { --tone: 253 186 116; }
+.spell-tile[data-tone='lilac'] { --tone: 240 171 252; }
+.spell-tile[data-tone='gold'] { --tone: 247 231 176; }
+
+.spell-tile:not(:disabled):hover {
+  border-color: rgb(var(--tone) / .75);
+}
+
+.spell-tile:not(:disabled):active {
+  transform: scale(.97);
+}
+
+.spell-tile:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+  filter: saturate(.55);
+}
+
+.spell-tile__icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(var(--tone) / .34), rgb(var(--tone) / .07) 72%);
+  box-shadow: 0 0 0 1px rgb(var(--tone) / .5), 0 0 14px rgb(var(--tone) / .3);
+  color: rgb(var(--tone));
+}
+
+.spell-tile__text {
+  display: grid;
+  min-width: 0;
+  row-gap: .1rem;
+}
+
+.spell-tile__name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .35rem;
+}
+
+.spell-tile__title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spell-tile__cost {
+  flex: none;
+  border-radius: 999px;
+  background: rgb(var(--tone) / .2);
+  padding: 0 .4rem;
+  color: rgb(var(--tone));
+  font-size: .75rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.spell-tile__wallet {
+  overflow: hidden;
+  color: rgb(229 229 229 / .88);
+  font-size: .75rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A tile the couple can afford catches the light now and then (transform and opacity only). */
+.spell-tile[data-ready]::after {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -45%;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .2), transparent);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0) rotate(14deg);
+  animation: spell-shine 5.2s ease-in-out 1.2s infinite;
+}
+
+@keyframes spell-shine {
+  0%, 72% { opacity: 0; transform: translateX(0) rotate(14deg); }
+  76% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(560%) rotate(14deg); }
+}
+
+/* Stars spent: a short ring of light from the icon. */
+.spell-tile[data-cast] .spell-tile__icon {
+  animation: spell-cast .6s ease-out;
+}
+
+@keyframes spell-cast {
+  0% { box-shadow: 0 0 0 1px rgb(var(--tone) / .5), 0 0 0 0 rgb(var(--tone) / .7); transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 1px rgb(var(--tone) / .5), 0 0 0 14px rgb(var(--tone) / 0); transform: scale(1); }
+}
+
+/* Narrow phones: a smaller icon leaves the name and the price room for two tiles side by side. */
+@media (max-width: 420px) {
+  .spell-tile {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    column-gap: .4rem;
+    padding-inline: .35rem .5rem;
+  }
+
+  .spell-tile__icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* 360px phones: "Rút 2 chọn 1" and its price still fit beside a second tile. */
+@media (max-width: 380px) {
+  .spell-tile__name {
+    gap: .25rem;
+  }
+
+  .spell-tile__title {
+    font-size: .75rem;
+  }
+
+  .spell-tile__cost {
+    padding-inline: .3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spell-tile[data-ready]::after,
+  .spell-tile[data-cast] .spell-tile__icon {
+    animation: none;
+  }
 }
 
 .table-actions__main,
@@ -786,6 +1054,53 @@
 @container (max-width: 17.5rem) {
   .table-card__timer-word {
     display: none;
+  }
+}
+
+/* Phone cards: the badges keep one row, so the words of the card keep their room. A long name of
+   a Position family is cut rather than pushed under the heart. */
+@container (max-width: 18.5rem) {
+  .table-card__top {
+    gap: .25rem;
+  }
+
+  .table-card__chips {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .table-card__chips > span {
+    flex: none;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+
+  .table-card__chips > span:first-child {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Short phones: the mood keeps its icon; its name is still read out. The countdown keeps +15s
+   and its pause, so the seconds are never under a button. */
+@container (max-width: 15.5rem) {
+  .table-card__chips > span {
+    padding-inline: 4px;
+  }
+
+  .table-card__timer [data-action='extend-30'] {
+    display: none;
+  }
+
+  .table-card__level-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -1412,10 +1727,23 @@ html[data-dialog-open] .game-header *::after {
 /* ----- Phones ----- */
 @media (max-width: 767px) {
   .game-root {
-    --card-h: min(30rem, max(24rem, calc(100svh - 26rem)));
+    /* The card takes the height the window leaves after the header, the two figures, the main
+       buttons and the spell tiles, so all of them are on screen without scrolling (measured
+       with long names: 29.375rem at 412×915 and 430×932). */
+    --card-h: min(30rem, max(16rem, calc(100svh - 29.375rem)));
     --card-w: calc(var(--card-h) * 11 / 15);
     --center-w: calc(100vw - 2rem);
-    --action-h: 5.75rem;
+    /* The main buttons (3rem) and the spell tiles (2.75rem, still a 44px touch target). */
+    --action-h: 6.125rem;
+  }
+
+  .table-actions {
+    grid-template-rows: 3rem 2.75rem;
+    row-gap: .375rem;
+  }
+
+  .spell-tile {
+    min-height: 2.75rem;
   }
 
   .game-stage {
@@ -1508,6 +1836,11 @@ html[data-dialog-open] .game-header *::after {
 }
 
 @media (max-width: 390px) {
+  .game-root {
+    /* Smaller figures: the card gets their height back (27.75rem at 390×844 and 360×800). */
+    --card-h: min(30rem, max(16rem, calc(100svh - 27.75rem)));
+  }
+
   .game-outfit-mobile {
     gap: .4rem;
   }
@@ -1522,11 +1855,12 @@ html[data-dialog-open] .game-header *::after {
   }
 }
 
-/* Short phones (390×664, 390×700): a tighter header and smaller figures, so the card and
-   the main button fit the window without scrolling. Taller phones keep the roomy layout. */
+/* Short phones (360×640, 390×664, 375×667): a tighter header and smaller figures, so the card,
+   the main button and the spell tiles fit the window without scrolling. Taller phones keep the
+   roomy layout. */
 @media (max-width: 767px) and (max-height: 760px) {
   .game-root {
-    --card-h: clamp(18rem, calc(100svh - 21rem), 30rem);
+    --card-h: clamp(16rem, calc(100svh - 23rem), 30rem);
     padding-block: .5rem;
   }
 
@@ -1559,14 +1893,61 @@ html[data-dialog-open] .game-header *::after {
     width: 3rem;
   }
 
-  /* Event turns and the gate of the Position deck: their main button stays above the fold too. */
+  /* Event turns and the gate of the Position deck: their main button stays above the fold too.
+     No room is kept for the toast here: it may cover the seal for a moment, never the button. */
   .table-panel {
     padding: .85rem;
+  }
+
+  .game-stage__center > .table-span:has(> .table-panel) {
+    padding-top: 0;
+  }
+
+  /* Over a panel the toast moves up onto the figures' last line instead of the panel's title. */
+  .game-stage__center:has(> .table-span > .table-panel) > .game-toast {
+    top: -2.9rem;
   }
 
   .table-panel__seal {
     width: 2.75rem;
     height: 2.75rem;
+  }
+}
+
+/* Very short phones: the panels drop their seal (the toast covers it at that moment anyway), so
+   the last line, like "Nghe 'Dừng' là dừng ngay.", and every choice fit the window. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .table-panel__seal,
+  .position-gate__seal {
+    display: none;
+  }
+
+  .table-panel__seal + *,
+  .position-gate__seal + * {
+    margin-top: 0;
+  }
+
+  .pace-check__options {
+    margin-top: .75rem;
+  }
+
+  .pace-check__option {
+    min-height: 3.5rem;
+  }
+
+  /* Two cards to choose from: the type icon goes (the chips say it), a picture stays, so the
+     first card's "Chọn lá này" is in the window. */
+  .pair-card__art:not(img) {
+    display: none;
+  }
+
+  /* The answers of "Đoán ý nhau" sit closer, so "Chơi tiếp" stays above the fold. */
+  .match-result {
+    margin-top: .6rem;
+  }
+
+  .match-result > li {
+    padding-block: .5rem;
   }
 }
 

@@ -83,6 +83,7 @@ import {
 import type { MatchQuestion } from '../data/eventQuestions';
 import type { DiceRoll } from '../data/eventDice';
 import { PACE_NOTICE } from '../data/gameOptions';
+import { PARTNER_CARD_NOTE, cardClothingText, completedToastText, penaltyLockedText, revealHintText } from '../data/tableCopy';
 import {
   CARD_FEEDBACK_TEXT,
   getAvoidedCardIds,
@@ -123,12 +124,14 @@ import {
   resolveClothingOpportunity,
 } from '../utils/clothingJourney';
 import {
+  buildCardClock,
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
-  getClothingTiming,
   injectClothingDirective,
   getTruthLockReason,
+  isClothingRestDraw,
+  retimeClothingSchedule,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
   updateDynamicClothingScheduler,
@@ -278,7 +281,6 @@ interface TurnCheckpoint {
   usedCardIds: string[];
   clothingJourney: TableSnapshot['clothingJourney'];
   clothingScheduler: TableSnapshot['clothingScheduler'];
-  waitedClothingTriggerId: string | null;
   cardDirector: TableSnapshot['cardDirector'];
   events: GameEventsState;
   lighterUsed: [boolean, boolean];
@@ -374,7 +376,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     initialSnapshot?.clothingJourney ?? createClothingJourney(),
   );
   const [dynamicClothingScheduler, setDynamicClothingScheduler] = useState(() =>
-    initialSnapshot?.clothingScheduler ?? createDynamicClothingSchedule(outfitStates, Math.random, getClothingTiming(settings.gameLength)),
+    initialSnapshot?.clothingScheduler
+      ?? createDynamicClothingSchedule(outfitStates, Math.random, buildCardClock(progressionConfig, getGainScale(settings.gameLength))),
   );
   const currentTriggerRef = useRef<{ itemId: string; targetIndex: PlayerIndex } | null>(
     initialSnapshot?.clothingTrigger ?? null,
@@ -488,13 +491,15 @@ export const GameTable: React.FC<GameTableProps> = ({
     () => withoutExcludedPositionFamilies(availableCards, excludedFamilies),
     [availableCards, excludedFamilies],
   );
-  // How much each card fills, and when the removals come, for this game's length and pace.
+  // How much each card fills for this game's length and pace, and the card clock the removals follow.
   const standardGainScale = getGainScale(settings.gameLength, pace);
   const positionGainScale = getGainScale(settings.gameLength, pace, 'position');
-  const clothingTiming = useMemo(
-    () => getClothingTiming(settings.gameLength, standardGainScale),
-    [settings.gameLength, standardGainScale],
+  const cardClock = useMemo(
+    () => buildCardClock(progressionConfig, standardGainScale, getPaceBandShift(pace)),
+    [progressionConfig, standardGainScale, pace],
   );
+  // The draw right after a garment came off brings no removal of its own.
+  const clothingRest = isClothingRestDraw(dynamicClothingScheduler, intimacyPercent, outfitStates, cardClock, currentRound);
   // The SAME options feed the on-screen odds and the real draw, so the
   // displayed percentages are exactly the ones the selector uses.
   const journeySelectionOptions = useMemo(() => ({
@@ -514,21 +519,19 @@ export const GameTable: React.FC<GameTableProps> = ({
     firstRemoval,
     directorState: cardDirectorState,
     bandShift: getPaceBandShift(pace),
+    clothingRest,
   }), [
     deck, currentPlayerIndex, outfitStates, usedCardIds,
     settings.levels, intimacyPercent, progressionConfig, activeDifficultyBoost,
     unlockedCardIds, avoidedCardIds, playHistory, preferredClothingFamily, clothingJourney, firstRemoval, cardDirectorState, pace,
+    clothingRest,
   ]);
   const dueClothingTrigger = useMemo(
-    () => getActiveClothingRemovalTarget(dynamicClothingScheduler, intimacyPercent, outfitStates, clothingTiming),
-    [dynamicClothingScheduler, intimacyPercent, outfitStates, clothingTiming],
+    () => getActiveClothingRemovalTarget(dynamicClothingScheduler, intimacyPercent, outfitStates, cardClock, currentRound),
+    [dynamicClothingScheduler, intimacyPercent, outfitStates, cardClock, currentRound],
   );
-  // A due removal lets one draw pass (a Truth may still come up) before the next
-  // one is forced to a Dare, so the undressing does not bunch up at the end.
-  const [waitedClothingTriggerId, setWaitedClothingTriggerId] = useState<string | null>(
-    initialSnapshot?.waitedClothingTriggerId ?? null,
-  );
-  const forceClothingDare = shouldForceClothingDare(dueClothingTrigger, waitedClothingTriggerId, intimacyPercent, clothingTiming);
+  // A due removal makes the random draw a Dare.
+  const forceClothingDare = shouldForceClothingDare(dueClothingTrigger);
   const drawAnalysis = useMemo(
     () => getJourneyDrawAnalysis(journeySelectionOptions),
     [journeySelectionOptions],
@@ -588,7 +591,6 @@ export const GameTable: React.FC<GameTableProps> = ({
       usedCardIds,
       clothingJourney,
       clothingScheduler: dynamicClothingScheduler,
-      waitedClothingTriggerId,
       cardDirector: cardDirectorState,
       activeCard: drawState === 'drawn' ? activeCard : null,
       activeCardWasRerolled,
@@ -602,7 +604,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     });
   }, [
     onSnapshot, navigationLocked, usedCardIds, clothingJourney, dynamicClothingScheduler,
-    waitedClothingTriggerId, cardDirectorState, drawState, activeCard, activeCardWasRerolled, finalChoice,
+    cardDirectorState, drawState, activeCard, activeCardWasRerolled, finalChoice,
     gameEvents, lighterUsed, pair, pace, partnerCards,
   ]);
 
@@ -925,8 +927,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   };
 
   const executeDrawCard = (preferredType: CardType | null) => {
-    // A due clothing milestone is attached to a Dare when one comes up (never to a Truth); once it
-    // has let a draw pass, the next random draw is a Dare.
+    // A due removal is attached to a Dare (never to a Truth), so the random draw is a Dare.
     const dareFirst = forceClothingDare && !preferredType
       ? selectJourneyCard({ ...journeySelectionOptions, preferredType: 'dare' })
       : null;
@@ -961,10 +962,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     if (dueClothingTrigger && shouldInjectClothingDirective(card)) {
       currentTriggerRef.current = dueClothingTrigger;
       card = injectClothingDirective(card, currentPlayerIndex, dueClothingTrigger.targetIndex);
-      setWaitedClothingTriggerId(null);
     } else {
       currentTriggerRef.current = null;
-      setWaitedClothingTriggerId(dueClothingTrigger?.itemId ?? null);
     }
     const played = card;
     closeUndo();
@@ -1123,7 +1122,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       // Swapping a clothing card does not force the replacement to be one; the milestone returns a bit later.
       const trigger = currentTriggerRef.current;
       setDynamicClothingScheduler((current) =>
-        updateDynamicClothingScheduler(current, trigger.itemId, trigger.targetIndex, 'skipped', intimacyPercent, currentRound),
+        updateDynamicClothingScheduler(current, trigger.itemId, trigger.targetIndex, 'skipped', intimacyPercent, currentRound, cardClock),
       );
       currentTriggerRef.current = null;
     }
@@ -1156,7 +1155,6 @@ export const GameTable: React.FC<GameTableProps> = ({
     usedCardIds,
     clothingJourney,
     clothingScheduler: dynamicClothingScheduler,
-    waitedClothingTriggerId,
     cardDirector: cardDirectorState,
     events: gameEvents,
     lighterUsed,
@@ -1182,7 +1180,6 @@ export const GameTable: React.FC<GameTableProps> = ({
       usedCardIds,
       clothingJourney,
       clothingScheduler: dynamicClothingScheduler,
-      waitedClothingTriggerId,
       cardDirector: cardDirectorState,
       events: gameEvents,
       lighterUsed,
@@ -1208,7 +1205,6 @@ export const GameTable: React.FC<GameTableProps> = ({
     setUsedCardIds(turn.usedCardIds);
     setClothingJourney(turn.clothingJourney);
     setDynamicClothingScheduler(turn.clothingScheduler);
-    setWaitedClothingTriggerId(turn.waitedClothingTriggerId);
     setCardDirectorState(turn.cardDirector);
     setGameEvents(turn.events);
     setMatchQuestions(null);
@@ -1374,11 +1370,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     }
     setNotice({
       tone: 'gain',
-      text: [
-        appliedTotal > 0 ? `+${appliedTotal}% thân mật${multiplier > 1 ? ' (nhân đôi)' : ''}` : null,
-        `+${earnedStars}★ cho ${performingPlayer.name}`,
-        appliedRemoval > 0 ? `gồm +${appliedRemoval}% bỏ đồ` : null,
-      ].filter(Boolean).join(' · '),
+      text: completedToastText(appliedTotal, multiplier > 1, earnedStars, performingPlayer.name),
       unlocked: newlyUnlocked,
     });
     if (performingPlayerIndex === 0) {
@@ -1465,6 +1457,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           'skipped',
           intimacyPercent,
           currentRound,
+          cardClock,
         ),
       );
       currentTriggerRef.current = null;
@@ -1587,7 +1580,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         timestamp: Date.now(),
       });
       if (source === 'penalty' || (source === 'card' && !currentTriggerRef.current)) {
-        setDynamicClothingScheduler((current) => consumeScheduledRemoval(current, targetIndex));
+        setDynamicClothingScheduler((current) => consumeScheduledRemoval(current, targetIndex, currentRound));
       }
       if (source === 'card') finalizeCardCompletion(true, nextOutfits);
       else if (source === 'penalty') finalizeSkippedTurn(nextOutfits);
@@ -1631,7 +1624,8 @@ export const GameTable: React.FC<GameTableProps> = ({
       });
       // Fixed "both" cards never carry an injected trigger, so each removal
       // consumes the next pending scheduled item of its player.
-      setDynamicClothingScheduler((current) => consumeScheduledRemoval(consumeScheduledRemoval(current, 0), 1));
+      setDynamicClothingScheduler((current) =>
+        consumeScheduledRemoval(consumeScheduledRemoval(current, 0, currentRound), 1, currentRound));
       finalizeCardCompletion(true, result.outfits);
     });
   };
@@ -1926,6 +1920,9 @@ export const GameTable: React.FC<GameTableProps> = ({
     closeUndo();
     setDrawError(null);
     soundEngine.playTick();
+    // The removals still to come follow the new pace's card clock.
+    const nextClock = buildCardClock(progressionConfig, getGainScale(settings.gameLength, choice), getPaceBandShift(choice));
+    setDynamicClothingScheduler((current) => retimeClothingSchedule(current, intimacyPercent, cardClock, nextClock, currentRound));
     setPace(choice);
     setNotice({ tone: choice === 'steady' ? 'calm' : 'gain', text: PACE_NOTICE[choice] });
     setLiveMessage(PACE_NOTICE[choice]);
@@ -2148,12 +2145,12 @@ export const GameTable: React.FC<GameTableProps> = ({
   const clothingNote = (() => {
     const effect = activeCard?.clothingEffect;
     if (!activeCard || !effect || getCardDeck(activeCard) === 'position') return null;
-    if (effect.kind === 'swap_garments') return 'Kèm theo: đổi cho nhau 1 món đồ';
+    if (effect.kind === 'swap_garments') return cardClothingText({ kind: 'swap' });
     const targets = getRemovalTargetIndices(activeCard, currentPlayerIndex);
-    if (targets.length === 2) return 'Kèm theo: mỗi người cởi 1 món đồ';
+    if (targets.length === 2) return cardClothingText({ kind: 'both' });
     if (targets.length === 0) return null;
-    if (targets[0] === currentPlayerIndex) return `Kèm theo: ${currentPlayer.name} tự cởi 1 món đồ`;
-    return `Kèm theo: cởi 1 món đồ của ${targets[0] === 0 ? player1.name : player2.name}`;
+    if (targets[0] === currentPlayerIndex) return cardClothingText({ kind: 'self', name: currentPlayer.name });
+    return cardClothingText({ kind: 'other', name: targets[0] === 0 ? player1.name : player2.name });
   })();
   const turnLine = !activeCard
     ? ''
@@ -2164,7 +2161,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         : `${performingPlayer.name} ${activeCard.type === 'truth' ? 'trả lời' : 'thực hiện'}`;
   const canApplyPenaltyGarment = getRemovableGarments(outfitStates[performingPlayerIndex]).length > 0;
   const penaltyLockedReason = intimacyPercent < PENALTY_GARMENT_MIN_PERCENT
-    ? `Trước mốc ${PENALTY_GARMENT_MIN_PERCENT}% Tim Hồng, bỏ qua không bị cởi đồ. Hai bạn có thể chọn một hình phạt nhẹ như một nụ hôn hoặc một câu hỏi thay thế.`
+    ? penaltyLockedText(PENALTY_GARMENT_MIN_PERCENT)
     : undefined;
 
   // What the middle of the table shows right now. Scripts read it from `data-game-state`.
@@ -2191,7 +2188,6 @@ export const GameTable: React.FC<GameTableProps> = ({
   const partnerIndex: PlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
   const partner = partnerIndex === 0 ? player1 : player2;
   const boostPending = pendingDifficultyBoosts.some((boost) => boost.targetPlayerIndex === partnerIndex);
-  const boostAffordable = playerRewards[currentPlayerIndex].starBalance >= DIFFICULTY_BOOST_STAR_COST;
   const canDropCard = drawState === 'drawn' && activeCard !== null && !isFinalPositionCard;
 
   const handleReveal = () => {
@@ -2269,8 +2265,8 @@ export const GameTable: React.FC<GameTableProps> = ({
             state="idle"
             deck={inPositionDeck ? 'position' : 'standard'}
             playerName={currentPlayer.name}
-            boost={!inPositionDeck && (boostAffordable || boostPending)
-              ? { targetName: partner.name, pending: boostPending, affordable: boostAffordable }
+            boost={!inPositionDeck
+              ? { targetName: partner.name, pending: boostPending, balance: playerRewards[currentPlayerIndex].starBalance }
               : null}
             sharedBalance={canBuyPositionDraw ? sharedStarBalance : null}
             onDraw={guarded(handleDraw)}
@@ -2303,7 +2299,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               balance: playerRewards[performingPlayerIndex].starBalance,
               used: activeCardWasRerolled,
             }}
-            note={activePartnerCard ? 'Lá hai bạn tự viết · bỏ qua không bị phạt' : undefined}
+            note={activePartnerCard ? PARTNER_CARD_NOTE : undefined}
             lighter={canChooseLighter && !activePartnerCard}
             onSkip={guarded(handleSkip)}
             onStart={guarded(handleTimerControl)}
@@ -2528,7 +2524,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                           ? { kind: 'blindfold', text: `Bịt mắt · ${partner.name} đọc to` }
                           : null}
                       ownCard={activePartnerCard !== null}
-                      revealHint={`Lá bài đang úp để không ai đọc trước. Mở khi ${isPositionCard ? 'cả hai' : performingPlayer.name} đã sẵn sàng.`}
+                      revealHint={revealHintText(isPositionCard ? null : performingPlayer.name)}
                       timer={timerSeconds === null
                         ? null
                         : { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted, running: isTimerRunning }}

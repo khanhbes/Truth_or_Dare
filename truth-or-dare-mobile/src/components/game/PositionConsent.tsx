@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { CheckCircle2 } from 'lucide-react-native';
 import type { OutfitState, Player } from '@/shared/types';
 import { getPresentGarmentSlots } from '@/shared/utils/wardrobe';
+import { POSITION_CONSENT_TEXT } from '@/shared/data/tableCopy';
 import { FONTS } from '@/theme';
 import { TableButton } from './TableButton';
 import { tableText } from './tableStyles';
@@ -36,7 +37,7 @@ export const PositionConsent: React.FC<PositionConsentProps> = ({
         <Text style={styles.kicker}>Tim Hồng đã đầy</Text>
         <Text style={styles.title} accessibilityRole="header">Bộ Tư thế đã mở</Text>
         <Text style={tableText.body}>
-          Chỉ tiếp tục nếu cả hai vẫn tự nguyện. Mỗi lá đều có thể bỏ qua, đổi ý hoặc dừng mà không bị phạt.
+          {POSITION_CONSENT_TEXT}
         </Text>
       </View>
       <View style={styles.side}>

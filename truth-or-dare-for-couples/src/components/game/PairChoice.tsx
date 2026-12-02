@@ -5,6 +5,7 @@ import type { CardItem } from '../../types';
 import { LEVEL_INFO } from '../../data/cards';
 import { getCardDensity } from '../../utils/cardDensity';
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
+import { PAIR_PARTNER_DONE_TEXT } from '../../data/tableCopy';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '../../utils/progression';
 import type { PairSnapshot } from '../../utils/gameSession';
 import { autoAssignIcon, getCardIcon } from '../CardIcons';
@@ -105,7 +106,7 @@ export const PairChoice: React.FC<PairChoiceProps> = ({ pair, open, chooserName,
           {byPartner ? `${chooserName} chọn lá cho ${playerName}` : 'Chọn 1 trong 2 lá'}
         </h2>
         <p className="mt-1 text-sm text-neutral-200">
-          {byPartner ? 'Chọn xong thì trả máy. Lá được chọn sẽ úp trên bàn.' : 'Lá còn lại trở về bộ bài.'}
+          {byPartner ? PAIR_PARTNER_DONE_TEXT : 'Lá còn lại trở về bộ bài.'}
         </p>
       </div>
       <div className="pair-choice__cards">

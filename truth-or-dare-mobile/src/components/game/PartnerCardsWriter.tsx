@@ -15,6 +15,7 @@ import {
   type PartnerCardsState,
 } from '@/shared/utils/partnerCards';
 import { soundEngine } from '@/utils/audio';
+import { PARTNER_WRITER_NOTE, partnerWriterText } from '@/shared/data/tableCopy';
 import { FONTS } from '@/theme';
 import { EventPanel, EventSeal, eventStyles } from './EventTurn';
 import { SmallText } from './SmallText';
@@ -97,7 +98,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
               <TableButton testID="partner-skip" label="Bỏ qua" onPress={guarded(onDone)} style={styles.flex} />
               <TableButton testID="partner-start" variant="primary" label={`${names[writer]} bắt đầu viết`} onPress={guarded(() => setStep('write'))} style={styles.flex} />
             </View>
-            <SmallText>Bỏ qua lá viết tay không bị phạt. Lá chỉ lưu trên máy này và mất khi ván kết thúc.</SmallText>
+            <SmallText>{PARTNER_WRITER_NOTE}</SmallText>
           </>
         )}
       >
@@ -108,8 +109,8 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
         </Text>
         <Text style={tableText.body}>
           {writer === 0
-            ? `Tối đa ${PARTNER_CARD_LIMIT} lá. ${names[1]} đừng nhìn nhé: lá sẽ tới đúng lúc trong ván.`
-            : `${names[1]} viết tối đa ${PARTNER_CARD_LIMIT} lá cho ${names[0]}. ${names[0]} đừng nhìn nhé.`}
+            ? partnerWriterText(true, names[0], names[1], PARTNER_CARD_LIMIT)
+            : partnerWriterText(false, names[1], names[0], PARTNER_CARD_LIMIT)}
         </Text>
       </EventPanel>
     );
@@ -191,7 +192,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
           {written.map((card) => (
             <View key={card.id} style={styles.item}>
               <Text style={styles.itemKind}>{PARTNER_TYPE_LABELS[card.type]} · {PARTNER_HEATS[card.heat].stars}★</Text>
-              <Text style={styles.itemText} numberOfLines={1}>{card.text}</Text>
+              <Text style={styles.itemText} numberOfLines={2}>{card.text}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Bỏ lá "${card.text}"`}

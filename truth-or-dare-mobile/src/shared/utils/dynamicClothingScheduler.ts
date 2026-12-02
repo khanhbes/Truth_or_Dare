@@ -4,16 +4,24 @@ import {
   CardItem,
   CardType,
   ClothingEffect,
-  GameLength,
   OutfitState,
   PlayerIndex,
+  ProgressionConfig,
 } from '../types';
+import { DEFAULT_PROGRESSION_CONFIG, DIFFICULTY_STARS, getProgressionBand } from './progression';
 import { getPresentGarmentSlots, getRemovableGarments } from './wardrobe';
 
 export interface DynamicClothingScheduleItem {
   id: string;
   targetPlayerIndex: PlayerIndex;
+  /** The Tim Hồng expected on the planned card; what triggers the removal in games saved before 01/12/2026. */
   triggerIntimacyPercent: number;
+  /**
+   * The turn (1 = the first draw) the removal is planned on. Planned in cards, not in percents: Tim
+   * Hồng runs ahead of the plan when the removals themselves add to it, and percent triggers then came
+   * due all at once. Missing in older saves.
+   */
+  triggerRound?: number;
   status: 'pending' | 'triggered' | 'completed' | 'skipped_rescheduled';
 }
 
@@ -22,230 +30,331 @@ export interface DynamicClothingSchedulerState {
   targetGarmentCounts: [number, number];
   completedRemovals: [number, number];
   lastTriggeredRound: number;
+  /**
+   * The turn on which a garment last came off in Tim Hồng, whatever asked for it (the schedule, a
+   * card of its own, a skip penalty). Missing in games saved before 01/12/2026.
+   */
+  lastRemovalRound?: number;
 }
 
-/** No clothing progression is scheduled before this intimacy level. */
-export const CLOTHING_SCHEDULE_START_PERCENT = 20;
-/** Outer layers (shirt/pants) are spread evenly across this window, so both reach underwear_only around 62–65%. */
-export const OUTER_LAYER_WINDOW: readonly [number, number] = [20, 62];
+// ----- The card clock (GAMEPLAY_VA_LOGIC.md, "Lịch cởi đồ") -----
+
+/** The first garment comes off on the 4th or the 5th card of a game (owner, 01/12/2026). */
+export const FIRST_REMOVAL_CARDS: readonly [number, number] = [4, 5];
 /**
- * Inner layers (bra/underwear) start just before the outer ones end and run on,
- * so every garment is normally removed by a card before Tim Hồng reaches 100%
- * without bunching the removals up at the end.
+ * The last planned removal leaves this many cards before Tim Hồng is expected to be full. A short game
+ * with many garments gives up all but one of them first.
  */
-export const INNER_LAYER_WINDOW: readonly [number, number] = [60, 92];
-/** From this intimacy level any remaining garment may be offered immediately. */
-export const CLOTHING_CATCH_UP_PERCENT = 88;
-/** A skipped removal comes back after roughly one more completed card. */
-export const SKIPPED_REMOVAL_DELAY_PERCENT = 5;
+export const REMOVAL_END_MARGIN_CARDS = 2;
+/** A skipped or swapped removal comes back this many cards later. */
+export const SKIPPED_REMOVAL_DELAY_CARDS = 2;
+/**
+ * The share of draws a couple completes: a skipped card adds nothing to Tim Hồng. From the journey
+ * simulator, about 19 of 20.5 Tim Hồng draws are completed.
+ */
+export const EXPECTED_COMPLETION_SHARE = 1;
 
-/** A short game has about a third fewer Tim Hồng cards: removals start sooner and end sooner. */
-export const SHORT_OUTER_LAYER_WINDOW: readonly [number, number] = [15, 52];
-export const SHORT_INNER_LAYER_WINDOW: readonly [number, number] = [48, 86];
-
-/** When the removals of a game come, and how hard they push. */
-export interface ClothingTiming {
-  /** No removal is asked for below this Tim Hồng level. */
-  startPercent: number;
-  outer: readonly [number, number];
-  inner: readonly [number, number];
-  /** From here every due removal forces a Dare, and any garment left may be asked for. */
-  catchUpPercent: number;
-  /** A due removal makes the next draw a Dare at once instead of letting one draw pass. */
-  forceAtOnce: boolean;
+/**
+ * Tim Hồng along the draws of a game, as expected from the progression config, the game length and
+ * the couple's pace. The removals are planned on it, so they spread over the cards and not over the
+ * percents: late in a game every card fills more, and a plan in percents bunched up at the end.
+ */
+export interface CardClock {
+  /** The expected Tim Hồng before each draw: percents[k] comes before draw k + 1, percents[0] = 0, the last is 100. */
+  readonly percents: readonly number[];
+  /** What a card that takes a garment adds on top of its own gain (cardRemovalBonus, scaled). */
+  readonly removalBonus: number;
 }
 
-/**
- * The timing for this game's length and gain scale (getGainScale for Tim Hồng). A game that fills
- * faster has fewer cards left at the end, so its catch-up starts about as many cards before 100%
- * as in a standard game and no due removal waits a draw. A slower game keeps the standard timing.
- */
-export const getClothingTiming = (length: GameLength = 'standard', scale = 1): ClothingTiming => {
-  const short = length === 'short';
-  const faster = scale > 1;
-  return {
-    startPercent: short ? SHORT_OUTER_LAYER_WINDOW[0] : CLOTHING_SCHEDULE_START_PERCENT,
-    outer: short ? SHORT_OUTER_LAYER_WINDOW : OUTER_LAYER_WINDOW,
-    inner: short ? SHORT_INNER_LAYER_WINDOW : INNER_LAYER_WINDOW,
-    catchUpPercent: faster
-      ? Math.round(100 - (100 - CLOTHING_CATCH_UP_PERCENT) * scale)
-      : CLOTHING_CATCH_UP_PERCENT,
-    forceAtOnce: faster,
-  };
+/** What one draw adds to Tim Hồng on average at this level: the star mix of its band, times completion. */
+const expectedDrawGain = (
+  percent: number,
+  config: ProgressionConfig,
+  scale: number,
+  bandShift: -1 | 0 | 1,
+): number => {
+  const band = getProgressionBand(percent, config, bandShift);
+  let weights = 0;
+  let gain = 0;
+  for (const star of DIFFICULTY_STARS) {
+    const weight = Math.max(0, band.starWeights[star] ?? 0);
+    weights += weight;
+    gain += weight * config.starGains[star] * scale;
+  }
+  const perCard = weights > 0
+    ? gain / weights
+    : Math.max(...DIFFICULTY_STARS.map((star) => config.starGains[star])) * scale;
+  return Math.max(0.5, perCard * EXPECTED_COMPLETION_SHARE);
 };
 
-/** The standard game at its own pace: what every caller gets without a timing. */
-export const STANDARD_CLOTHING_TIMING: Readonly<ClothingTiming> = getClothingTiming();
+/**
+ * The card clock of a game: the progression config in play (Admin may change it), the gain scale of
+ * the game length and pace (getGainScale) and the pace's band shift (getPaceBandShift).
+ */
+export const buildCardClock = (
+  config: ProgressionConfig = DEFAULT_PROGRESSION_CONFIG,
+  scale = 1,
+  bandShift: -1 | 0 | 1 = 0,
+): CardClock => {
+  const percents = [0];
+  let percent = 0;
+  while (percent < 100 && percents.length < 400) {
+    percent = Math.min(100, percent + expectedDrawGain(percent, config, scale, bandShift));
+    percents.push(percent);
+  }
+  return { percents, removalBonus: Math.max(0, config.cardRemovalBonus * scale) };
+};
 
-const OUTER_SLOTS = new Set(['shirt', 'pants']);
+/** A standard game at its own pace with the default config: what callers without a clock get. */
+export const STANDARD_CARD_CLOCK: CardClock = buildCardClock();
 
-/** Alternates players (random first player) so neither side is stripped twice in a row when avoidable. */
-const interleaveTargets = (
-  count0: number,
-  count1: number,
-  random: () => number,
-): PlayerIndex[] => {
-  const remaining: [number, number] = [count0, count1];
+/** Where `percent` falls on the clock, in draws: 0 before the first draw, 2.5 half way through the third. */
+const clockPosition = (clock: CardClock, percent: number): number => {
+  const list = clock.percents;
+  if (percent <= list[0]) return 0;
+  for (let index = 1; index < list.length; index += 1) {
+    if (list[index] >= percent) {
+      const span = list[index] - list[index - 1];
+      return index - 1 + (span > 0 ? (percent - list[index - 1]) / span : 1);
+    }
+  }
+  return list.length - 1;
+};
+
+/** The expected Tim Hồng at a (fractional) draw position. */
+const clockPercent = (clock: CardClock, position: number): number => {
+  const list = clock.percents;
+  if (position <= 0) return list[0];
+  if (position >= list.length - 1) return list[list.length - 1];
+  const index = Math.floor(position);
+  return list[index] + (list[index + 1] - list[index]) * (position - index);
+};
+
+/**
+ * The draws expected before Tim Hồng is full, the coming one included, when `garments` more come off
+ * on the way (each one adds the removal bonus).
+ */
+export const expectedDrawsLeft = (clock: CardClock, percent: number, garments: number): number => {
+  if (percent >= 100) return 0;
+  const end = clockPosition(clock, Math.max(0, 100 - garments * clock.removalBonus));
+  return Math.max(0, end - clockPosition(clock, percent));
+};
+
+/**
+ * Who loses the next garment: random, but neither player gets ahead of their share of the garments
+ * by more than one. (It used to alternate strictly, which the couple could see coming.)
+ */
+const balancedTargets = (counts: readonly [number, number], random: () => number): PlayerIndex[] => {
+  const total = counts[0] + counts[1];
+  const taken: [number, number] = [0, 0];
   const targets: PlayerIndex[] = [];
-  let next: PlayerIndex = random() < 0.5 ? 0 : 1;
-  while (remaining[0] + remaining[1] > 0) {
-    if (remaining[next] === 0) next = next === 0 ? 1 : 0;
-    targets.push(next);
-    remaining[next] -= 1;
-    next = next === 0 ? 1 : 0;
+  const players = [0, 1] as const;
+  for (let step = 1; step <= total; step += 1) {
+    const open = players.filter((player) => taken[player] < counts[player]);
+    const balanced = open.filter((player) => players.every((index) =>
+      Math.abs(taken[index] + (index === player ? 1 : 0) - (step * counts[index]) / total) <= 1));
+    const options = balanced.length > 0 ? balanced : open;
+    const player = options[Math.min(options.length - 1, Math.floor(random() * options.length))];
+    taken[player] += 1;
+    targets.push(player);
   }
   return targets;
 };
 
-const stratifiedPercents = (
-  count: number,
-  [min, max]: readonly [number, number],
-  random: () => number,
-): number[] => {
+/**
+ * The draws (0 = the first) that carry the planned removals. The first is the 4th or 5th card; the
+ * last leaves REMOVAL_END_MARGIN_CARDS before Tim Hồng is expected to be full. In between, each one
+ * takes a random place in its own stretch of the cards, with a card without a removal between two of
+ * them. A short game with many garments has no room for that: its removals come in twos, and the
+ * twos are spread over the game instead of piling up at the end.
+ */
+const planRemovalDraws = (count: number, clock: CardClock, random: () => number): number[] => {
   if (count <= 0) return [];
-  const binSize = (max - min) / count;
-  return Array.from({ length: count }, (_, index) =>
-    Math.max(min, Math.min(max, Math.round(min + index * binSize + random() * binSize * 0.85))),
-  );
+  // Each planned removal adds its bonus, so the game is a little shorter than the bare clock.
+  const drawsToFull = Math.max(1, Math.ceil(clockPosition(clock, Math.max(0, 100 - count * clock.removalBonus))));
+  const needed = 2 * count - 1;
+  /** The draws from `from` to the last one the plan may use. */
+  const room = (from: number, margin: number) => drawsToFull - margin - from;
+  let first = FIRST_REMOVAL_CARDS[0] - 1 + (random() < 0.5 ? 0 : 1);
+  let margin = REMOVAL_END_MARGIN_CARDS;
+  while (margin > 1 && room(first, margin) < needed) margin -= 1;
+  if (room(first, margin) < needed) first = FIRST_REMOVAL_CARDS[0] - 1;
+  while (margin > 0 && room(first, margin) < count) margin -= 1;
+  const slots = Math.max(count, room(first, margin));
+
+  if (slots < needed) {
+    // Runs of removals as even as the free cards allow (twos for a short game), in a random order.
+    const runs = Math.min(count, slots - count + 1);
+    const sizes = Array.from({ length: runs }, (_, index) => Math.floor(count / runs) + (index < count % runs ? 1 : 0));
+    for (let index = sizes.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(random() * (index + 1));
+      [sizes[index], sizes[swap]] = [sizes[swap], sizes[index]];
+    }
+    const draws: number[] = [];
+    let draw = first;
+    for (const size of sizes) {
+      for (let step = 0; step < size; step += 1) draws.push(draw + step);
+      draw += size + 1;
+    }
+    return draws;
+  }
+
+  const last = first + slots - 1;
+  const draws = [first];
+  const rest = count - 1;
+  if (rest === 0) return draws;
+  const low = first + 2;
+  const stretch = (last - low + 1) / rest;
+  const picks = Array.from({ length: rest }, (_, index) => low + Math.floor(index * stretch + random() * stretch));
+  for (let index = 0; index < rest; index += 1) {
+    picks[index] = Math.max(picks[index], (index === 0 ? first : picks[index - 1]) + 2);
+  }
+  for (let index = rest - 1; index >= 0; index -= 1) {
+    picks[index] = Math.min(picks[index], index === rest - 1 ? last : picks[index + 1] - 2);
+  }
+  draws.push(...picks);
+  return draws;
 };
 
 /**
- * Creates the Standard Journey clothing schedule.
- * One trigger per garment: outer layers are spread across OUTER_LAYER_WINDOW
- * (alternating players), inner layers across INNER_LAYER_WINDOW, which overlaps
- * it slightly, so removals are spread out instead of piling up at the end.
+ * Creates the clothing schedule of a game: one trigger per garment in play, planned on the card clock
+ * (planRemovalDraws), in a balanced random order of players (balancedTargets). Each trigger is the
+ * Tim Hồng expected just before its card, earlier removal bonuses included.
  */
 export const createDynamicClothingSchedule = (
   outfits: readonly [OutfitState, OutfitState],
   random: () => number = Math.random,
-  timing: Pick<ClothingTiming, 'outer' | 'inner'> = STANDARD_CLOTHING_TIMING,
+  clock: CardClock = STANDARD_CARD_CLOCK,
 ): DynamicClothingSchedulerState => {
-  const slots = outfits.map(getPresentGarmentSlots);
-  const count0 = slots[0].length;
-  const count1 = slots[1].length;
-  const total = count0 + count1;
-
+  const counts: [number, number] = [
+    getPresentGarmentSlots(outfits[0]).length,
+    getPresentGarmentSlots(outfits[1]).length,
+  ];
+  const total = counts[0] + counts[1];
   if (total === 0) {
-    return {
-      items: [],
-      targetGarmentCounts: [0, 0],
-      completedRemovals: [0, 0],
-      lastTriggeredRound: 0,
-    };
+    return { items: [], targetGarmentCounts: [0, 0], completedRemovals: [0, 0], lastTriggeredRound: 0 };
   }
 
-  const outerCounts = slots.map((list) => list.filter((slot) => OUTER_SLOTS.has(slot)).length);
-  const innerCounts = slots.map((list, index) => list.length - outerCounts[index]);
-  const outerTargets = interleaveTargets(outerCounts[0], outerCounts[1], random);
-  const innerTargets = interleaveTargets(innerCounts[0], innerCounts[1], random);
-  const outerPercents = stratifiedPercents(outerTargets.length, timing.outer, random);
-  const innerPercents = stratifiedPercents(innerTargets.length, timing.inner, random);
-
-  const items: DynamicClothingScheduleItem[] = [
-    ...outerTargets.map((targetIndex, index) => ({ targetIndex, percent: outerPercents[index] })),
-    ...innerTargets.map((targetIndex, index) => ({ targetIndex, percent: innerPercents[index] })),
-  ].map(({ targetIndex, percent }, index) => ({
-    id: `strip-${index}-${targetIndex}-${Math.round(random() * 10000)}`,
-    targetPlayerIndex: targetIndex,
-    triggerIntimacyPercent: percent,
-    status: 'pending' as const,
-  }));
-
-  items.sort((a, b) => a.triggerIntimacyPercent - b.triggerIntimacyPercent);
+  const targets = balancedTargets(counts, random);
+  const draws = planRemovalDraws(total, clock, random);
+  const items: DynamicClothingScheduleItem[] = targets.map((targetIndex, index) => {
+    const expected = clockPercent(clock, draws[index]) + index * clock.removalBonus;
+    return {
+      id: `strip-${index}-${targetIndex}-${Math.round(random() * 10000)}`,
+      targetPlayerIndex: targetIndex,
+      triggerIntimacyPercent: Math.max(1, Math.min(99, Math.floor(expected))),
+      triggerRound: draws[index] + 1,
+      status: 'pending' as const,
+    };
+  });
 
   return {
     items,
-    targetGarmentCounts: [count0, count1],
+    targetGarmentCounts: counts,
     completedRemovals: [0, 0],
     lastTriggeredRound: 0,
   };
 };
 
+/** A removal the table should ask for on this draw. */
+export interface ClothingRemovalTrigger {
+  targetIndex: PlayerIndex;
+  itemId: string;
+  /**
+   * Every draw left (or nearly) needs a garment before Tim Hồng is full: the next draw is a Dare at
+   * once, and anything still on may be asked for.
+   */
+  urgent: boolean;
+}
+
+/** How much room the game has left for the garments still on. */
+const removalPressure = (
+  intimacyPercent: number,
+  outfits: readonly [OutfitState, OutfitState],
+  clock: CardClock,
+) => {
+  const left: [number, number] = [getPresentGarmentSlots(outfits[0]).length, getPresentGarmentSlots(outfits[1]).length];
+  const garments = left[0] + left[1];
+  const drawsLeft = expectedDrawsLeft(clock, intimacyPercent, garments);
+  // Fewer draws left than garments: every one of them needs a removal.
+  const urgent = garments > 0 && (intimacyPercent >= 100 || drawsLeft < garments);
+  // No room left for a free card between two removals.
+  const tight = urgent || drawsLeft < 2 * garments - 1;
+  return { left, urgent, tight };
+};
+
 /**
- * Checks if a clothing removal should trigger on the current turn.
- * Returns the target player index to strip (0 or 1), or null if no strip is due.
+ * The draw right after a garment came off (from any source), while the game still has room for a
+ * free card between the removals to come: no removal is asked for, and the draw leaves out the cards
+ * that take a garment off by themselves (SelectJourneyCardOptions.clothingRest).
+ */
+export const isClothingRestDraw = (
+  state: DynamicClothingSchedulerState,
+  intimacyPercent: number,
+  outfits: readonly [OutfitState, OutfitState],
+  clock: CardClock = STANDARD_CARD_CLOCK,
+  round?: number,
+): boolean =>
+  round !== undefined
+  && state.lastRemovalRound !== undefined
+  && round <= state.lastRemovalRound + 1
+  && !removalPressure(intimacyPercent, outfits, clock).tight;
+
+/**
+ * The removal due on this draw, or null.
+ *
+ * Due: the first pending trigger whose Tim Hồng is reached. Not before the 4th card, and not on a
+ * rest draw (isClothingRestDraw). When the draws left are about as many as the garments, the removal
+ * is urgent. `round` is the turn number (1 = the first draw); without it the card rules are not
+ * applied.
  */
 export const getActiveClothingRemovalTarget = (
   state: DynamicClothingSchedulerState,
   intimacyPercent: number,
   outfits: readonly [OutfitState, OutfitState],
-  timing: Pick<ClothingTiming, 'startPercent' | 'catchUpPercent'> = STANDARD_CLOTHING_TIMING,
-): { targetIndex: PlayerIndex; itemId: string } | null => {
-  const p0Removable = getRemovableGarments(outfits[0]).length > 0;
-  const p1Removable = getRemovableGarments(outfits[1]).length > 0;
+  clock: CardClock = STANDARD_CARD_CLOCK,
+  round?: number,
+): ClothingRemovalTrigger | null => {
+  const removable: [boolean, boolean] = [
+    getRemovableGarments(outfits[0]).length > 0,
+    getRemovableGarments(outfits[1]).length > 0,
+  ];
+  if (!removable[0] && !removable[1]) return null;
 
-  if (!p0Removable && !p1Removable) {
-    return null; // Both players already have 0 clothes left!
-  }
-  if (intimacyPercent < timing.startPercent) return null;
+  const { left, urgent } = removalPressure(intimacyPercent, outfits, clock);
+  if (!urgent && round !== undefined && round < FIRST_REMOVAL_CARDS[0]) return null;
+  if (isClothingRestDraw(state, intimacyPercent, outfits, clock, round)) return null;
 
-  // 1. Late catch-up: any garment still on near the end of Level 1 is offered immediately.
-  if (intimacyPercent >= timing.catchUpPercent) {
-    if (p0Removable && p1Removable) {
-      // Pick player with more garments remaining
-      const g0 = getPresentGarmentSlots(outfits[0]).length;
-      const g1 = getPresentGarmentSlots(outfits[1]).length;
-      const target = g0 >= g1 ? 0 : 1;
-      const pendingItem = state.items.find(
-        (it) => it.status !== 'completed' && it.targetPlayerIndex === target,
-      ) ?? state.items.find((it) => it.status !== 'completed');
-      return { targetIndex: target, itemId: pendingItem?.id ?? 'emergency-strip' };
-    }
-    if (p0Removable) {
-      const pendingItem = state.items.find(
-        (it) => it.status !== 'completed' && it.targetPlayerIndex === 0,
-      );
-      return { targetIndex: 0, itemId: pendingItem?.id ?? 'emergency-strip-0' };
-    }
-    if (p1Removable) {
-      const pendingItem = state.items.find(
-        (it) => it.status !== 'completed' && it.targetPlayerIndex === 1,
-      );
-      return { targetIndex: 1, itemId: pendingItem?.id ?? 'emergency-strip-1' };
-    }
+  if (urgent) {
+    const target: PlayerIndex = removable[0] && removable[1]
+      ? (left[0] >= left[1] ? 0 : 1)
+      : removable[0] ? 0 : 1;
+    const item = state.items.find((it) => it.status !== 'completed' && it.targetPlayerIndex === target)
+      ?? state.items.find((it) => it.status !== 'completed');
+    return { targetIndex: target, itemId: item?.id ?? `emergency-strip-${target}`, urgent: true };
   }
 
-  // 2. Normal Scheduled Milestones:
-  // Find the first pending item whose triggerIntimacyPercent is <= current intimacyPercent
   for (const item of state.items) {
-    if (item.status === 'pending' && intimacyPercent >= item.triggerIntimacyPercent) {
-      // Check if target player still has garments to remove
-      if (item.targetPlayerIndex === 0 && p0Removable) {
-        return { targetIndex: 0, itemId: item.id };
-      }
-      if (item.targetPlayerIndex === 1 && p1Removable) {
-        return { targetIndex: 1, itemId: item.id };
-      }
-      // If target player is already stripped, divert to the other player if they have garments
-      if (item.targetPlayerIndex === 0 && p1Removable) {
-        return { targetIndex: 1, itemId: item.id };
-      }
-      if (item.targetPlayerIndex === 1 && p0Removable) {
-        return { targetIndex: 0, itemId: item.id };
-      }
-    }
+    if (item.status !== 'pending') continue;
+    // Planned in cards. Games saved before 01/12/2026 have only the percent.
+    const due = item.triggerRound !== undefined && round !== undefined
+      ? round >= item.triggerRound
+      : intimacyPercent >= item.triggerIntimacyPercent;
+    if (!due) continue;
+    const other: PlayerIndex = item.targetPlayerIndex === 0 ? 1 : 0;
+    // A player with nothing left to take off passes the trigger on to the other one.
+    if (removable[item.targetPlayerIndex]) return { targetIndex: item.targetPlayerIndex, itemId: item.id, urgent: false };
+    if (removable[other]) return { targetIndex: other, itemId: item.id, urgent: false };
   }
-
   return null;
 };
 
 /**
- * Whether the next random draw must be a Dare for a due removal.
- *
- * A due removal may let one draw pass without being attached, so a Truth can
- * still come up in between; the draw after that is forced to a Dare. From the
- * catch-up level (and for emergency strips) every due removal forces a Dare, so
- * everything is off before Tim Hồng reaches 100%. `waitedItemId` is the trigger
- * that already let one draw pass. A faster game (ClothingTiming.forceAtOnce) never waits.
+ * Whether the next random draw must be a Dare for a due removal: always, now that the plan keeps a
+ * card without a removal between two of them. (A due removal used to let one draw pass for a Truth;
+ * each wait pushed the next removals later, and they bunched up at the end again.)
  */
-export const shouldForceClothingDare = (
-  trigger: { itemId: string } | null,
-  waitedItemId: string | null,
-  intimacyPercent: number,
-  timing: Pick<ClothingTiming, 'catchUpPercent' | 'forceAtOnce'> = STANDARD_CLOTHING_TIMING,
-): boolean =>
-  trigger !== null
-  && (timing.forceAtOnce || trigger.itemId === waitedItemId || intimacyPercent >= timing.catchUpPercent);
+export const shouldForceClothingDare = (trigger: ClothingRemovalTrigger | null): boolean => trigger !== null;
 
 /**
  * Why Truth cannot be picked in "choose" mode, or null when it can.
@@ -310,11 +419,13 @@ export const shouldInjectClothingDirective = (card: CardItem): boolean =>
 /**
  * Records a garment removal that did not come from a scheduled trigger
  * (fixed clothing cards, both-removal cards or skip penalties) so the
- * schedule never asks for more removals than the outfits allow.
+ * schedule never asks for more removals than the outfits allow. `round` keeps
+ * the next scheduled removal off the following card.
  */
 export const consumeScheduledRemoval = (
   state: DynamicClothingSchedulerState,
   targetIndex: PlayerIndex,
+  round?: number,
 ): DynamicClothingSchedulerState => {
   const itemIndex = state.items.findIndex(
     (item) => item.status !== 'completed' && item.targetPlayerIndex === targetIndex,
@@ -323,10 +434,12 @@ export const consumeScheduledRemoval = (
     state.completedRemovals[0] + (targetIndex === 0 ? 1 : 0),
     state.completedRemovals[1] + (targetIndex === 1 ? 1 : 0),
   ];
-  if (itemIndex < 0) return { ...state, completedRemovals };
+  const removedAt = round === undefined ? {} : { lastRemovalRound: round };
+  if (itemIndex < 0) return { ...state, completedRemovals, ...removedAt };
   return {
     ...state,
     completedRemovals,
+    ...removedAt,
     items: state.items.map((item, index) =>
       index === itemIndex ? { ...item, status: 'completed' as const } : item,
     ),
@@ -335,7 +448,8 @@ export const consumeScheduledRemoval = (
 
 /**
  * Updates the scheduler state upon card resolution (completed or skipped).
- * If skipped, reschedules the removal opportunity to guarantee 100% strip by end of level.
+ * A skipped (or swapped) removal comes back SKIPPED_REMOVAL_DELAY_CARDS later on the clock, so the
+ * next card is not another removal, and every garment still comes off before Tim Hồng is full.
  */
 export const updateDynamicClothingScheduler = (
   state: DynamicClothingSchedulerState,
@@ -344,6 +458,7 @@ export const updateDynamicClothingScheduler = (
   result: 'completed' | 'skipped',
   currentIntimacy: number,
   round: number,
+  clock: CardClock = STANDARD_CARD_CLOCK,
 ): DynamicClothingSchedulerState => {
   const itemIndex = state.items.findIndex((it) => it.id === itemId);
 
@@ -362,19 +477,20 @@ export const updateDynamicClothingScheduler = (
       items: nextItems,
       completedRemovals: nextCompleted,
       lastTriggeredRound: round,
+      lastRemovalRound: round,
     };
   }
 
-  // Result === 'skipped'
-  // Reschedule the item a little later so the next card is not another removal.
   // An item already completed meanwhile (the skip penalty removed a garment from
   // the same player) stays completed; reviving it would ask for an extra removal.
+  const later = clockPercent(clock, clockPosition(clock, currentIntimacy) + SKIPPED_REMOVAL_DELAY_CARDS);
   const nextItems = state.items.map((item, index) => {
     if (index === itemIndex && item.status !== 'completed') {
       return {
         ...item,
         status: 'pending' as const,
-        triggerIntimacyPercent: Math.min(95, currentIntimacy + SKIPPED_REMOVAL_DELAY_PERCENT),
+        triggerIntimacyPercent: Math.max(currentIntimacy + 1, Math.min(99, Math.ceil(later))),
+        ...(item.triggerRound !== undefined ? { triggerRound: round + SKIPPED_REMOVAL_DELAY_CARDS } : {}),
       };
     }
     return item;
@@ -384,5 +500,42 @@ export const updateDynamicClothingScheduler = (
     ...state,
     items: nextItems,
     lastTriggeredRound: round,
+  };
+};
+
+/**
+ * The couple changed the pace at the check-in: the removals still to come keep their share of what is
+ * left of the game, measured on the new clock. `round` is the turn the new pace starts on.
+ */
+export const retimeClothingSchedule = (
+  state: DynamicClothingSchedulerState,
+  intimacyPercent: number,
+  from: CardClock,
+  to: CardClock,
+  round?: number,
+): DynamicClothingSchedulerState => {
+  const garments = state.items.filter((item) => item.status !== 'completed').length;
+  const startFrom = clockPosition(from, intimacyPercent);
+  const startTo = clockPosition(to, intimacyPercent);
+  const lengthFrom = Math.max(1, expectedDrawsLeft(from, intimacyPercent, garments));
+  const lengthTo = Math.max(1, expectedDrawsLeft(to, intimacyPercent, garments));
+  const stretch = lengthTo / lengthFrom;
+  return {
+    ...state,
+    items: state.items
+      .map((item) => {
+        if (item.status === 'completed') return item;
+        const percent = item.triggerIntimacyPercent <= intimacyPercent
+          ? item.triggerIntimacyPercent
+          : Math.max(intimacyPercent + 1, Math.min(99, Math.round(clockPercent(
+            to,
+            startTo + ((clockPosition(from, item.triggerIntimacyPercent) - startFrom) / lengthFrom) * lengthTo,
+          ))));
+        const plannedRound = item.triggerRound !== undefined && round !== undefined && item.triggerRound > round
+          ? { triggerRound: round + Math.max(1, Math.round((item.triggerRound - round) * stretch)) }
+          : {};
+        return { ...item, triggerIntimacyPercent: percent, ...plannedRound };
+      })
+      .sort((a, b) => (a.triggerRound ?? 0) - (b.triggerRound ?? 0) || a.triggerIntimacyPercent - b.triggerIntimacyPercent),
   };
 };

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Lightbulb, PenLine, Plus, X } from 'lucide-react';
 import type { CardType } from '../../types';
 import { soundEngine } from '../../utils/audio';
+import { PARTNER_WRITER_NOTE, partnerWriterText } from '../../data/tableCopy';
 import {
   PARTNER_CARD_IDEAS,
   PARTNER_CARD_LIMIT,
@@ -87,8 +88,8 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
         </h2>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">
           {writer === 0
-            ? `Tối đa ${PARTNER_CARD_LIMIT} lá. ${names[1]} đừng nhìn nhé: lá sẽ tới đúng lúc trong ván.`
-            : `${names[1]} viết tối đa ${PARTNER_CARD_LIMIT} lá cho ${names[0]}. ${names[0]} đừng nhìn nhé.`}
+            ? partnerWriterText(true, names[0], names[1], PARTNER_CARD_LIMIT)
+            : partnerWriterText(false, names[1], names[0], PARTNER_CARD_LIMIT)}
         </p>
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
           <button type="button" data-action="partner-skip" onClick={guarded(onDone)} className={BUTTON_SECONDARY}>Bỏ qua</button>
@@ -96,7 +97,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
             {names[writer]} bắt đầu viết
           </button>
         </div>
-        <p className="mt-3 text-xs text-neutral-300">Bỏ qua lá viết tay không bị phạt. Lá chỉ lưu trên máy này và mất khi ván kết thúc.</p>
+        <p className="mt-3 text-xs text-neutral-300">{PARTNER_WRITER_NOTE}</p>
       </EventPanel>
     );
   }
@@ -165,7 +166,7 @@ export const PartnerCardsWriter: React.FC<PartnerCardsWriterProps> = ({ state, n
           {written.map((card) => (
             <li key={card.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-neutral-100">
               <span className="shrink-0 text-xs font-semibold text-amber-200">{PARTNER_TYPE_LABELS[card.type]} · {PARTNER_HEATS[card.heat].stars}★</span>
-              <span className="min-w-0 flex-1 truncate">{card.text}</span>
+              <span className="min-w-0 flex-1 line-clamp-2 break-words">{card.text}</span>
               <button type="button" aria-label={`Bỏ lá "${card.text}"`} onClick={() => onRemove(card.id)} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-300 hover:text-white ${FOCUS_RING}`}>
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

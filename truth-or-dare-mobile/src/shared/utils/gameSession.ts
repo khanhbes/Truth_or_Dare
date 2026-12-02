@@ -20,13 +20,15 @@ import { createCardDirectorState, type CardDirectorState } from './cardDirector'
 import { isRecord, isStoredCard, normalizeStoredCard } from './cardSchema';
 import { createClothingJourney, type ClothingJourneyState } from './clothingJourney';
 import {
+  buildCardClock,
   createDynamicClothingSchedule,
-  getClothingTiming,
+  type DynamicClothingScheduleItem,
   type DynamicClothingSchedulerState,
 } from './dynamicClothingScheduler';
 import { hydrateGameEvents, type GameEventsState } from './gameEvents';
 import { hydratePartnerCards, type PartnerCardsState } from './partnerCards';
 import { EMPTY_POSITION_SESSION_STATS } from './gameResolution';
+import { DEFAULT_PROGRESSION_CONFIG, getGainScale } from './progression';
 import { DEFAULT_PLAYER_1, DEFAULT_PLAYER_2, hydratePlayer } from './playerStorage';
 import { createPlayerRewardState } from './rewards';
 import { hydrateGameSettings, hydrateOutfitState } from './wardrobe';
@@ -66,7 +68,6 @@ export interface TableSnapshot {
   usedCardIds: string[];
   clothingJourney: ClothingJourneyState;
   clothingScheduler: DynamicClothingSchedulerState;
-  waitedClothingTriggerId: string | null;
   cardDirector: CardDirectorState;
   /** The card on the table, or null between turns. */
   activeCard: CardItem | null;
@@ -189,9 +190,23 @@ const hydrateScheduler = (
       && isPlayerIndex(item.targetPlayerIndex) && typeof item.triggerIntimacyPercent === 'number'
       && typeof item.status === 'string')
     || !Array.isArray(value.targetGarmentCounts) || !Array.isArray(value.completedRemovals)) {
-    return createDynamicClothingSchedule(outfits, Math.random, getClothingTiming(settings.gameLength));
+    return createDynamicClothingSchedule(
+      outfits,
+      Math.random,
+      buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale(settings.gameLength)),
+    );
   }
-  return value as unknown as DynamicClothingSchedulerState;
+  // Planned turns came on 01/12/2026: a damaged one falls back to the item's percent.
+  const isTurn = (turn: unknown) => turn === undefined || (typeof turn === 'number' && Number.isFinite(turn) && turn > 0);
+  const state = value as unknown as DynamicClothingSchedulerState;
+  if (state.items.every((item) => isTurn(item.triggerRound)) && isTurn(state.lastRemovalRound)) return state;
+  const { lastRemovalRound, ...rest } = state;
+  return {
+    ...rest,
+    items: state.items.map(({ triggerRound, ...item }): DynamicClothingScheduleItem =>
+      (triggerRound !== undefined && isTurn(triggerRound) ? { ...item, triggerRound } : item)),
+    ...(lastRemovalRound !== undefined && isTurn(lastRemovalRound) ? { lastRemovalRound } : {}),
+  };
 };
 
 const hydrateDirector = (value: unknown): CardDirectorState => {
@@ -292,7 +307,6 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
       usedCardIds: strings(table.usedCardIds),
       clothingJourney: hydrateJourney(table.clothingJourney),
       clothingScheduler: hydrateScheduler(table.clothingScheduler, outfitStates, settings),
-      waitedClothingTriggerId: typeof table.waitedClothingTriggerId === 'string' ? table.waitedClothingTriggerId : null,
       cardDirector: hydrateDirector(table.cardDirector),
       activeCard,
       activeCardWasRerolled: table.activeCardWasRerolled === true,

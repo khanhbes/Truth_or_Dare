@@ -5,6 +5,7 @@ import { CardType } from '../types';
 import { CARD_FEEDBACK_TEXT } from '../utils/cardFeedback';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
+import { PENALTY_OFF_TEXT, RIGHT_TO_REFUSE_TEXT, penaltyNoGarmentText, penaltyQuestionText } from '../data/tableCopy';
 
 interface PenaltyPromptProps {
   playerName: string;
@@ -49,15 +50,13 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   const shouldReduceMotion = useReducedMotion();
 
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
-  const reason = cardType === 'truth'
-    ? `${playerName} không muốn trả lời, hoặc câu trả lời chưa đúng? Hai bạn cùng chọn cách tính lượt này.`
-    : `${playerName} không thực hiện thử thách này? Hai bạn cùng chọn cách tính lượt này.`;
+  const reason = penaltyQuestionText(cardType, playerName);
   const note = !penaltyEnabled
-    ? 'Luật phạt cởi đồ đang tắt trong phần thiết lập.'
+    ? PENALTY_OFF_TEXT
     : lockedReason
       ? lockedReason
       : !canRemoveGarment
-        ? `${playerName} không còn món đồ nào để bỏ.`
+        ? penaltyNoGarmentText(playerName)
         : null;
 
   return (
@@ -159,7 +158,7 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
 
         <p className="mt-4 flex items-center justify-center gap-2 text-xs leading-relaxed text-emerald-200/90">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Hai bạn luôn có thể từ chối, đổi cách khác hoặc dừng.
+          {RIGHT_TO_REFUSE_TEXT}
         </p>
 
         <button

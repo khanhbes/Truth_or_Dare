@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Layers, X } from 'lucide-react-native';
 import { POSITION_FAMILY_STAR_COST } from '@/shared/utils/rewards';
+import { familyPickerText } from '@/shared/data/tableCopy';
 import type { PositionFamilyOption } from '@/shared/utils/progression';
 import { AppModal } from '@/components/AppModal';
 import { FONTS } from '@/theme';
@@ -33,7 +34,7 @@ export const FamilyPicker: React.FC<FamilyPickerProps> = ({ options, balance, on
           <View style={styles.headText}>
             <Text style={styles.title} accessibilityRole="header">Chọn nhóm tư thế</Text>
             <Text style={[tableText.body, styles.left]}>
-              Lá kế tiếp sẽ thuộc nhóm hai bạn chọn. Tốn {POSITION_FAMILY_STAR_COST}★, ví chung đang có {balance}★.
+              {familyPickerText(POSITION_FAMILY_STAR_COST, balance)}
             </Text>
           </View>
           <Pressable

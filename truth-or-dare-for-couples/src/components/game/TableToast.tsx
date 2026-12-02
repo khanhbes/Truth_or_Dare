@@ -50,8 +50,9 @@ export const TableToast: React.FC<TableToastProps> = ({ notice, undo, reduceMoti
     {ICONS[notice.tone]}
     <span role="status" className="min-w-0 text-balance">{notice.text}</span>
     {notice.unlocked && (
-      <span className="flex shrink-0 items-center gap-1 text-emerald-200">
-        <LockOpen className="h-4 w-4" aria-hidden="true" /> Lá mới
+      <span className="flex shrink-0 items-center gap-1 text-emerald-200" title="Lá mới">
+        {/* On a phone only the icon stays, so the message keeps to two lines. */}
+        <LockOpen className="h-4 w-4" aria-hidden="true" /> <span className="game-toast__new">Lá mới</span>
       </span>
     )}
     {undo && (

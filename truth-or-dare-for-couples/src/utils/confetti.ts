@@ -7,8 +7,28 @@ import canvasConfetti, { type CreateTypes, type Options, type Shape } from 'canv
  */
 let cannon: CreateTypes | null = null;
 
+/**
+ * Our own canvas, under the game table (`.game-root` is z-index 10): the confetti flies around the
+ * card and the panels and never over their words. The library's canvas sat on top of everything.
+ */
+const confettiCanvas = (): HTMLCanvasElement => {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'confetti-layer';
+  canvas.setAttribute('aria-hidden', 'true');
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+    zIndex: '5',
+  });
+  document.body.appendChild(canvas);
+  return canvas;
+};
+
 const fire = (options: Options): void => {
-  cannon ??= canvasConfetti.create(undefined, { resize: true, useWorker: false, disableForReducedMotion: true });
+  cannon ??= canvasConfetti.create(confettiCanvas(), { resize: true, useWorker: false, disableForReducedMotion: true });
   void cannon(options);
 };
 

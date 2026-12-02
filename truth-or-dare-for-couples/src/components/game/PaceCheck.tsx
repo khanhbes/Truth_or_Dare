@@ -30,7 +30,7 @@ export const PaceCheck: React.FC<PaceCheckProps> = ({ reduceMotion, onChoose }) 
         {PACE_CHECK_TITLE}
       </h2>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">{PACE_CHECK_TEXT}</p>
-      <div className="mt-5 grid gap-2 sm:grid-cols-3">
+      <div className="pace-check__options mt-5 grid gap-2 sm:grid-cols-3">
         {PACE_OPTIONS.map((option) => {
           const steady = option.value === 'steady';
           return (
@@ -40,7 +40,7 @@ export const PaceCheck: React.FC<PaceCheckProps> = ({ reduceMotion, onChoose }) 
               data-action={`pace-${option.value}`}
               data-main-action={steady ? '' : undefined}
               onClick={() => onChoose(option.value)}
-              className={`${(steady ? BUTTON_PRIMARY : BUTTON_SECONDARY).replace('rounded-full', 'rounded-2xl').replace('gap-2', 'gap-0.5')} min-h-16 flex-col py-2`}
+              className={`${(steady ? BUTTON_PRIMARY : BUTTON_SECONDARY).replace('rounded-full', 'rounded-2xl').replace('gap-2', 'gap-0.5')} pace-check__option min-h-16 flex-col py-2`}
             >
               <span>{option.label}</span>
               <span className={`text-xs font-medium ${steady ? 'text-neutral-800' : 'text-neutral-300'}`}>{option.text}</span>

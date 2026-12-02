@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import type { OutfitState, Player } from '../../types';
 import { getPresentGarmentSlots } from '../../utils/wardrobe';
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
+import { POSITION_CONSENT_TEXT } from '../../data/tableCopy';
 import { BUTTON_PRIMARY_LUXURY, BUTTON_SECONDARY, FOCUS_RING } from './tableStyles';
 
 interface PositionConsentProps {
@@ -38,11 +39,11 @@ export const PositionConsent: React.FC<PositionConsentProps> = ({
     aria-labelledby="position-consent-title"
     className="table-panel position-gate"
   >
-    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#e2c275]/50 bg-[#e2c275]/10 text-xl text-[#f7e7b0]" aria-hidden="true">✦</span>
+    <span className="position-gate__seal mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#e2c275]/50 bg-[#e2c275]/10 text-xl text-[#f7e7b0]" aria-hidden="true">✦</span>
     <p className="mt-3 text-sm font-semibold text-[#f7e7b0]">Tim Hồng đã đầy</p>
     <h2 ref={titleRef} tabIndex={-1} id="position-consent-title" className="mt-1 focus:outline-none font-serif-romantic text-3xl font-bold text-[#fff4d6]">Bộ Tư thế đã mở</h2>
     <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-200">
-      Chỉ tiếp tục nếu cả hai vẫn tự nguyện. Mỗi lá đều có thể bỏ qua, đổi ý hoặc dừng mà không bị phạt.
+      {POSITION_CONSENT_TEXT}
     </p>
     <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 p-3 text-sm text-slate-200">
       {nextToPrepare ? (

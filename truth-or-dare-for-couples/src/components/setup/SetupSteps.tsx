@@ -36,7 +36,7 @@ export const SetupSteps: React.FC<{ current: number; furthest: number; onOpen: (
                 aria-label={`${SETUP_TEXT.position(index, SETUP_STEPS.length)}: ${step.label}`}
                 onClick={() => onOpen(index)}
                 data-no-hover
-                className={`group flex min-h-11 w-full flex-col items-center gap-1 rounded-xl px-0.5 pb-1 ${FOCUS_RING} focus-visible:ring-offset-0`}
+                className={`setup-steps__button group flex min-h-11 w-full flex-col items-center gap-1 rounded-xl px-0.5 pb-1 ${FOCUS_RING} focus-visible:ring-offset-0`}
               >
                 <span
                   className={`relative grid h-[2.15rem] w-[2.15rem] place-items-center rounded-full border transition-colors duration-300 ${
@@ -56,7 +56,7 @@ export const SetupSteps: React.FC<{ current: number; furthest: number; onOpen: (
                   )}
                 </span>
                 <span
-                  className={`max-w-full truncate text-xs leading-tight ${
+                  className={`setup-steps__label max-w-full truncate text-xs leading-tight ${
                     isCurrent ? 'font-semibold text-amber-100' : 'text-neutral-300 group-hover:text-white max-[359px]:sr-only'
                   }`}
                   aria-hidden="true"

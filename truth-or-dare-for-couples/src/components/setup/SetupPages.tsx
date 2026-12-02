@@ -346,7 +346,7 @@ export const PlayersPage: React.FC<PlayersPageProps> = ({ players, outfits, edit
                 enterKeyHint="next"
                 aria-invalid={Boolean(player.error)}
                 aria-describedby={player.error ? errorId : undefined}
-                className={`input-focus-glow min-h-11 w-full rounded-xl border bg-neutral-950/60 px-3.5 text-base text-white transition-all duration-300 placeholder:text-neutral-400 focus:outline-none ${
+                className={`setup-name-input input-focus-glow min-h-11 w-full rounded-xl border bg-neutral-950/60 px-3.5 text-base text-white transition-all duration-300 placeholder:text-neutral-400 focus:outline-none ${
                   player.error ? 'border-rose-400/80' : `border-neutral-700/60 ${player.focus}`
                 }`}
               />

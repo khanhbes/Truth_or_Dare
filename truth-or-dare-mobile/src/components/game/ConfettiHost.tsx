@@ -10,7 +10,10 @@ const BURSTS: Record<ConfettiKind, { count: number; colors: string[] }> = {
   final: { count: 90, colors: ['#f7e7b0', '#e2c275', '#d7b1ff', '#fff4d6'] },
 };
 
-/** Draws the bursts the table fires (utils/confetti), over everything and never in the way. */
+/**
+ * Draws the bursts the table fires (utils/confetti), never in the way of a tap. The table renders it
+ * first, under its header, panels and card, so the words stay readable.
+ */
 export const ConfettiHost = () => {
   const { width, height } = useWindowDimensions();
   const [burst, setBurst] = useState<{ id: number; kind: ConfettiKind } | null>(null);

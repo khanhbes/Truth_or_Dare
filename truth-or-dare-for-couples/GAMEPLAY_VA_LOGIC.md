@@ -277,11 +277,55 @@ Màn đầu trước đây gần như chỉ có chữ. Giờ nó có một sân 
 - **App (xoay ngang):** ô trái (44%) là sân khấu, tỉ lệ 1,32. Trên điện thoại (rộng dưới 1000) có thẻ "Chơi như lần trước" thì ô này còn 36%, để ô 18+ trong thẻ đủ chỗ. Ô phải là tiêu đề, phụ đề, điểm nhấn, nút hoặc thẻ, rồi Luật và Nhật ký. Thanh trên có Nhạc (khi app có nhạc) và Bộ sưu tập. Chân trang có dòng 18+, ẩn khi màn thấp. App chưa có tài khoản, nên `IntroScreen` vẫn nằm trong `NOT_YET_PORTED` của `sync-shared`.
 - **Móc cho bot:** web `data-action="intro-start"`, `replay-card`, `replay-start`, `replay-change`, `journal`; app `testID` `intro-stage`, `intro-highlights`, `intro-adult`, cùng các tên cũ (`start`, `saved-game`, `resume`, `discard-saved`, `open-rules`, `journal`, `open-collection`).
 
+### 3.2i. Bàn chơi gọn hơn: chữ ngắn, thẻ phép, bố cục điện thoại (01–02/12)
+Chủ dự án báo bốn điều khi chơi trên web: chữ giải thích trong ván dài; lá cởi đồ dồn về cuối (xem 5.2); bố cục lúc chơi và lúc thiết lập thỉnh thoảng lỗi; phép bổ trợ khó thấy. Chủ dự án chọn: phép bổ trợ dạng **thẻ phép**; chỉ rút gọn chữ quanh lá (nội dung lá trong kho giữ nguyên); làm cả web và app.
+- **Chữ trong ván** (`data/tableCopy.ts`, dùng chung với app):
+  - Mỗi lời giải thích tối đa 2 câu, mỗi câu tối đa 12 từ (tên người tính 1 từ). Con số đặt trong chip (+2★, 8★) thay vì viết thành câu. `tableCopy.test.ts` kiểm các giới hạn này và câu nhắc quyền từ chối.
+  - Gồm: 3 bước hướng dẫn trên bàn, lời mở của các lượt sự kiện, hộp phạt khi bỏ lượt, 3 hộp cởi/đổi đồ, đồng ý Bộ Tư thế, Chọn nhóm, Rút 2 chọn 1, lá cuối, Tạm dừng, viết lá cho nhau, phần kết.
+  - Ví dụ: "Kèm theo: cởi 1 món đồ của Em" → "Kèm: cởi 1 món của Em"; lá úp "Lá bài đang úp để không ai đọc trước. Mở khi Anh đã sẵn sàng." → "Anh sẵn sàng thì mở."; hộp phạt dưới 20% → "Dưới 20% Tim, bỏ qua không phải cởi đồ. Muốn thì phạt một nụ hôn."
+  - Câu nhắc quyền từ chối vẫn có ở mọi chỗ cần: "Luôn được từ chối, đổi cách khác hoặc dừng."
+  - Thông báo khi hoàn thành lá (`completedToastText`): "+9% Tim · +4★ cho Anh", lá nhân đôi "+18% Tim ×2 · …" (trước: "+9% thân mật · +4★ cho Anh · gồm +3% bỏ đồ", trên app dài tới 3 dòng).
+- **Thẻ phép** (web `components/game/SpellTiles.tsx` + `game-table.css`; app `components/game/SpellTiles.tsx`, hiệu ứng bằng Reanimated). Giá không đổi (`utils/rewards.ts`):
+
+  | Thẻ | Giá | Ví trả | Màu |
+  |---|---|---|---|
+  | Lá nhẹ hơn | miễn phí, mỗi người 1 lần mỗi ván | — | xanh lá |
+  | Đổi lá | 8★ | người đang chơi | tím |
+  | Tăng khó {tên} | 10★ | người đang chơi | cam |
+  | Rút 2 chọn 1 | 12★ | ví chung | tím nhạt |
+  | Chọn nhóm | 15★ | ví chung | vàng champagne |
+  | Đổi lá (Bộ Tư thế) | 8★ | ví chung | tím |
+  | Lật 2 lá / Lật cả 3 lá (lá cuối) | 10★ / 20★ | ví chung | vàng / tím nhạt |
+
+  - Mỗi thẻ: icon trong vòng sáng theo màu, tên, huy hiệu giá (thẻ miễn phí không có huy hiệu) và một dòng dưới.
+  - Dòng dưới: đủ sao thì là số dư ví ("Ví 12★", "Ví chung 30★"); thiếu thì thẻ mờ và ghi "Thiếu 5★"; đã dùng thì "Đã đổi lượt này" hoặc "Đã đặt cho lượt sau". Thẻ Tăng khó giờ luôn hiện, kể cả khi chưa đủ sao.
+  - Đủ sao: một vệt sáng lướt qua thẻ mỗi 5,2 giây. Khi bấm: vòng sáng toả ra từ icon trong 0,6 giây. Chỉ transform và opacity chuyển động; web dừng khi có bảng che; giảm chuyển động thì đứng yên.
+  - Ví ở ô người chơi hiện "+2★" khi nhận và "−8★" khi tiêu, nằm ngay trên dòng ví (trước đây nhãn bay lên che chữ phía trên). App: ô bên hẹp, nên nhãn tạm thế chỗ chữ "N lá" trong 1,5 giây thay vì đè lên nó.
+  - Kích thước: hàng thẻ cao 3rem, trên điện thoại 2,75rem (44px, vẫn đủ vùng chạm). Chữ từ 12px. Màn hẹp tới 420px icon nhỏ lại; tới 380px tên phép 12px, nên "Rút 2 chọn 1" và giá vừa khi hai thẻ đứng cạnh nhau ở 360px. Một thẻ đứng riêng rộng tới 17rem, nên tên 12 ký tự trong "Tăng khó …" không bị cắt.
+  - Móc cho bot: web `data-action` = `lighter`, `reroll`, `boost`, `pair`, `family-open`, `flip-two`, `flip-three` (như trước), thêm `data-tone`, `data-ready`; app `testID` cùng tên.
+- **Bố cục điện thoại (web)**:
+  - Lá bài, nút chính và hàng thẻ phép luôn nằm trong màn, không phải cuộn. Đo bằng bot với tên 12 ký tự: lá cao 272px ở 360×640, 296px ở 390×664, 400px ở 390×844, 445px ở 412×915 (trước: 304 / 328 / 428 / 480px, và hàng thẻ nằm dưới mép màn 41–49px).
+  - Công thức `--card-h`: điện thoại cao (trên 760px) `100svh − 29.375rem`, rộng tới 390px thì `100svh − 27.75rem` (hình nhân vật nhỏ hơn); điện thoại thấp `100svh − 23rem`. Tất cả trong khoảng 16rem–30rem.
+  - Thanh đầu: thanh Độ nóng và chữ của nó chung một dòng, nên thanh đầu thấp hơn 20px. Dưới 480px, nút "⋯" bỏ chữ "Thêm" (vẫn đọc được tên nút) và tên người chơi cỡ 16px, nên tên dài có chỗ.
+  - Ô người chơi trên điện thoại bỏ emoji trước tên, vì hình nhân vật đã ở ngay bên cạnh.
+  - Lá hẹp (dưới 18,5rem): chip loại lá, mức độ và sao luôn một dòng. Dưới 15,5rem chip mức độ chỉ còn icon; trình đọc màn hình vẫn đọc tên. Trước đây ở 360×640 hàng chip rớt 3 dòng và che gần hết nội dung lá. App làm giống vậy theo bề rộng lá.
+  - Khung sự kiện, khung nửa chặng và khung đồng ý Bộ Tư thế chừa 2,75rem phía trên cho dải thông báo ("+4% · Hoàn tác"). Riêng điện thoại thấp thì không chừa, để nút chính của khung vẫn trong màn; khi đó dải thông báo dời lên dòng cuối của hai ô người chơi thay vì đè tiêu đề khung.
+  - Lá hẹp dưới 15,5rem: đồng hồ giữ "+15s" và nút dừng, bỏ "+30s", để số giây không nằm dưới nút. App làm theo bề rộng lá (dưới 248px); lá dưới 280px bỏ chữ "Thời gian" như web.
+  - Thiết lập: ô tên đang gõ có `scroll-margin-bottom: 6.5rem`, nên khi bàn phím thu nhỏ cửa sổ, ô được cuộn lên trên nút "Tiếp". Dưới 380px, thanh bước bỏ lề ngang của nút và khép chữ một chút, nên "Người chơi" không còn bị cắt thành "Người c…".
+  - Rút 2 chọn 1 trên điện thoại: hai lá vẫn xếp dọc (nội dung lá Tư thế dài); lá thứ hai ló ở mép dưới, cuộn xuống là thấy.
+  - Điện thoại rất thấp (cao tới 700px): các khung bỏ con dấu trang trí ở đầu (lúc khung mở, dải thông báo cũng che chỗ đó), lựa chọn nhịp thấp 3,5rem, Rút 2 chọn 1 bỏ icon loại lá (chip đã ghi; hình minh hoạ riêng thì giữ), kết quả Đoán ý nhau xếp sát hơn. Nhờ vậy ở 360×640 dòng "Nghe 'Dừng' là dừng ngay.", cả 3 lựa chọn nhịp, nút "Chọn lá này" của lá đầu và nút "Chơi tiếp" sau Đoán ý nằm trong màn (trước: thò dưới mép 3–47px).
+  - Dải thông báo: thông báo cũ mờ đi ngay tại chỗ thông báo mới (hai thông báo chung một ô lưới). Trước đây thông báo cũ còn chiếm chỗ trong lúc mờ, đẩy thông báo mới thành cột hẹp ở mép phải. Dưới 480px, "Lá mới" chỉ còn icon (trình đọc màn hình vẫn đọc), nên thông báo tối đa 2 dòng thay vì 3.
+  - Chip "+N%" ở thanh đầu (web) có nền đặc và viền cùng màu thanh đầu: trên điện thoại chip che gọn đuôi dòng gợi ý trong 1,6 giây, không lẫn vào chữ. App đặt chip ngay trong dòng nên không đè.
+  - Pháo giấy vẽ dưới bàn chơi, nên bay quanh lá và khung chứ không đè chữ. Web dùng canvas riêng `confetti-layer` (z-index 5, dưới `.game-root`); app vẽ `ConfettiHost` trước các phần khác của bàn.
+  - Chip "Bịt mắt lá kế" và "×2 lá kế" thay chỗ dòng gợi ý ở thanh đầu khi không có Luật tạm thời, nên gợi ý không còn bị cắt giữa chừng.
+  - Biến tấu trên điện thoại: Luật tạm thời ở thanh đầu hiện đủ, tối đa 2 dòng. Trong lúc có luật, chữ "Tim Hồng" nhường chỗ (tim và thanh vẫn còn); dưới 480px chip "còn 3 lượt" thành "3 lượt". Hai dòng cao 14px, bằng đúng dòng có số %, nên thanh đầu không cao thêm và lá không xê dịch khi luật bắt đầu hay hết. Đo cả 15 luật ở 360×640 và 390×844: đều đọc đủ (trước đây một dòng cắt còn "Luật: Trước m…"). Danh sách lá đã viết cho nhau cũng hiện tới 2 dòng mỗi lá (web và app), thay vì cắt sau một dòng.
+  - App: chữ 11px ở thanh đầu, chip của Rút 2 chọn 1, chip Tăng khó và chữ "Giữ…" ở lá cuối lên 12px.
+
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
 - **Màu ba cấp độ** (một bảng dùng chung cho huy hiệu, mặt lá, Thiết lập, Luật): Nhẹ nhàng hồng, Thân mật vàng, Nồng nhiệt đỏ rượu. Xanh chỉ dành cho **Sự thật**.
 - **Bố cục bàn chơi**: chiều cao lá tính theo cửa sổ (`game-table.css`, `--card-h`), nên từ 1366×650 trở lên nút chính luôn nằm trong màn hình và lá không xê dịch giữa các trạng thái. Chữ nhỏ nhất 12px; lá ngắn tự phóng chữ. Cửa sổ từ 2200×1150 trở lên phóng toàn bộ giao diện 125% để dễ đọc từ xa.
-  - Điện thoại thấp (rộng dưới 768px, cao tới 760px, như 375×667 hay 390×700): thanh đầu gọn hơn, hình nhân vật nhỏ lại, và lá cao `100svh − 21rem` (từ 18rem đến 30rem), nên nút chính vẫn nằm trong màn hình. Khung sự kiện và khung mở Bộ Tư thế cũng bớt lề, nên nút "Chơi tiếp" và "Cả hai đồng ý" không lọt dưới mép. Hàng nút phụ ("Lá nhẹ hơn", "Đổi lá") có thể nằm dưới mép, cuộn nhẹ là thấy, như trên mọi điện thoại.
+  - Điện thoại thấp (rộng dưới 768px, cao tới 760px, như 375×667 hay 390×664): thanh đầu gọn hơn, hình nhân vật nhỏ lại, và lá cao `100svh − 23rem` (từ 16rem đến 30rem). Nút chính và hàng thẻ phép đều nằm trong màn (xem 3.2i). Khung sự kiện và khung mở Bộ Tư thế cũng bớt lề, nên nút "Chơi tiếp" và "Cả hai đồng ý" không lọt dưới mép.
 - **Thang sao liên tục không reset**:
   - **Standard (`1★–5★`)**: `1★` Khởi động → `2★` Flirt nhẹ → `3★` Thân mật → `4★` Nóng → `5★` Passionate cuối Standard.
   - **Position (`6★–10★`)**: `6★` Dạo đầu Tư thế → `7★` Kích thích sâu → `8★` Nồng nhiệt → `9★` Kỹ thuật cao → `10★` Tuyệt đỉnh / Finale.
@@ -335,7 +379,7 @@ Ba lựa chọn của cặp đôi. Mặc định chơi đúng như cũ (Vừa, k
 | Sau "Nóng hơn" | ×1 (lá nóng hơn đã cho nhiều % hơn) | ×1,25 |
 
 - **Hỏi nhịp (`isPaceCheckDue`)**: một lần mỗi ván, khi Tim Hồng ≥ 50% (và < 100%), sau lượt sự kiện của mốc nếu đang chờ, trước lượt rút kế tiếp. Ba nút "Chậm lại / Giữ nhịp / Nóng hơn", "Giữ nhịp" là nút chính. Ván lưu từ trước khi có câu hỏi sẽ được hỏi ở lượt rút kế tiếp. "Nóng hơn" lấy trọng số sao của dải Tim Hồng kế trên, "Chậm lại" của dải kế dưới (`PACE_BAND_SHIFT`, `bandShift` trong lựa chọn rút bài); trần sao theo trang phục giữ nguyên.
-- **Nhịp cởi đồ của ván nhanh hơn (`getClothingTiming`)**: khi Tim Hồng đầy nhanh hơn (hệ số > 1, tức ván Ngắn), lịch cởi dùng cửa sổ **15–52%** (đồ ngoài) và **48–86%** (đồ lót), mốc đuổi kịp là `100 − 12 × hệ số` (Ngắn: **84%**), và lá đến hẹn **buộc Dare ngay** (không chừa một lượt tự do). Ván Vừa, kể cả "Chậm lại" và "Nóng hơn", giữ nguyên lịch cũ.
+- **Lịch cởi đồ theo độ dài và nhịp**: lịch tính trên đồng hồ lá của ván (`buildCardClock` với `getGainScale` và `getPaceBandShift`), nên ván Ngắn tự có ít lá hơn (xem 5.2). Đổi nhịp ở mốc 50% thì các món chưa tới hẹn được tính lại trên đồng hồ mới (`retimeClothingSchedule`).
 - **Giữ đồ lót**: `createOutfitState(…, { keepUnderwear })` chuyển áo lót và quần lót sang `keptGarments` (ra khỏi `initial` và `equippedGarments`), nên lá bài, luật phạt, đổi đồ và lịch cởi không bao giờ chạm tới. Hình nhân vật vẫn vẽ chúng (`getWornGarmentMap`). Người chỉ còn đồ lót giữ lại tính là `empty`: trần 5★, mở được Bộ Tư thế; ô trạng thái ghi "Giữ đồ lót".
 - **Bỏ nhóm tư thế**: `withoutExcludedPositionFamilies` lọc bộ bài một lần ở bàn chơi, nên lượt rút, bảng tỉ lệ, Chọn nhóm, Rút 2 chọn 1 và màn chọn lá cuối đều không thấy nhóm đã bỏ. Bỏ được Oral cùng nhau, Oral, Hand, Tư thế khác; **Have Sex luôn có**. Nếu bộ chỉ còn Have Sex thì vào Bộ Tư thế là mở màn chọn lá cuối ngay.
 - **Mô phỏng 600 ván mỗi dòng (bộ bài staging 29/11, cùng giả định ở 4.2)**: 100% ván vào Bộ Tư thế và tới màn chọn Have Sex, 0 ván kẹt, không lặp lá ở mọi dòng.
@@ -471,22 +515,47 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
 1. `remove_garment` (`target: 'self' | 'opponent'` trên bài thường; `'male' | 'female' | 'both'` trên Tư thế): Mở dialog chọn món đồ hợp lệ. Nếu `target === 'both'`, mở `DualGarmentRemovalDialog` xác nhận nguyên tử cho cả hai người.
 2. `swap_garments`: Mở `GarmentSwapDialog` — trao đổi nguyên tử 1 món đồ hợp lệ từ mỗi người (cho phép khác slot; nếu người nhận đang có đồ ở slot đó thì món cũ bị thay thế và ghi nhận `action: 'replaced'`).
 
-> **Mục tiêu**: mọi món đồ đều được cởi **qua lá bài** trong Tim Hồng; Bộ Tư thế chỉ mở khi cả hai đã cởi hết.
-> Mô phỏng 600 ván (26/11/2026, % tính trước khi cộng điểm của lá): lần cởi đầu tiên ở trung vị **27%** (p10: 22%), cả hai còn nội y ở trung vị **71%**; mỗi ván ≈ 5,3 lần cởi theo lịch + 1,4 lá cởi đồ cố định + 0,4 lần phạt. Ở chặng `80–99%` có ≈ 17% lá Sự thật (trước khi đổi sang nhịp mềm: 7%).
+> **Mục tiêu**: mọi món đồ đều được cởi **qua lá bài** trong Tim Hồng, rải đều theo số lá chứ không dồn về cuối; Bộ Tư thế chỉ mở khi cả hai đã cởi hết.
+
+**Mô phỏng trước và sau khi chuyển sang đồng hồ lá** (01/12/2026, `scripts/simulate-journey.ts --runs=400`, phần `standard.removalTimeline`; trang phục mặc định 3 + 4 món):
+
+| Ván | Món đầu ở lá | Món đầu ở lá 4–5 | Số lần cởi theo 5 phần số lá | Ván có 2 lá cởi liền nhau (chỉ do lá) | Chuỗi cởi liền dài nhất (p90) | Cởi hết trước 100% | Phút |
+| :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: |
+| Vừa, giữ nhịp | 9,3 → 4,8 | → 88% | 0/7/27/32/35% → 8/23/25/25/19% | 99% → 26% (16%) | 4 → 2 | 87% → 99% | 66,2 → 65,3 |
+| Vừa, chậm lại | 9,2 → 4,7 | → 90% | 0/12/30/31/26% → 12/25/28/20/15% | 97% → 21% (7%) | 3 → 2 | 99% → 100% | 73,9 → 73 |
+| Vừa, nóng hơn | 9,1 → 4,7 | → 92% | 0/8/26/34/33% → 8/23/25/26/19% | 99% → 33% (20%) | 5 → 2 | 90% → 100% | 60,4 → 59 |
+| Ngắn, giữ nhịp | 5,9 → 4,1 | → 96% | 0/12/30/35/23% → 1/28/26/25/20% | 100% → 100% | 7 → 4 | 93% → 97% | 39,1 → 39,1 |
+| Ngắn, nóng hơn | 5,9 → 4,1 | → 98% | 0/12/31/35/23% → 1/28/25/26/21% | 100% → 100% | 7 → 5 | 92% → 95% | 38,4 → 38,1 |
+| Vừa, giữ đồ lót | 8,9 → 4,7 | → 92% | 0/18/50/32/1% → 20/27/26/21/7% | 77% → 6% (0%) | 3 → 1 | 100% → 100% | 66,8 → 66,8 |
+| Vừa, Biến tấu | 9,1 → 4,7 | → 90% | 0/10/26/32/33% → 9/23/27/26/15% | 98% → 20% (6%) | 4 → 2 | 94% → 100% | 66,2 → 65,3 |
+
+- "Chỉ do lá": bỏ các cặp có một lần cởi vì **phạt khi bỏ lượt** (cặp đôi tự chọn cách phạt đó); trong ngoặc là phần còn lại.
+- Ván Ngắn còn đủ 7 món có khoảng 13–14 lá: không đủ chỗ cho một lá nghỉ giữa mỗi món, nên lịch xếp chúng **theo cặp liền nhau, rải khắp ván** (trước đây dồn 4–7 món vào mấy lá cuối). Giữ đồ lót hoặc trang phục ít món hơn thì có lá nghỉ như ván Vừa.
+- Ván Vừa: 7 món trong khoảng 19–20 lá, nên trải đều gần như cứ hai lá một món; phần ngẫu nhiên nằm ở lá đầu (4 hay 5), chỗ trống dư, ai cởi và lá Thử thách nào mang lệnh cởi.
 
 1. **Clothing Journey (`clothingJourney.ts`)**:
    - 6 cửa sổ thân mật: `[20–35]`, `[35–50]`, `[50–65]`, `[60–75]`, `[75–88]`, `[85–97]`, yêu cầu tối thiểu `2` lượt kể từ lần cởi đồ gần nhất (`turnsSinceClothing >= 2`).
    - 5 mức cường độ trang phục (`C1..C5`) với cửa sổ thân mật tương ứng (`C1: 20–40`, `C2: 35–55`, `C3: 50–70`, `C4: 65–85`, `C5: 80–100`, biên độ linh hoạt `±15%`), nhưng **không lá cởi đồ cố định nào xuất hiện trước 20%** (`FIXED_CLOTHING_MIN_PERCENT`).
    - Cấm lá `both` ở `< 20%`. Các ưu tiên (nhóm đồ đang tới lượt, cân bằng lần cởi đầu `firstRemoval`) chỉ còn là hệ số nhân trong tầng sao (xem 4.4), không lọc cứng pool nữa.
-2. **Dynamic Clothing Scheduler (`dynamicClothingScheduler.ts`)**:
-   - Khởi tạo lúc bắt đầu ván dựa trên danh sách đồ hiện có của 2 người (`count0 + count1`), tách thành **2 giai đoạn theo lớp đồ** và đan xen luân phiên Nam ↔ Nữ (`interleaveTargets`):
-     - **Lớp đồ ngoài (`shirt`, `pants`)**: rải đều trong khoảng **`20% – 62%` Thân mật** (không bao giờ cởi trước `20%`).
-     - **Lớp nội y (`bra`, `underwear`)**: bắt đầu từ **`60%`**, rải đến **`92%` Thân mật** (chồng lấn nhẹ với lớp ngoài để lá cởi không dồn cuối màn; Emergency Catch-Up tại `≥ 88%`).
-     - Ván **Ngắn** dùng `15–52%` và `48–86%`, đuổi kịp từ `84%`, lá đến hẹn buộc Dare ngay (xem 4.2c). Đồ lót "giữ lại" không có trong lịch.
-   - Khi đến mốc kích hoạt, nhịp **mềm** (`shouldForceClothingDare`): lượt rút đầu tiên vẫn tự do (có thể là `Truth`); nếu chưa gắn được lá cởi thì lượt rút kế tiếp **bắt buộc là `Dare`**. Từ mốc `≥ 88%` mọi lượt đều bắt buộc `Dare` để cởi hết trước `100%`. `GameTable` chỉ gắn `clothingEffect: remove_garment` vào lá `Dare` chưa có hiệu ứng (tuyệt đối **không gắn vào câu hỏi `Truth`**). Nội dung lá giữ nguyên; mặt lá hiện dải **"Kèm theo: …"** cho biết ai cởi.
+2. **Dynamic Clothing Scheduler (`dynamicClothingScheduler.ts`)**: lịch cởi theo **số lá**, không theo % (01/12/2026). Lịch cũ theo % (đồ ngoài 20–62%, đồ lót 60–92%, ép từ 88%) dồn đồ về cuối, vì cuối ván mỗi lá làm Tim tăng nhanh hơn và mỗi lần cởi còn cộng thêm %.
+   - **Đồng hồ lá** (`buildCardClock(config, gainScale, bandShift)`): % Tim Hồng dự kiến trước mỗi lượt rút, tính từ tỉ lệ sao của từng chặng × điểm Tim mỗi sao × hệ số độ dài và nhịp, theo đúng `progressionConfig` đang chạy (Admin đổi được). Mỗi lá có cởi đồ cộng thêm `cardRemovalBonus` (đã nhân hệ số), nên ván ngắn lại tương ứng (`expectedDrawsLeft`).
+   - **Lập lịch** (`createDynamicClothingSchedule(outfits, random, clock)`), một mốc cho mỗi món đồ đang mặc (đồ lót "giữ lại" không có trong lịch):
+     - món đầu ở **lá thứ 4 hoặc 5**, ngẫu nhiên (`FIRST_REMOVAL_CARDS`);
+     - món cuối xong trước khi đồng hồ chạm 100% ít nhất **2 lá** (`REMOVAL_END_MARGIN_CARDS`);
+     - ở giữa, mỗi món lấy một lá ngẫu nhiên trong đoạn của nó, giữa hai món luôn có **một lá không cởi**;
+     - không đủ chỗ cho điều đó (ván Ngắn còn đủ 7 món): món đầu ở lá 4, lề cuối còn 1 lá, các món đi theo **cặp liền nhau, không bao giờ ba**, các cặp rải khắp ván theo thứ tự ngẫu nhiên;
+     - người cởi theo thứ tự **ngẫu nhiên nhưng cân bằng** (`balancedTargets`): không ai đi trước phần đồ của mình quá 1 món. Bỏ kiểu luân phiên cứng Nam ↔ Nữ;
+     - mỗi mốc lưu lượt dự kiến `triggerRound` (lượt 1 = lá đầu) và % dự kiến `triggerIntimacyPercent`. Ván lưu trước 01/12/2026 không có `triggerRound` thì dùng % như cũ.
+   - **Lúc chơi** (`getActiveClothingRemovalTarget(state, %, outfits, clock, round)`):
+     - mốc đến hẹn khi tới lượt dự kiến, không bao giờ trước lá thứ 4;
+     - **lá nghỉ** (`isClothingRestDraw`): lá ngay sau một lần cởi, dù từ lịch, từ lá tự có lệnh cởi hay từ phạt (`lastRemovalRound`), không đòi cởi, và lượt rút đó bỏ các lá tự có lệnh cởi (`SelectJourneyCardOptions.clothingRest`). Trừ khi số lá dự kiến còn lại không đủ cho một lá nghỉ giữa các món (`< 2 × số món − 1`);
+     - **gấp**: số lá dự kiến còn lại ít hơn số món còn trên người, hoặc Tim đã 100%: lượt nào cũng đòi cởi, người còn nhiều đồ hơn cởi trước. Thay cho mốc cứng 88% cũ;
+     - mốc đến hẹn **buộc lượt rút ngẫu nhiên là `Dare` ngay** (`shouldForceClothingDare`). Bỏ kiểu "cho qua một lượt" vì mỗi lần chờ đẩy các món sau dồn về cuối.
+   - `GameTable` chỉ gắn `clothingEffect: remove_garment` vào lá `Dare` chưa có hiệu ứng (tuyệt đối **không gắn vào câu hỏi `Truth`**). Nội dung lá giữ nguyên; mặt lá hiện dải **"Kèm: …"** cho biết ai cởi.
    - Lá Standard `remove_garment` với `target: 'both'` = **mỗi người cùng bỏ 1 món** (2 món/lá).
-   - Mọi lần cởi đồ ngoài lịch trình (lá có `clothingEffect` cố định, cởi đôi `both`, hoặc cởi do **luật phạt `penalty`**) đều gọi `consumeScheduledRemoval` để trừ trực tiếp vào lịch trình chờ của người đó, không bao giờ đòi cởi vượt số đồ.
-   - Nếu lượt bị bỏ qua (`skipped`) hoặc đổi bài (`rerolled`), mốc kích hoạt được lùi lại `+5%` (`SKIPPED_REMOVAL_DELAY_PERCENT`) để không ép cởi ngay lượt kế tiếp.
+   - Mọi lần cởi đồ ngoài lịch (lá có `clothingEffect` cố định, cởi đôi `both`, hoặc **phạt `penalty`**) đều gọi `consumeScheduledRemoval(state, người, lượt)`: trừ vào lịch chờ của người đó (không bao giờ đòi cởi vượt số đồ) và ghi lượt cởi để lá kế là lá nghỉ.
+   - Lượt bị bỏ qua (`skipped`) hoặc đổi bài (`rerolled`): mốc lùi **2 lá** (`SKIPPED_REMOVAL_DELAY_CARDS`).
+   - Đổi nhịp ở mốc 50%: `retimeClothingSchedule` giãn hoặc co các mốc chưa tới hẹn theo đồng hồ mới; mốc đã tới hẹn giữ nguyên.
 
 ---
 
@@ -547,7 +616,7 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
      - Kích hoạt khi đang ở trạng thái `idle` (trước khi rút), áp dụng lên **lượt rút kế tiếp của đối phương** (mỗi người tối đa 1 lượt tăng khó đang chờ).
      - Dịch chuyển toàn bộ trọng số sao của lượt đó lên bậc sao khả dụng cao hơn kế tiếp.
      - **Hoàn trả tự động**: Nếu Tim Hồng chạm 100% khi vẫn còn `pendingDifficultyBoosts` chưa tiêu thụ, hệ thống tự động hoàn lại `10★` cho chủ sở hữu (`refunded_difficulty_boost`).
-     - Nút chỉ hiện khi người chơi đủ sao (hoặc đang có lượt tăng khó chờ).
+     - Thẻ phép Tăng khó luôn hiện trước khi rút: thiếu sao thì mờ và ghi "Thiếu N★"; đã đặt thì ghi "Đã đặt cho lượt sau" (xem 3.2i).
   3. **Ở Bộ Tư thế, bằng ví chung** (`spendSharedStars`: trừ người tới lượt trước, thiếu thì trừ người kia):
      - **Đổi lá (`position_reroll`) — `8★`**: đổi lá Tư thế đang mở, mỗi lá một lần.
      - **Rút 2 chọn 1 (`position_pair`) — `12★`**: hai lá mở cùng lúc, ưu tiên hai nhóm khác nhau; giữ một lá, lá kia về bộ bài.
@@ -649,6 +718,7 @@ node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết l�
   - **Hộp thoại** hiện và tắt theo một chuyển động chung (`dialogPanelMotion` trong `motionTokens.ts`). `useDialogFocus` bù độ rộng thanh cuộn khi khóa cuộn, và đọc độ rộng đó qua `ResizeObserver` để không buộc tính bố cục.
   - Đo ngày 25/11/2026 (trình duyệt mới, 1440×900): ba vòng xen kẽ với bản staging e09373c, khung hình/giây lúc rút 102–106 (staging 92–97), lúc hoàn thành 103–104 (96–99).
   - **Tách tệp khi build** (`vite.config.ts`): React và motion nằm trong `vendor` (ít đổi nên trình duyệt giữ lâu), dữ liệu thẻ trong `card-data` (tệp duy nhất bị làm rối). Đo ngày 29/11/2026 so với 53b4dce: JS tải lần đầu 418 → 263 KB (gzip, −37%); bấm "Rút bài" xử lý trong 5–7 ms (trước 75–86 ms vì React cũng bị làm rối); khung hình/giây lúc rút 98–111 (trước 96–99), lúc hoàn thành 100–108 (trước 94–102). Lượt rút đầu tiên của một trình duyệt mới vẫn có thể khựng 0,1–0,8 giây (trình duyệt dựng hiệu ứng lần đầu).
+  - Đo ngày 02/12/2026 bằng bot chơi trọn ván, không chụp ảnh, không chạy gì khác (Chrome headless, không GPU), sau khi có thẻ phép: 1366×768 có 28.936 khung, dài nhất 233 ms, 2 khung trên 200 ms; 390×844 có 23.429 khung, dài nhất 292 ms, 4 khung trên 200 ms (đều lúc hộp thoại mở, nền mờ phía sau tốn công vẽ khi không có GPU). Mọi khung trên 200 ms có script ≈0 ms và tính bố cục ≤4 ms. Khung 817 ms đo trước đó, và các khung 200–450 ms khi bot chụp ảnh, là do chính việc chụp ảnh.
 
 ---
 

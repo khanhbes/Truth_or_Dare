@@ -7,10 +7,7 @@ import type { TableRule } from '../../data/tableRules';
 import type { Player } from '../../types';
 import { soundEngine } from '../../utils/audio';
 import {
-  BLINDFOLD_STAR_REWARD,
   DICE_STAR_REWARD,
-  DOUBLE_MULTIPLIER,
-  MATCH_QUESTION_COUNT,
   MATCH_STAR_REWARD,
   RULE_STAR_REWARD,
   RULE_TURNS,
@@ -18,6 +15,7 @@ import {
   fillNames,
   type DueGameEvent,
 } from '../../utils/gameEvents';
+import { EVENT_SKIP_NOTE, MATCH_MISS_TEXT, eventIntroText, matchGateText, ruleCheckText } from '../../data/tableCopy';
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FOCUS_RING } from './tableStyles';
 import { useActionGuard } from './useActionGuard';
@@ -50,17 +48,6 @@ const INTRO: Record<DueGameEvent['kind'], { icon: LucideIcon; title: string; act
   blindfold: { icon: EyeOff, title: 'Bịt mắt', action: 'Nhận thử thách' },
   dice: { icon: Dices, title: 'Xúc xắc', action: 'Lắc xúc xắc' },
   rule: { icon: ScrollText, title: 'Luật tạm thời', action: 'Rút luật' },
-};
-
-const introText = (event: DueGameEvent, player: string, partner: string): string => {
-  if (event.kind === 'match') {
-    return `${MATCH_QUESTION_COUNT} câu hỏi, mỗi người bí mật chọn một đáp án. Mỗi câu chọn giống nhau, cả hai được +${MATCH_STAR_REWARD}★.`;
-  }
-  if (event.kind === 'swap') return `${partner} xem trước hai lá và chọn lá nào ${player} sẽ làm.`;
-  if (event.kind === 'blindfold') return `Lá kế tiếp của ${player}: ${player} nhắm mắt, ${partner} đọc to lá bài. Làm xong được +${BLINDFOLD_STAR_REWARD}★.`;
-  if (event.kind === 'dice') return `Lắc ra một hành động, một chỗ và số giây. ${player} làm cho ${partner}, xong được +${DICE_STAR_REWARD}★.`;
-  if (event.kind === 'rule') return `Một luật nhỏ cho ${RULE_TURNS} lượt tới. Giữ được thì mỗi người +${RULE_STAR_REWARD}★.`;
-  return `Lá hoàn thành kế tiếp cho gấp ${DOUBLE_MULTIPLIER === 2 ? 'đôi' : DOUBLE_MULTIPLIER} % Tim Hồng.`;
 };
 
 /** The panel event turns (and the pace check-in) sit in, in the middle of the table. */
@@ -124,7 +111,7 @@ const MatchTurn: React.FC<{
         <h2 ref={titleRef} tabIndex={-1} id="match-title" className="mt-1 font-serif-romantic text-2xl font-bold text-white focus:outline-none">
           {matches === questions.length ? 'Đúng là hiểu nhau!' : matches > 0 ? `Trùng ${matches}/${questions.length} câu` : 'Lần này mỗi người một ý'}
         </h2>
-        <ul className="mt-4 space-y-2.5 text-left">
+        <ul className="match-result mt-4 space-y-2.5 text-left">
           {questions.map((question, index) => {
             const same = answers[0][index] === answers[1][index];
             return (
@@ -148,7 +135,7 @@ const MatchTurn: React.FC<{
         <p className="mt-4 text-sm text-neutral-200">
           {matches > 0
             ? <>Cả hai được <strong className="text-amber-200">+{matches * MATCH_STAR_REWARD}★</strong> mỗi người.</>
-            : 'Hỏi nhau xem vì sao nhé, rồi chơi tiếp.'}
+            : MATCH_MISS_TEXT}
         </p>
         <button type="button" data-action="event-done" data-main-action onClick={guarded(() => onDone(matches))} className={`${BUTTON_PRIMARY} mt-4 w-full`}>
           Chơi tiếp
@@ -167,9 +154,7 @@ const MatchTurn: React.FC<{
           {stage.who === 0 ? `${name} trả lời trước` : `Đưa máy cho ${name}`}
         </h2>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">
-          {stage.who === 0
-            ? `${other} nhìn đi chỗ khác một chút nhé.`
-            : `Đáp án của ${other} đã được giữ kín. Chọn điều ${name} nghĩ ${other} cũng sẽ chọn.`}
+          {matchGateText(stage.who === 0, name, other)}
         </p>
         <button
           type="button"
@@ -256,7 +241,7 @@ const DiceTurn: React.FC<{
           </button>
         )}
       </div>
-      <p className="mt-3 text-xs text-neutral-300">Không hợp thì bỏ qua, không bị phạt.</p>
+      <p className="mt-3 text-xs text-neutral-300">{EVENT_SKIP_NOTE}</p>
     </EventPanel>
   );
 };
@@ -278,7 +263,7 @@ export const RuleCheck: React.FC<{
       <span className="table-panel__seal" aria-hidden="true"><ScrollText className="h-6 w-6" /></span>
       <p className="mt-3 text-sm font-semibold text-amber-200">Hết {RULE_TURNS} lượt của luật</p>
       <h2 ref={titleRef} tabIndex={-1} id="rule-check-title" className="mt-1 font-serif-romantic text-3xl font-bold text-white focus:outline-none">Giữ được luật chứ?</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">“{rule.text}”. Cả hai cùng giữ được thì mỗi người +{RULE_STAR_REWARD}★.</p>
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">{ruleCheckText(rule.text)}</p>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <button type="button" data-action="rule-broken" onClick={guarded(() => onAnswer(false))} className={BUTTON_SECONDARY}>Chưa giữ được</button>
         <button type="button" data-action="rule-kept" data-main-action onClick={guarded(() => onAnswer(true))} className={BUTTON_PRIMARY}>
@@ -339,12 +324,12 @@ export const EventTurn: React.FC<EventTurnProps> = ({
         <Heart className="h-4 w-4 fill-rose-400/70 text-rose-300" aria-hidden="true" /> Lượt sự kiện · Tim Hồng {event.milestone}%
       </p>
       <h2 ref={titleRef} tabIndex={-1} id="event-title" className="mt-1 font-serif-romantic text-3xl font-bold text-white focus:outline-none">{intro.title}</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">{introText(event, player.name, partner.name)}</p>
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">{eventIntroText(event.kind, player.name, partner.name)}</p>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <button type="button" data-action="event-skip" onClick={onRefuse} className={BUTTON_SECONDARY}>Bỏ qua</button>
         <button type="button" data-action="event-start" data-main-action onClick={onAccept} className={BUTTON_PRIMARY}>{intro.action}</button>
       </div>
-      <p className="mt-3 text-xs text-neutral-300">Bỏ qua sự kiện không bị phạt, ván vẫn tiếp tục như thường.</p>
+      <p className="mt-3 text-xs text-neutral-300">{EVENT_SKIP_NOTE}</p>
     </EventPanel>
   );
 };

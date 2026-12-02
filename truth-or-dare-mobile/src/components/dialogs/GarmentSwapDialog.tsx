@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ArrowLeftRight } from 'lucide-react-native';
 import type { GarmentSlot, OutfitState } from '@/shared/types';
 import { GARMENT_LABELS, getPresentGarmentSlots, getRemovableGarmentSlots, swapGarments } from '@/shared/utils/wardrobe';
+import { SWAP_PICK_TEXT } from '@/shared/data/tableCopy';
 import { FONTS } from '@/theme';
 import { TableButton } from '../game/TableButton';
 import { OutfitFigure } from '../OutfitFigure';
@@ -51,7 +52,7 @@ export const GarmentSwapDialog: React.FC<GarmentSwapDialogProps> = ({
     <GarmentDialogFrame
       source="Lá đổi trang phục"
       title="Chọn 2 món để đổi"
-      description="Mỗi người chọn một món đang tháo được. Trang phục chỉ thay đổi sau khi xác nhận."
+      description={SWAP_PICK_TEXT}
       closeLabel="Đóng và giữ nguyên trang phục"
       onCancel={onCancel}
       maxWidth={820}

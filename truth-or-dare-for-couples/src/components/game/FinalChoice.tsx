@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { Eye } from 'lucide-react';
 import type { CardItem } from '../../types';
 import type { FinalChoiceSnapshot } from '../../utils/gameSession';
 import { derivePositionDifficultyStars } from '../../utils/progression';
@@ -8,8 +9,10 @@ import { DURATION, EASE_OUT, TABLE_TIMING } from '../../utils/motionTokens';
 import { soundEngine } from '../../utils/audio';
 import { autoAssignIcon, getCardIcon } from '../CardIcons';
 import { CardBack } from './CardBack';
-import { BUTTON_QUIET, FOCUS_RING, finalCardTitle } from './tableStyles';
+import { FOCUS_RING, finalCardTitle } from './tableStyles';
+import { SpellTiles, type SpellTile } from './SpellTiles';
 import { useHoldToConfirm } from './useHoldToConfirm';
+import { FINAL_BLIND_TEXT, finalFlipText } from '../../data/tableCopy';
 
 interface FinalChoiceProps {
   choice: FinalChoiceSnapshot;
@@ -166,10 +169,43 @@ export const FinalChoice: React.FC<FinalChoiceProps> = ({
   const guide = chosenId
     ? 'Cùng xem nhé.'
     : flips === 1
-      ? count === 1 ? 'Giữ lá bài để mở.' : 'Giữ một lá úp để chọn. Muốn xem trước, dùng sao trong ví chung.'
+      ? count === 1 ? 'Giữ lá bài để mở.' : FINAL_BLIND_TEXT
       : flips === 2 && flipsLeft > 0
-        ? `Chạm để lật thêm ${flipsLeft} lá, rồi giữ nút dưới lá hai bạn muốn.`
+        ? finalFlipText(flipsLeft)
         : 'Giữ nút dưới lá hai bạn muốn.';
+
+  // Seeing the last cards before choosing, paid by the shared wallet.
+  const wallet = `Ví chung ${sharedStarBalance}★`;
+  const flipTiles: SpellTile[] = [];
+  if (flips < 2 && count >= 2) {
+    flipTiles.push({
+      action: 'flip-two',
+      icon: Eye,
+      name: 'Lật 2 lá',
+      cost: FINAL_FLIP_TWO_STAR_COST,
+      balance: sharedStarBalance,
+      wallet,
+      tone: 'gold',
+      status: chosenId ? 'done' : sharedStarBalance >= FINAL_FLIP_TWO_STAR_COST ? 'ready' : 'short',
+      label: `Lật 2 lá rồi chọn 1, tốn ${FINAL_FLIP_TWO_STAR_COST} sao của ví chung`,
+      onUse: () => onBuyFlips(2),
+    });
+  }
+  if (flips < 3 && count >= 3) {
+    const cost = flips === 2 ? flipThreeCost : FINAL_FLIP_THREE_STAR_COST;
+    flipTiles.push({
+      action: 'flip-three',
+      icon: Eye,
+      name: flips === 2 ? 'Lật lá còn lại' : 'Lật cả 3 lá',
+      cost,
+      balance: sharedStarBalance,
+      wallet,
+      tone: 'lilac',
+      status: chosenId ? 'done' : sharedStarBalance >= cost ? 'ready' : 'short',
+      label: `Lật ${flips === 2 ? 'lá còn lại' : 'cả 3 lá'}, tốn ${cost} sao của ví chung`,
+      onUse: () => onBuyFlips(3),
+    });
+  }
 
   return (
     <section className="final-choice" aria-labelledby="final-choice-title" data-count={count}>
@@ -200,19 +236,7 @@ export const FinalChoice: React.FC<FinalChoiceProps> = ({
         })}
       </div>
       <div className="final-choice__shop" data-gone={chosenId ? '' : undefined}>
-        {count > 1 && (
-          <span className="text-sm text-slate-200">Ví chung: <strong className="text-amber-200">{sharedStarBalance}★</strong></span>
-        )}
-        {flips < 2 && count >= 2 && (
-          <button type="button" data-action="flip-two" onClick={() => onBuyFlips(2)} disabled={Boolean(chosenId) || sharedStarBalance < FINAL_FLIP_TWO_STAR_COST} className={BUTTON_QUIET}>
-            Lật 2 lá · {FINAL_FLIP_TWO_STAR_COST}★
-          </button>
-        )}
-        {flips < 3 && count >= 3 && (
-          <button type="button" data-action="flip-three" onClick={() => onBuyFlips(3)} disabled={Boolean(chosenId) || sharedStarBalance < flipThreeCost} className={BUTTON_QUIET}>
-            {flips === 2 ? `Lật lá còn lại · ${flipThreeCost}★` : `Lật cả 3 lá · ${FINAL_FLIP_THREE_STAR_COST}★`}
-          </button>
-        )}
+        <SpellTiles tiles={flipTiles} />
       </div>
     </section>
   );

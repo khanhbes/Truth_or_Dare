@@ -5,6 +5,7 @@ import { Flag, Pause, Play, SkipForward } from 'lucide-react';
 import { dialogPanelMotion } from '../../utils/motionTokens';
 import { useDialogFocus } from '../useDialogFocus';
 import { BUTTON_PRIMARY, FOCUS_RING } from './tableStyles';
+import { PAUSE_TEXT } from '../../data/tableCopy';
 
 interface PauseDialogProps {
   /** Dropping the open card is free: no penalty, no questions. */
@@ -41,7 +42,7 @@ export const PauseDialog: React.FC<PauseDialogProps> = ({ canDropCard, reduceMot
         </span>
         <h2 id={titleId} className="mt-4 font-serif-romantic text-3xl font-bold">Đang tạm dừng</h2>
         <p id={textId} className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-neutral-200">
-          Đồng hồ đã dừng. Hai bạn cứ nghỉ, uống nước hoặc nói với nhau điều mình muốn.
+          {PAUSE_TEXT}
         </p>
         <div className="mt-6 grid gap-2">
           <button ref={continueRef} type="button" onClick={onContinue} className={BUTTON_PRIMARY}>

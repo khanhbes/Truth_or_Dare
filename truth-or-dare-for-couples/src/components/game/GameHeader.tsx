@@ -188,6 +188,19 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
     percent,
     garmentsLeft,
   );
+  // "Bịt mắt" and "×2" for the next card: they take the place of the hint.
+  const nextCardChips = [
+    blindfoldNext && standard ? (
+      <span key="blindfold" className="shrink-0 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá kế tiếp làm khi bịt mắt">
+        Bịt mắt lá kế
+      </span>
+    ) : null,
+    doubleNext && standardOdds ? (
+      <span key="double" className="shrink-0 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá hoàn thành kế tiếp cho gấp đôi % Tim Hồng">
+        ×2 lá kế
+      </span>
+    ) : null,
+  ].filter(Boolean);
   const finalChance = luxuryProbabilities?.finalCardChance ?? 0;
   const darkRoom = useDarkRoom();
   // Everything but sound, Ẩn nhanh and pause lives here, with words, on every screen size.
@@ -211,7 +224,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
       <div className="game-header__turn">
         <span className="game-header__avatar" data-player={playerIndex} aria-hidden="true">{player.avatar}</span>
         <div className="min-w-0">
-          <p className="truncate font-serif-romantic text-lg font-bold leading-tight text-white">{player.name}</p>
+          <p className="game-header__name truncate font-serif-romantic text-lg font-bold leading-tight text-white">{player.name}</p>
           <p className="text-xs text-neutral-300">
             Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}
           </p>
@@ -228,11 +241,14 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             >
               <Heart className={`h-5 w-5 ${standard ? 'fill-rose-500/80 text-rose-300' : 'fill-[#d7b1ff]/40 text-[#f0d7ff]'}`} />
             </span>
-            <span className="shrink-0">{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</span>
+            <span className="game-header__label shrink-0">{standard ? 'Tim Hồng' : 'Bộ Tư thế'}</span>
             {tableRule && standard ? (
-              <span data-field="table-rule" title={`Luật: ${tableRule.text}`} className="min-w-0 truncate text-xs font-semibold text-amber-100">
+              <span data-field="table-rule" title={`Luật: ${tableRule.text}`} className="game-header__rule min-w-0 truncate text-xs font-semibold text-amber-100">
                 Luật: {tableRule.text}
               </span>
+            ) : nextCardChips.length > 0 ? (
+              // What the next card brings says more than the hint, and there is no room for both.
+              <span className="flex min-w-0 items-center gap-1.5">{nextCardChips}</span>
             ) : (
               <span data-field="progress-hint" className="min-w-0 truncate text-xs font-normal text-neutral-300">
                 {progressHint}
@@ -248,7 +264,9 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                   animate={{ opacity: 1, transform: 'translateX(0px) scale(1)' }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: DURATION.slow, ease: EASE_OUT }}
-                  className={`pointer-events-none absolute right-full top-0.5 mr-2 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-black ${standard ? 'bg-rose-500/30 text-rose-50' : 'bg-[#d7b1ff]/25 text-[#f4e8ff]'}`}
+                  // Solid, with a ring of the header's colour: on a phone it sits over the end of the
+                  // hint for a moment and covers it cleanly instead of mixing with its letters.
+                  className={`pointer-events-none absolute right-full top-0.5 mr-2 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-black shadow-[0_0_0_4px_rgb(24,18,21)] ${standard ? 'bg-[#5a202b] text-rose-50' : 'bg-[#483a50] text-[#f4e8ff]'}`}
                   aria-hidden="true"
                 >
                   +{gain.amount}%
@@ -257,18 +275,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             </AnimatePresence>
             {tableRule && standard && (
               <span className="mr-2 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title={`Luật: ${tableRule.text}`}>
-                còn {tableRule.turnsLeft} lượt
+                <span className="game-header__rule-left">còn </span>{tableRule.turnsLeft} lượt
               </span>
             )}
-            {blindfoldNext && standard && (
-              <span className="mr-2 whitespace-nowrap rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá kế tiếp làm khi bịt mắt">
-                Bịt mắt lá kế
-              </span>
-            )}
-            {doubleNext && standardOdds && (
-              <span className="mr-2 rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-bold text-amber-100" title="Lá hoàn thành kế tiếp cho gấp đôi % Tim Hồng">
-                ×2 lá kế
-              </span>
+            {tableRule && standard && nextCardChips.length > 0 && (
+              <span className="mr-2 inline-flex items-center gap-1.5">{nextCardChips}</span>
             )}
             <strong className={`text-lg font-bold tabular-nums ${standard ? 'text-rose-100' : 'text-[#f1d6ff]'}`}>{percent}%</strong>
           </span>
@@ -306,7 +317,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           aria-expanded={showOdds}
           aria-controls="game-odds"
           aria-label={`Độ nóng ${standard ? '' : 'Bộ Tư thế '}${heatLevel} trên 5${!standard ? `, Have Sex ${chance(finalChance)}` : difficultyBoostActive ? ', đang tăng khó' : ''}. Xem tỉ lệ rút bài`}
-          className={`-mx-2 -my-1 rounded-xl px-2 py-1 text-left transition-colors hover:bg-white/[0.06] ${FOCUS_RING}`}
+          className={`game-header__heat-button -mx-2 -my-1 rounded-xl px-2 py-1 text-left transition-colors hover:bg-white/[0.06] ${FOCUS_RING}`}
         >
           <span className="flex items-center gap-2" aria-hidden="true">
             <Flame className={`h-4 w-4 ${standard ? 'text-amber-300' : 'text-[#d7b1ff]'}`} aria-hidden="true" />
@@ -319,7 +330,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               ))}
             </span>
           </span>
-          <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs text-neutral-300" aria-hidden="true">
+          <span className="game-header__heat-label mt-1 flex items-center gap-1 whitespace-nowrap text-xs text-neutral-300" aria-hidden="true">
             <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
             {!standard
               ? <>Have Sex <strong className="text-[#f4e8ff]">{chance(finalChance)}</strong></>
@@ -402,7 +413,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             data-action="menu"
             className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm font-semibold text-neutral-100 transition-colors hover:border-white/30 hover:bg-white/[0.08] lg:h-10 ${FOCUS_RING}`}
           >
-            <Ellipsis className="h-4 w-4" aria-hidden="true" /> <span>Thêm</span>
+            <Ellipsis className="h-4 w-4" aria-hidden="true" /> <span className="game-header__more-label">Thêm</span>
           </button>
           <AnimatePresence>
             {showMenu && (

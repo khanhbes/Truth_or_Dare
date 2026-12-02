@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertCircle } from 'lucide-react-native';
 import type { GarmentSlot, OutfitState } from '@/shared/types';
 import { GARMENT_LABELS, getPresentGarmentSlots, getRemovableGarmentSlots } from '@/shared/utils/wardrobe';
+import { REMOVAL_ALTERNATIVE_TEXT, REMOVAL_PICK_TEXT, removalNoneText } from '@/shared/data/tableCopy';
 import { TableButton } from '../game/TableButton';
 import { OutfitFigure } from '../OutfitFigure';
 import { GarmentChoice, GarmentDialogFrame, dialogStyles, figureSize, useDialogSize } from './GarmentDialogParts';
@@ -49,8 +50,8 @@ export const GarmentRemovalDialog: React.FC<GarmentRemovalDialogProps> = ({
       source={SOURCE_LABELS[source]}
       title={`Chọn 1 món của ${targetName}`}
       description={hasEligibleGarment
-        ? 'Chọn trên nhân vật hoặc trong danh sách. Món đồ chỉ bỏ sau khi xác nhận.'
-        : `${targetName} không còn món đồ nào có thể bỏ ở thời điểm này.`}
+        ? REMOVAL_PICK_TEXT
+        : removalNoneText(targetName)}
       closeLabel="Đóng và giữ nguyên trang phục"
       onCancel={onCancel}
       footer={(
@@ -109,7 +110,7 @@ export const GarmentRemovalDialog: React.FC<GarmentRemovalDialogProps> = ({
             <View style={dialogStyles.empty} accessibilityRole="text">
               <AlertCircle size={18} color="#fcd34d" />
               <Text style={dialogStyles.emptyText}>
-                Hãy cùng chọn một phương án thay thế mà cả hai đều thoải mái. Trò chơi vẫn có thể tiếp tục.
+                {REMOVAL_ALTERNATIVE_TEXT}
               </Text>
             </View>
           )}

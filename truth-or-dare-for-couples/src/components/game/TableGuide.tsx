@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useDialogFocus } from '../useDialogFocus';
 import { BUTTON_PRIMARY, FOCUS_RING } from './tableStyles';
 import { useActionGuard } from './useActionGuard';
+import { TABLE_GUIDE_SAFETY_WITH_HIDE, TABLE_GUIDE_STEPS } from '../../data/tableCopy';
 
 const SEEN_KEY = 'tod_couples_table_guide';
 
@@ -23,29 +24,17 @@ interface GuideStep {
   text: string;
 }
 
+// The words are shared with the app (data/tableCopy.ts).
 const STEPS: readonly GuideStep[] = [
-  {
-    anchors: ['.table-actions__main', '.game-stage__center'],
-    title: 'Nút vàng là việc kế tiếp',
-    text: 'Rút bài, xem nội dung, hoàn thành: luôn ở chỗ này. Không thích lá nào thì bỏ qua, không ai bị ép.',
-  },
-  {
-    anchors: ['.game-header__progress'],
-    title: 'Làm lá nào, Tim Hồng đầy thêm',
-    text: 'Tim đầy 100% và cởi hết đồ qua lá bài thì Bộ Tư thế mở. Mỗi lá làm xong còn cho sao: bấm Độ nóng để xem sao dùng làm gì.',
-  },
-  {
-    anchors: ['[data-guide="safety"]', '.game-header__tools'],
-    title: 'Nghỉ lúc nào cũng được',
-    text: 'Tạm dừng làm đồng hồ đứng lại. Bấm nhầm thì có 5 giây để hoàn tác.',
-  },
+  { anchors: ['.table-actions__main', '.game-stage__center'], ...TABLE_GUIDE_STEPS[0] },
+  { anchors: ['.game-header__progress'], ...TABLE_GUIDE_STEPS[1] },
+  { anchors: ['[data-guide="safety"]', '.game-header__tools'], ...TABLE_GUIDE_STEPS[2] },
 ];
 
 /** The last step for a couple that turned the Ẩn nhanh button on at Setup. */
 const SAFETY_WITH_HIDE: GuideStep = {
   anchors: ['[data-guide="safety"]', '.game-header__tools'],
-  title: 'Nghỉ hoặc ẩn lúc nào cũng được',
-  text: 'Tạm dừng làm đồng hồ đứng lại. Ẩn nhanh che cả màn hình trong một chạm. Bấm nhầm thì có 5 giây để hoàn tác.',
+  ...TABLE_GUIDE_SAFETY_WITH_HIDE,
 };
 
 interface Box { top: number; left: number; width: number; height: number }

@@ -61,7 +61,6 @@ const makeSession = (): GameSessionState => {
       usedCardIds: ['a', 'b'],
       clothingJourney: createClothingJourney(),
       clothingScheduler: createDynamicClothingSchedule(outfitStates, () => 0.4),
-      waitedClothingTriggerId: 'strip-1',
       cardDirector: recordDirectedCard(createCardDirectorState(['a']), card),
       activeCard: card,
       activeCardWasRerolled: true,
@@ -185,6 +184,26 @@ test('damaged details fall back to safe values instead of breaking the game', ()
   assert.equal(restored.table.clothingJourney.opportunities.length, createClothingJourney().opportunities.length);
   assert.equal(restored.table.activeCard, null);
   assert.equal(restored.table.clothingTrigger, null);
+});
+
+test('a clothing plan saved before the planned cards, or with a damaged card, still plays', () => {
+  const good = JSON.parse(serializeGameSession(makeSession(), NOW));
+  const scheduler = good.table.clothingScheduler;
+  const withScheduler = (clothingScheduler: unknown) =>
+    hydrateGameSession({ ...good, table: { ...good.table, clothingScheduler } }, NOW)!.table.clothingScheduler;
+  // Older saves have only the percents: kept as they are.
+  const old = scheduler.items.map(({ triggerRound: _planned, ...item }: Record<string, unknown>) => item);
+  assert.deepEqual(withScheduler({ ...scheduler, items: old }).items, old);
+  // A damaged card number is dropped and its percent takes over.
+  const restored = withScheduler({
+    ...scheduler,
+    items: scheduler.items.map((item: Record<string, unknown>, index: number) => (index === 0 ? { ...item, triggerRound: 'x' } : item)),
+    lastRemovalRound: -2,
+  });
+  assert.equal(restored.items[0].triggerRound, undefined);
+  assert.equal(restored.items[0].triggerIntimacyPercent, scheduler.items[0].triggerIntimacyPercent);
+  assert.equal(restored.items[1].triggerRound, scheduler.items[1].triggerRound);
+  assert.equal(restored.lastRemovalRound, undefined);
 });
 
 test('the final phase needs its cards, otherwise it returns to the position deck', () => {

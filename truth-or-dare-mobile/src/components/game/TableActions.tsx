@@ -10,6 +10,7 @@ import {
 } from '@/shared/utils/rewards';
 import { FONTS } from '@/theme';
 import { HoldBar } from './FinalChoice';
+import { SpellTiles, type SpellTile } from './SpellTiles';
 import { TableButton } from './TableButton';
 import { formatSeconds, useSmallPrint } from './tableStyles';
 import { useHoldToConfirm } from './useHoldToConfirm';
@@ -18,8 +19,8 @@ interface IdleActions {
   state: 'idle';
   deck: 'standard' | 'position';
   playerName: string;
-  /** Extra difficulty for the partner's next turn; null hides the option. */
-  boost: { targetName: string; pending: boolean; affordable: boolean } | null;
+  /** Extra difficulty for the partner's next turn, paid by the player's wallet; null hides the option. */
+  boost: { targetName: string; pending: boolean; balance: number } | null;
   /** The shared wallet, for the paid draws of the Position deck; null hides them. */
   sharedBalance: number | null;
   onDraw: () => void;
@@ -80,6 +81,90 @@ const Note: React.FC<{ icon?: React.ReactNode; text: string }> = ({ icon, text }
   );
 };
 
+/** Tăng khó before a draw, or the two paid draws of the Position deck (the web's idleTiles). */
+const idleTiles = (props: IdleActions): SpellTile[] => {
+  if (props.deck === 'position') {
+    if (props.sharedBalance === null) return [];
+    const wallet = `Ví chung ${props.sharedBalance}★`;
+    return [
+      {
+        action: 'pair',
+        icon: Layers2,
+        name: 'Rút 2 chọn 1',
+        cost: POSITION_PAIR_STAR_COST,
+        balance: props.sharedBalance,
+        wallet,
+        tone: 'lilac',
+        status: props.sharedBalance >= POSITION_PAIR_STAR_COST ? 'ready' : 'short',
+        label: `Rút 2 chọn 1: mở hai lá rồi giữ một, tốn ${POSITION_PAIR_STAR_COST} sao của ví chung`,
+        onUse: props.onPair,
+      },
+      {
+        action: 'family-open',
+        icon: Layers,
+        name: 'Chọn nhóm',
+        cost: POSITION_FAMILY_STAR_COST,
+        balance: props.sharedBalance,
+        wallet,
+        tone: 'gold',
+        status: props.sharedBalance >= POSITION_FAMILY_STAR_COST ? 'ready' : 'short',
+        label: `Chọn nhóm tư thế cho lá kế tiếp, tốn ${POSITION_FAMILY_STAR_COST} sao của ví chung`,
+        onUse: props.onFamily,
+      },
+    ];
+  }
+  if (!props.boost) return [];
+  const { boost } = props;
+  return [{
+    action: 'boost',
+    icon: TrendingUp,
+    name: `Tăng khó ${boost.targetName}`,
+    cost: DIFFICULTY_BOOST_STAR_COST,
+    balance: boost.balance,
+    wallet: `Ví ${boost.balance}★`,
+    tone: 'orange',
+    status: boost.pending ? 'done' : boost.balance >= DIFFICULTY_BOOST_STAR_COST ? 'ready' : 'short',
+    doneText: 'Đã đặt cho lượt sau',
+    label: `Tăng khó ${boost.targetName}: lượt kế tiếp khó hơn một bậc, tốn ${DIFFICULTY_BOOST_STAR_COST} sao của ${props.playerName}`,
+    onUse: props.onBoost,
+  }];
+};
+
+/** Lá nhẹ hơn (free, once per player and game) and Đổi lá (the player's stars). */
+const answerTiles = (props: AnswerActions): SpellTile[] => {
+  const tiles: SpellTile[] = [];
+  if (props.lighter) {
+    tiles.push({
+      action: 'lighter',
+      icon: Feather,
+      name: 'Lá nhẹ hơn',
+      cost: 0,
+      wallet: 'Miễn phí · 1 lần',
+      tone: 'green',
+      status: 'ready',
+      label: 'Lá nhẹ hơn: đổi miễn phí, mỗi người một lần trong ván',
+      onUse: props.onLighter,
+    });
+  }
+  const { reroll } = props;
+  if (reroll) {
+    tiles.push({
+      action: 'reroll',
+      icon: Shuffle,
+      name: 'Đổi lá',
+      cost: REROLL_STAR_COST,
+      balance: reroll.balance,
+      wallet: `Ví ${reroll.balance}★`,
+      tone: 'violet',
+      status: reroll.used ? 'done' : reroll.balance >= REROLL_STAR_COST ? 'ready' : 'short',
+      doneText: 'Đã đổi lượt này',
+      label: `Đổi lá khác, tốn ${REROLL_STAR_COST} sao của ${reroll.playerName}`,
+      onUse: props.onReroll,
+    });
+  }
+  return tiles;
+};
+
 /** Ends the game, so it is held a moment, like the choice of the last card: a stray tap does nothing. */
 const FinishButton: React.FC<{ onFinish: () => void }> = ({ onFinish }) => {
   const { holding, holdProps } = useHoldToConfirm(onFinish);
@@ -115,46 +200,7 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
             style={styles.main}
           />
           <View style={styles.more}>
-            {props.boost && (
-              <TableButton
-                testID="boost"
-                variant="quiet"
-                disabled={props.boost.pending || !props.boost.affordable}
-                icon={<TrendingUp size={14} color="#fed7aa" />}
-                label={props.boost.pending
-                  ? `Đã đặt tăng khó cho ${props.boost.targetName}`
-                  : `Tăng khó ${props.boost.targetName} · ${DIFFICULTY_BOOST_STAR_COST}★`}
-                accessibilityLabel={`Tăng khó ${props.boost.targetName}: lượt kế tiếp khó hơn một bậc, tốn ${DIFFICULTY_BOOST_STAR_COST} sao`}
-                onPress={props.onBoost}
-              />
-            )}
-            {props.sharedBalance !== null && (props.sharedBalance < POSITION_PAIR_STAR_COST ? (
-              <Note
-                icon={<Layers2 size={14} color="#d4d4d4" />}
-                text={`Rút 2 chọn 1 cần ${POSITION_PAIR_STAR_COST}★ · ví chung ${props.sharedBalance}★`}
-              />
-            ) : (
-              <>
-                <TableButton
-                  testID="pair"
-                  variant="quiet"
-                  icon={<Layers2 size={14} color="#ead2ff" />}
-                  label={`Rút 2 chọn 1 · ${POSITION_PAIR_STAR_COST}★`}
-                  accessibilityLabel={`Rút 2 chọn 1: mở hai lá rồi giữ một, tốn ${POSITION_PAIR_STAR_COST} sao của ví chung`}
-                  onPress={props.onPair}
-                />
-                {props.sharedBalance >= POSITION_FAMILY_STAR_COST && (
-                  <TableButton
-                    testID="family-open"
-                    variant="quiet"
-                    icon={<Layers size={14} color="#f7e7b0" />}
-                    label={`Chọn nhóm · ${POSITION_FAMILY_STAR_COST}★`}
-                    accessibilityLabel={`Chọn nhóm tư thế cho lá kế tiếp, tốn ${POSITION_FAMILY_STAR_COST} sao của ví chung`}
-                    onPress={props.onFamily}
-                  />
-                )}
-              </>
-            ))}
+            <SpellTiles tiles={idleTiles(props)} />
           </View>
         </View>
       );
@@ -213,35 +259,7 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
           )}
           <TableButton testID="skip" icon={<XCircle size={16} color="#d4d4d4" />} label={props.skipLabel} onPress={props.onSkip} />
           <View style={styles.more}>
-            {props.lighter && (
-              <TableButton
-                testID="lighter"
-                variant="quiet"
-                icon={<Feather size={14} color="#a7f3d0" />}
-                label="Lá nhẹ hơn"
-                accessibilityLabel="Lá nhẹ hơn: đổi miễn phí, mỗi người một lần trong ván"
-                onPress={props.onLighter}
-              />
-            )}
-            {reroll === null ? (
-              props.note ? <Note text={props.note} /> : null
-            ) : reroll.used ? (
-              <Note text="Đã đổi bài trong lượt này" />
-            ) : reroll.balance < REROLL_STAR_COST ? (
-              <Note
-                icon={<Shuffle size={14} color="#d4d4d4" />}
-                text={`Đổi lá cần ${REROLL_STAR_COST}★ · ${reroll.playerName} có ${reroll.balance}★`}
-              />
-            ) : (
-              <TableButton
-                testID="reroll"
-                variant="quiet"
-                icon={<Shuffle size={14} color={LIGHT} />}
-                label={`Đổi lá khác · ${REROLL_STAR_COST}★ của ${reroll.playerName}`}
-                accessibilityLabel={`Đổi lá khác, tốn ${REROLL_STAR_COST} sao của ${reroll.playerName}`}
-                onPress={props.onReroll}
-              />
-            )}
+            <SpellTiles tiles={answerTiles(props)} note={reroll === null ? props.note : undefined} />
           </View>
         </View>
       );
@@ -259,17 +277,22 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
           />
           <TableButton testID="skip" icon={<XCircle size={16} color="#d4d4d4" />} label="Bỏ qua" onPress={props.onSkip} />
           <View style={styles.more}>
-            <Note text="Bỏ qua không bị phạt" />
-            {props.reroll && !props.reroll.used && props.reroll.balance >= POSITION_REROLL_STAR_COST && (
-              <TableButton
-                testID="reroll"
-                variant="quiet"
-                icon={<Shuffle size={14} color={LIGHT} />}
-                label={`Đổi lá khác · ${POSITION_REROLL_STAR_COST}★ ví chung`}
-                accessibilityLabel={`Đổi lá khác, tốn ${POSITION_REROLL_STAR_COST} sao của ví chung`}
-                onPress={props.onReroll}
-              />
-            )}
+            <SpellTiles
+              tiles={props.reroll ? [{
+                action: 'reroll',
+                icon: Shuffle,
+                name: 'Đổi lá',
+                cost: POSITION_REROLL_STAR_COST,
+                balance: props.reroll.balance,
+                wallet: `Ví chung ${props.reroll.balance}★`,
+                tone: 'violet',
+                status: props.reroll.used ? 'done' : props.reroll.balance >= POSITION_REROLL_STAR_COST ? 'ready' : 'short',
+                doneText: 'Đã đổi lượt này',
+                label: `Đổi lá Tư thế khác, tốn ${POSITION_REROLL_STAR_COST} sao của ví chung`,
+                onUse: props.onReroll,
+              }] : []}
+              note="Bỏ qua không bị phạt"
+            />
           </View>
         </View>
       );

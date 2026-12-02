@@ -35,6 +35,17 @@
   transition: transform .4s cubic-bezier(.22, 1, .36, 1);
 }
 
+/* Narrow phones: a fifth of 360px still holds "Người chơi" whole, even in bold. */
+@media (max-width: 380px) {
+  .setup-steps__button {
+    padding-inline: 0;
+  }
+
+  .setup-steps__label {
+    letter-spacing: -.015em;
+  }
+}
+
 /* ----- A page coming in, and the buttons at the bottom ----- */
 
 .setup-page {
@@ -60,6 +71,13 @@
   z-index: 30;
   padding: 1.25rem 0 max(.75rem, env(safe-area-inset-bottom));
   background: linear-gradient(to top, rgba(20, 13, 17, .95) 55%, rgba(20, 13, 17, 0));
+}
+
+/* A name being typed stays above the footer when the page scrolls it into view (a phone keyboard
+   that shrinks the window would otherwise leave the field under "Tiếp"). */
+.setup-name-input {
+  scroll-margin-top: 1rem;
+  scroll-margin-bottom: 6.5rem;
 }
 
 /* ----- The frame ----- */

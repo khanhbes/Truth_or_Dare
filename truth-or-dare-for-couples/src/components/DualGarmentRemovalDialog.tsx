@@ -4,6 +4,7 @@ import type { GarmentSlot, OutfitState } from '../types';
 import { GARMENT_LABELS, getPresentGarmentSlots, getRemovableGarmentSlots } from '../utils/wardrobe';
 import { OutfitFigure } from './OutfitFigure';
 import { useDialogFocus } from './useDialogFocus';
+import { DUAL_REMOVAL_TEXT } from '../data/tableCopy';
 
 interface DualGarmentRemovalDialogProps {
   playerNames: readonly [string, string];
@@ -46,7 +47,7 @@ export const DualGarmentRemovalDialog: React.FC<DualGarmentRemovalDialogProps> =
           <div>
             <span className="garment-dialog__source">Theo lá bài · cả hai</span>
             <h2 id={titleId}>Mỗi người chọn 1 món để bỏ</h2>
-            <p id={descriptionId}>Hai món chỉ bỏ cùng lúc, sau khi xác nhận. Hủy thì cả hai giữ nguyên.</p>
+            <p id={descriptionId}>{DUAL_REMOVAL_TEXT}</p>
           </div>
           <button type="button" onClick={onCancel} className="garment-dialog__close" aria-label="Hủy và giữ nguyên trang phục"><X aria-hidden="true" /></button>
         </header>

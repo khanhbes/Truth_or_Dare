@@ -5,6 +5,7 @@ import { AppModal } from '@/components/AppModal';
 import { FONTS } from '@/theme';
 import { TableButton } from './TableButton';
 import { tableText } from './tableStyles';
+import { PAUSE_TEXT } from '@/shared/data/tableCopy';
 
 interface PauseDialogProps {
   /** Dropping the open card is free: no penalty, no questions. */
@@ -24,7 +25,7 @@ export const PauseDialog: React.FC<PauseDialogProps> = ({ canDropCard, onContinu
       </View>
       <Text style={styles.title} accessibilityRole="header">Đang tạm dừng</Text>
       <Text style={tableText.body}>
-        Đồng hồ đã dừng. Hai bạn cứ nghỉ, uống nước hoặc nói với nhau điều mình muốn.
+        {PAUSE_TEXT}
       </Text>
       <View style={styles.buttons}>
         <TableButton testID="pause-continue" variant="primary" label="Chơi tiếp" icon={<Play size={16} color="#171717" fill="#171717" />} onPress={onContinue} />

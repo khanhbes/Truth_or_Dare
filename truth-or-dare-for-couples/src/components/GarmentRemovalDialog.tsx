@@ -4,6 +4,7 @@ import type { GarmentSlot, OutfitState } from '../types';
 import { GARMENT_LABELS, getPresentGarmentSlots, getRemovableGarmentSlots } from '../utils/wardrobe';
 import { OutfitFigure } from './OutfitFigure';
 import { useDialogFocus } from './useDialogFocus';
+import { REMOVAL_ALTERNATIVE_TEXT, REMOVAL_PICK_TEXT, removalNoneText } from '../data/tableCopy';
 
 export interface GarmentRemovalDialogProps {
   open?: boolean;
@@ -61,8 +62,8 @@ export const GarmentRemovalDialog: React.FC<GarmentRemovalDialogProps> = ({
             <h2 id={titleId}>Chọn 1 món của {targetName}</h2>
             <p id={descriptionId}>
               {hasEligibleGarment
-                ? 'Chọn trên nhân vật hoặc trong danh sách. Món đồ chỉ bỏ sau khi xác nhận.'
-                : `${targetName} không còn món đồ nào có thể bỏ ở thời điểm này.`}
+                ? REMOVAL_PICK_TEXT
+                : removalNoneText(targetName)}
             </p>
           </div>
           <button ref={closeButtonRef} type="button" onClick={onCancel} className="garment-dialog__close" aria-label="Đóng và giữ nguyên trang phục">
@@ -112,7 +113,7 @@ export const GarmentRemovalDialog: React.FC<GarmentRemovalDialogProps> = ({
             {!hasEligibleGarment && (
               <div className="garment-dialog__empty" role="status">
                 <AlertCircle aria-hidden="true" />
-                <p>Hãy cùng chọn một phương án thay thế mà cả hai đều thoải mái. Trò chơi vẫn có thể tiếp tục.</p>
+                <p>{REMOVAL_ALTERNATIVE_TEXT}</p>
               </div>
             )}
           </div>

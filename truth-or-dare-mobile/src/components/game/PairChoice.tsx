@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Eye, HandHeart } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import { LEVEL_INFO } from '@/shared/data/cards';
+import { PAIR_PARTNER_DONE_TEXT } from '@/shared/data/tableCopy';
 import type { PairSnapshot } from '@/shared/utils/gameSession';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '@/shared/utils/progression';
 import { FONTS } from '@/theme';
@@ -85,7 +86,7 @@ export const PairChoice: React.FC<PairChoiceProps> = ({ pair, open, chooserName,
     <View style={styles.root}>
       <View style={styles.head}>
         <Text style={styles.title} accessibilityRole="header">{byPartner ? `${chooserName} chọn lá cho ${playerName}` : 'Chọn 1 trong 2 lá'}</Text>
-        <SmallText>{byPartner ? 'Chọn xong thì trả máy. Lá được chọn sẽ úp trên bàn.' : 'Lá còn lại trở về bộ bài.'}</SmallText>
+        <SmallText>{byPartner ? PAIR_PARTNER_DONE_TEXT : 'Lá còn lại trở về bộ bài.'}</SmallText>
       </View>
       <View style={styles.cards}>
         {pair.options.map((option, index) => (
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
   badge: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 11,
+    fontSize: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,

@@ -8,6 +8,7 @@ import { ArrowLeft, Feather, ShieldCheck, Shirt, SkipForward, ThumbsDown, X } fr
 import { AppModal } from '../AppModal';
 import type { CardType } from '@/shared/types';
 import { CARD_FEEDBACK_TEXT } from '@/shared/utils/cardFeedback';
+import { PENALTY_OFF_TEXT, RIGHT_TO_REFUSE_TEXT, penaltyNoGarmentText, penaltyQuestionText } from '@/shared/data/tableCopy';
 import { FONTS } from '@/theme';
 
 interface PenaltyPromptProps {
@@ -62,15 +63,13 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
 }) => {
   if (!visible) return null;
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
-  const reason = cardType === 'truth'
-    ? `${playerName} không muốn trả lời, hoặc câu trả lời chưa đúng? Hai bạn cùng chọn cách tính lượt này.`
-    : `${playerName} không thực hiện thử thách này? Hai bạn cùng chọn cách tính lượt này.`;
+  const reason = penaltyQuestionText(cardType, playerName);
   const note = !penaltyEnabled
-    ? 'Luật phạt cởi đồ đang tắt trong phần thiết lập.'
+    ? PENALTY_OFF_TEXT
     : lockedReason
       ? lockedReason
       : !canRemoveGarment
-        ? `${playerName} không còn món đồ nào để bỏ.`
+        ? penaltyNoGarmentText(playerName)
         : null;
 
   return (
@@ -135,7 +134,7 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
           )}
           <View style={styles.safety}>
             <ShieldCheck size={15} color="rgba(167,243,208,0.9)" />
-            <Text style={styles.safetyText}>Hai bạn luôn có thể từ chối, đổi cách khác hoặc dừng.</Text>
+            <Text style={styles.safetyText}>{RIGHT_TO_REFUSE_TEXT}</Text>
           </View>
           <Pressable onPress={onReturn} accessibilityRole="button" style={styles.back}>
             <ArrowLeft size={15} color="#d4d4d4" />

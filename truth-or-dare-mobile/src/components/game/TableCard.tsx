@@ -142,7 +142,11 @@ export const TableCard: React.FC<TableCardProps> = ({
   const unit = (px: number, min = 0) => Math.max(min, (px * height) / 480);
   const contentSize = unit(16 * adminTextScale * getCardTextScale(card), 14);
   const hintSize = unit((density === 'dense' ? 12 : 13) * adminTextScale, 12);
-  const badgeSize = unit(12, 11);
+  const badgeSize = unit(12, 12);
+  // Narrow cards keep the badges on one row (the web's @container rules at 18.5rem and 15.5rem):
+  // tighter badges, then the mood as its icon alone (its name is still read out).
+  const compactBadges = width < 296;
+  const levelIconOnly = width < 248;
   const iconSize = unit(64 * adminIconScale * CARD_DENSITY_ICON_SCALE[density], 28);
   const timeUp = timer?.seconds === 0;
   const small = useSmallPrint();
@@ -277,20 +281,23 @@ export const TableCard: React.FC<TableCardProps> = ({
 
         <View style={[styles.body, { padding: unit(18, 10) }]}>
           <View style={styles.top}>
-            <View style={styles.badges}>
+            <View style={[styles.badges, compactBadges && styles.badgesCompact]}>
               {isPosition ? (
-                <Text style={[styles.badge, styles.familyBadge, { fontSize: badgeSize }]}>✦ {getPositionFamilyLabel(card)}</Text>
+                <Text numberOfLines={1} style={[styles.badge, compactBadges && styles.badgeCompact, compactBadges && styles.badgeShrink, styles.familyBadge, { fontSize: badgeSize }]}>✦ {getPositionFamilyLabel(card)}</Text>
               ) : (
                 <>
-                  <Text style={[styles.badge, card.type === 'truth' ? styles.truthBadge : styles.dareBadge, { fontSize: badgeSize }]}>
+                  <Text style={[styles.badge, compactBadges && styles.badgeCompact, card.type === 'truth' ? styles.truthBadge : styles.dareBadge, { fontSize: badgeSize }]}>
                     {card.type === 'truth' ? 'Sự thật' : 'Thử thách'}
                   </Text>
-                  <Text style={[styles.badge, styles.levelBadge, { fontSize: badgeSize, color: level.color }]}>
-                    {level.icon} {level.name}
+                  <Text
+                    accessibilityLabel={level.name}
+                    style={[styles.badge, compactBadges && styles.badgeCompact, styles.levelBadge, { fontSize: badgeSize, color: level.color }]}
+                  >
+                    {levelIconOnly ? level.icon : `${level.icon} ${level.name}`}
                   </Text>
                 </>
               )}
-              <Text style={[styles.badge, isMythic ? styles.mythicStars : styles.stars, { fontSize: badgeSize }]}>{stars}★</Text>
+              <Text style={[styles.badge, compactBadges && styles.badgeCompact, isMythic ? styles.mythicStars : styles.stars, { fontSize: badgeSize }]}>{stars}★</Text>
             </View>
             {ownCard ? <View style={styles.favorite} /> : (
             <Pressable
@@ -369,14 +376,16 @@ export const TableCard: React.FC<TableCardProps> = ({
             <View style={styles.timer}>
               <View style={styles.timerLabel}>
                 <TimerIcon size={16} color={urgent || timeUp ? '#fecdd3' : '#fde68a'} />
-                {!timer.started && <Text style={styles.timerWord}>{isPosition ? 'Gợi ý' : 'Thời gian'}</Text>}
+                {/* Narrow cards keep the numbers and drop the words (the web's @container 17.5rem). */}
+                {!timer.started && width >= 280 && <Text style={styles.timerWord}>{isPosition ? 'Gợi ý' : 'Thời gian'}</Text>}
                 <Text testID="timer-seconds" style={[styles.seconds, (urgent || timeUp) && { color: '#fecdd3' }]}>
                   {timeUp ? 'Hết giờ' : formatSeconds(timer.seconds)}
                 </Text>
               </View>
               {timer.started ? (
                 <View style={styles.timerButtons}>
-                  {TIMER_EXTENSIONS.map((extra) => (
+                  {/* Narrow cards keep +15s and the pause, so the seconds keep their room (as on the web). */}
+                  {TIMER_EXTENSIONS.filter((extra) => width >= 248 || extra === TIMER_EXTENSIONS[0]).map((extra) => (
                     <Pressable
                       key={extra}
                       testID={`extend-${extra}`}
@@ -412,7 +421,7 @@ export const TableCard: React.FC<TableCardProps> = ({
                   <Text style={[styles.timerButtonText, { color: '#fff4d6' }, small(12)]}>Đếm giờ</Text>
                 </Pressable>
               ) : (
-                <Text style={styles.waiting}>Chờ bắt đầu</Text>
+                <Text numberOfLines={1} style={styles.waiting}>Chờ bắt đầu</Text>
               )}
             </View>
           )}
@@ -428,6 +437,10 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, flex: 1 },
+  badgesCompact: { flexWrap: 'nowrap', gap: 3, minWidth: 0 },
+  badgeCompact: { paddingHorizontal: 5, flexShrink: 0 },
+  /** A long name of a Position family is cut rather than pushed under the heart. */
+  badgeShrink: { flexShrink: 1 },
   badge: {
     fontFamily: FONTS.bodySemiBold,
     paddingHorizontal: 8,

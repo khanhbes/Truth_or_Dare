@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react-native';
 import { FONTS } from '@/theme';
 import { TableButton } from './TableButton';
 import { useActionGuard } from './useActionGuard';
+import { TABLE_GUIDE_SAFETY_WITH_HIDE, TABLE_GUIDE_STEPS } from '@/shared/data/tableCopy';
 
 /** The web's key, so a couple that saw the guide on one does not see it again on the other. */
 const SEEN_KEY = 'tod_couples_table_guide';
@@ -26,30 +27,15 @@ interface GuideStep {
   text: string;
 }
 
+// The words are shared with the web (data/tableCopy.ts).
 const STEPS: readonly GuideStep[] = [
-  {
-    anchor: 'actions',
-    title: 'Nút vàng là việc kế tiếp',
-    text: 'Rút bài, xem nội dung, hoàn thành: luôn ở chỗ này. Không thích lá nào thì bỏ qua, không ai bị ép.',
-  },
-  {
-    anchor: 'progress',
-    title: 'Làm lá nào, Tim Hồng đầy thêm',
-    text: 'Tim đầy 100% và cởi hết đồ qua lá bài thì Bộ Tư thế mở. Mỗi lá làm xong còn cho sao: chạm Độ nóng để xem sao dùng làm gì.',
-  },
-  {
-    anchor: 'tools',
-    title: 'Nghỉ lúc nào cũng được',
-    text: 'Tạm dừng làm đồng hồ đứng lại. Bấm nhầm thì có 5 giây để hoàn tác.',
-  },
+  { anchor: 'actions', ...TABLE_GUIDE_STEPS[0] },
+  { anchor: 'progress', ...TABLE_GUIDE_STEPS[1] },
+  { anchor: 'tools', ...TABLE_GUIDE_STEPS[2] },
 ];
 
 /** The last step for a couple that turned the Ẩn nhanh button on at Setup. */
-const SAFETY_WITH_HIDE: GuideStep = {
-  anchor: 'tools',
-  title: 'Nghỉ hoặc ẩn lúc nào cũng được',
-  text: 'Tạm dừng làm đồng hồ đứng lại. Ẩn nhanh che cả màn hình trong một chạm. Bấm nhầm thì có 5 giây để hoàn tác.',
-};
+const SAFETY_WITH_HIDE: GuideStep = { anchor: 'tools', ...TABLE_GUIDE_SAFETY_WITH_HIDE };
 
 const PANEL_WIDTH = 320;
 const EDGE = 10;

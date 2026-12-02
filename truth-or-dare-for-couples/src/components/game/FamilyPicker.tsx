@@ -5,6 +5,7 @@ import { Layers } from 'lucide-react';
 import { dialogPanelMotion } from '../../utils/motionTokens';
 import type { PositionFamilyOption } from '../../utils/progression';
 import { POSITION_FAMILY_STAR_COST } from '../../utils/rewards';
+import { familyPickerText } from '../../data/tableCopy';
 import { useDialogFocus } from '../useDialogFocus';
 import { FOCUS_RING, getPositionFamilyLabel } from './tableStyles';
 
@@ -41,7 +42,7 @@ export const FamilyPicker: React.FC<FamilyPickerProps> = ({ options, balance, re
         </span>
         <h2 id={titleId} className="mt-3 font-serif-romantic text-2xl font-bold text-[#fff4d6]">Chọn nhóm tư thế</h2>
         <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-200">
-          Lá kế tiếp sẽ thuộc nhóm hai bạn chọn. Tốn {POSITION_FAMILY_STAR_COST}★, ví chung đang có {balance}★.
+          {familyPickerText(POSITION_FAMILY_STAR_COST, balance)}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {options.map((option) => (

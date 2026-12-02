@@ -8,6 +8,7 @@ import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue,
 import { ArrowLeft, ArrowRight, BookHeart, Heart, MoonStar, Play, Square } from 'lucide-react-native';
 import type { Player, PlayerIndex } from '@/shared/types';
 import { JOURNAL_NOTE_MAX, type GameHighlight } from '@/shared/utils/gameJournal';
+import { CLOSING_PRIVACY_TEXT, CLOSING_REST_TEXT } from '@/shared/data/tableCopy';
 import { soundEngine } from '@/utils/audio';
 import { AppModal } from '@/components/AppModal';
 import { TableButton } from '@/components/game/TableButton';
@@ -199,7 +200,7 @@ export const ClosingRitual: React.FC<ClosingRitualProps> = ({ players, highlight
               <>
                 <View style={styles.seal}><MoonStar size={22} color="#ffe4e6" /></View>
                 <Text style={styles.title} accessibilityRole="header">Nghỉ một chút, ôm nhau nhé</Text>
-                <Text style={styles.lead}>Ván đã khép lại. Nằm sát vào nhau, uống chút nước, hỏi nhau thấy thế nào.</Text>
+                <Text style={styles.lead}>{CLOSING_REST_TEXT}</Text>
                 <Breathing reduceMotion={reduceMotion} />
               </>
             )}
@@ -228,7 +229,7 @@ export const ClosingRitual: React.FC<ClosingRitualProps> = ({ players, highlight
                     </View>
                   ))}
                 </View>
-                <Text style={styles.small}>Nhật ký chỉ nằm trên máy này, không gửi lên mạng. Xóa được bất cứ lúc nào ở trang đầu.</Text>
+                <Text style={styles.small}>{CLOSING_PRIVACY_TEXT}</Text>
               </>
             )}
           </ScrollView>
