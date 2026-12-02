@@ -1,7 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 import { Eye, HandHeart } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import { LEVEL_INFO } from '@/shared/data/cards';
@@ -9,7 +8,7 @@ import { PAIR_PARTNER_DONE_TEXT } from '@/shared/data/tableCopy';
 import type { PairSnapshot } from '@/shared/utils/gameSession';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '@/shared/utils/progression';
 import { FONTS } from '@/theme';
-import { CardIcon } from './CardIcon';
+import { CardArt } from '../CardFace';
 import { TableButton } from './TableButton';
 import { getPositionFamilyLabel, tableText } from './tableStyles';
 import { SmallText } from './SmallText';
@@ -29,6 +28,9 @@ interface PairChoiceProps {
 const PairCard: React.FC<{ card: CardItem; index: 0 | 1; reduceMotion: boolean; onChoose: () => void }> = ({ card, index, reduceMotion, onChoose }) => {
   const position = getCardDeck(card) === 'position';
   const level = LEVEL_INFO[card.level];
+  // Both cards draw their picture in one box of the same size, as on the web (.pair-card).
+  const { height: screenHeight } = useWindowDimensions();
+  const artHeight = Math.round(Math.min(88, Math.max(52, screenHeight * 0.11)));
   return (
     <Animated.View
       entering={reduceMotion ? FadeIn.duration(80) : FadeInDown.duration(500).delay(index * 80)}
@@ -46,9 +48,7 @@ const PairCard: React.FC<{ card: CardItem; index: 0 | 1; reduceMotion: boolean; 
         <Text style={[styles.badge, styles.stars]}>{position ? derivePositionDifficultyStars(card) : deriveDifficultyStars(card)}★</Text>
       </View>
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} persistentScrollbar indicatorStyle="white">
-        {card.customImage
-          ? <Image source={{ uri: card.customImage }} contentFit="contain" style={styles.art} />
-          : <CardIcon card={card} size={styles.art.width} />}
+        <CardArt card={card} width={Math.round(artHeight * 1.6)} height={artHeight} />
         <Text style={styles.text}>{card.content}</Text>
         {card.hint ? <Text style={styles.hint}>Gợi ý: {card.hint}</Text> : null}
       </ScrollView>
@@ -147,7 +147,6 @@ const styles = StyleSheet.create({
   stars: { borderColor: 'rgba(252,211,77,0.3)', backgroundColor: 'rgba(252,211,77,0.08)', color: '#fde68a' },
   body: { flex: 1 },
   bodyContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 6 },
-  art: { width: 56, height: 56 },
   text: { fontFamily: FONTS.bodyMedium, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
   hint: { fontFamily: FONTS.bodyRegular, fontStyle: 'italic', fontSize: 12, lineHeight: 17, color: 'rgba(254,205,211,0.95)', textAlign: 'center' },
 });

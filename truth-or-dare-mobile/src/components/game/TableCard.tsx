@@ -2,19 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
-import { Image } from 'expo-image';
 import { EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import type { CardFeedbackKind } from '@/shared/utils/cardFeedback';
 import { LEVEL_INFO } from '@/shared/data/cards';
-import { CARD_DENSITY_ICON_SCALE, getCardDensity, getCardTextScale } from '@/shared/utils/cardDensity';
+import { getCardArtShare } from '@/shared/utils/cardFace';
 import { TIMER_EXTENSIONS, getTimerPhase } from '@/shared/utils/cardTimer';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '@/shared/utils/progression';
 import { DURATION } from '@/shared/utils/motionTokens';
 import { COLORS, FONTS } from '@/theme';
 import { CardBack } from './CardBack';
 import { CardFeedbackMenu } from './CardFeedbackMenu';
-import { CardIcon } from './CardIcon';
+import { CardArt, CardMore, CardWords, useCardWordsFit } from '../CardFace';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
 import { formatSeconds, getPositionFamilyLabel, useSmallPrint } from './tableStyles';
 
@@ -134,20 +133,23 @@ export const TableCard: React.FC<TableCardProps> = ({
   const level = LEVEL_INFO[card.level];
   const stars = isPosition ? derivePositionDifficultyStars(card) : deriveDifficultyStars(card);
   const face = FACES[isMythic ? 'mythic' : isPosition ? 'position' : card.level];
-  const adminTextScale = Math.min(1.5, Math.max(0.75, card.appearance?.textScale ?? 1));
-  const adminIconScale = Math.min(1.8, Math.max(0.5, card.appearance?.iconScale ?? 1));
-  const iconTextGap = Math.min(48, Math.max(0, card.appearance?.iconTextGap ?? 8));
-  const density = getCardDensity(card);
   /** A length drawn for the 480px-high web card, scaled to this card. */
   const unit = (px: number, min = 0) => Math.max(min, (px * height) / 480);
-  const contentSize = unit(16 * adminTextScale * getCardTextScale(card), 14);
-  const hintSize = unit((density === 'dense' ? 12 : 13) * adminTextScale, 12);
   const badgeSize = unit(12, 12);
   // Narrow cards keep the badges on one row (the web's @container rules at 18.5rem and 15.5rem):
   // tighter badges, then the mood as its icon alone (its name is still read out).
   const compactBadges = width < 296;
   const levelIconOnly = width < 248;
-  const iconSize = unit(64 * adminIconScale * CARD_DENSITY_ICON_SCALE[density], 28);
+  // One picture box for every card of this height (utils/cardFace.ts), the whole inner width.
+  const padding = unit(18, 10);
+  const artWidth = Math.max(0, width - padding * 2 - 4);
+  const artHeight = Math.round(height * getCardArtShare(height));
+
+  // Words that need more room than the card has get a little smaller (never under 12), as on the
+  // web (useCardContentFit); words that still do not fit scroll, with an arrow at the bottom.
+  const fitKey = `${card.id}|${revealed}|${clothingNote ?? ''}|${eventNote?.text ?? ''}|${Math.round(height)}`;
+  const { shrink: textShrink, scrollProps, hasMoreBelow } = useCardWordsFit(fitKey, revealed);
+
   const timeUp = timer?.seconds === 0;
   const small = useSmallPrint();
   const showTimer = timer !== null && revealed && !isFinal;
@@ -279,7 +281,7 @@ export const TableCard: React.FC<TableCardProps> = ({
           </>
         )}
 
-        <View style={[styles.body, { padding: unit(18, 10) }]}>
+        <View style={[styles.body, { padding }]}>
           <View style={styles.top}>
             <View style={[styles.badges, compactBadges && styles.badgesCompact]}>
               {isPosition ? (
@@ -323,54 +325,42 @@ export const TableCard: React.FC<TableCardProps> = ({
             </View>
           </View>
 
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator
-            persistentScrollbar
-            indicatorStyle="white"
-          >
-            {!revealed ? (
-              <View style={styles.hidden}>
-                <EyeOff size={34} color="rgba(252,211,77,0.85)" />
-                <Text style={[styles.hint, { fontSize: unit(15, 14), color: '#e5e5e5', fontStyle: 'normal' }]}>{revealHint}</Text>
-              </View>
-            ) : (
-              <View style={styles.content}>
-                {card.customImage ? (
-                  <Image
-                    source={{ uri: card.customImage }}
-                    contentFit="contain"
-                    style={{ width: iconSize, height: iconSize, marginBottom: unit(density === 'dense' ? Math.min(iconTextGap, 6) : iconTextGap) }}
-                  />
-                ) : (
-                  <View style={{ marginBottom: unit(density === 'dense' ? Math.min(iconTextGap, 6) : iconTextGap) }}>
-                    <CardIcon card={card} size={iconSize} />
-                  </View>
-                )}
-                {eventNote && (
-                  <View testID="event-note" style={[styles.note, styles.eventNote]} accessibilityRole="text">
-                    {eventNote.kind === 'blindfold' ? <EyeOff size={15} color="#fffbeb" /> : <PenLine size={15} color="#fffbeb" />}
-                    <Text style={[styles.noteText, { fontSize: badgeSize, color: '#fffbeb' }]}>{eventNote.text}</Text>
-                  </View>
-                )}
-                {clothingNote && (
-                  <View style={styles.note} accessibilityRole="text">
-                    <Shirt size={15} color="#fff1f2" />
-                    <Text style={[styles.noteText, { fontSize: badgeSize }]}>{clothingNote}</Text>
-                  </View>
-                )}
-                <Text style={[styles.text, { fontSize: contentSize, lineHeight: contentSize * (density === 'dense' ? 1.4 : 1.55) }]}>
-                  {card.content}
-                </Text>
-                {card.hint ? (
-                  <Text style={[styles.hint, { fontSize: hintSize, lineHeight: hintSize * 1.45, marginTop: density === 'normal' ? 12 : 8 }]}>
-                    Gợi ý: {card.hint}
-                  </Text>
-                ) : null}
-              </View>
-            )}
-          </ScrollView>
+          <View style={styles.scrollArea}>
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={[styles.scrollContent, { paddingTop: revealed ? unit(10, 4) : 6 }]}
+              showsVerticalScrollIndicator
+              persistentScrollbar
+              indicatorStyle="white"
+              {...scrollProps}
+            >
+              {!revealed ? (
+                <View style={styles.hidden}>
+                  <EyeOff size={34} color="rgba(252,211,77,0.85)" />
+                  <Text style={[styles.hint, { fontSize: unit(15, 14), color: '#e5e5e5', fontStyle: 'normal' }]}>{revealHint}</Text>
+                </View>
+              ) : (
+                <View style={styles.content}>
+                  {/* Same place and size on every card; the words take the rest. */}
+                  <CardArt card={card} width={artWidth} height={artHeight} />
+                  {eventNote && (
+                    <View testID="event-note" style={[styles.note, styles.eventNote, { marginTop: unit(8, 6) }]} accessibilityRole="text">
+                      {eventNote.kind === 'blindfold' ? <EyeOff size={15} color="#fffbeb" /> : <PenLine size={15} color="#fffbeb" />}
+                      <Text style={[styles.noteText, { fontSize: badgeSize, color: '#fffbeb' }]}>{eventNote.text}</Text>
+                    </View>
+                  )}
+                  {clothingNote && (
+                    <View style={[styles.note, { marginTop: unit(8, 6) }]} accessibilityRole="text">
+                      <Shirt size={15} color="#fff1f2" />
+                      <Text style={[styles.noteText, { fontSize: badgeSize }]}>{clothingNote}</Text>
+                    </View>
+                  )}
+                  <CardWords card={card} cardHeight={height} shrink={textShrink} />
+                </View>
+              )}
+            </ScrollView>
+            {hasMoreBelow && <CardMore />}
+          </View>
 
           {showTimer && (
             <View style={styles.timer}>
@@ -460,15 +450,15 @@ const styles = StyleSheet.create({
   turnSide: { width: 32, height: 22, justifyContent: 'center' },
   turnSideEnd: { alignItems: 'flex-end', marginRight: -6 },
   turn: { flex: 1, fontFamily: FONTS.serifItalic, color: '#fde68a', textAlign: 'center' },
-  scroll: { flex: 1, marginTop: 4 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 6 },
-  hidden: { alignItems: 'center', gap: 10, paddingHorizontal: 8 },
-  content: { alignItems: 'center' },
+  scrollArea: { flex: 1, minHeight: 0, marginTop: 4 },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: 6 },
+  hidden: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 8 },
+  content: { flexGrow: 1, alignItems: 'center' },
   note: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
@@ -476,9 +466,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(253,164,175,0.45)',
     backgroundColor: 'rgba(244,63,94,0.2)',
   },
-  eventNote: { marginBottom: 6, borderColor: 'rgba(253,230,138,0.45)', backgroundColor: 'rgba(252,211,77,0.15)' },
+  eventNote: { borderColor: 'rgba(253,230,138,0.45)', backgroundColor: 'rgba(252,211,77,0.15)' },
   noteText: { fontFamily: FONTS.bodyBold, color: '#fff1f2', flexShrink: 1 },
-  text: { fontFamily: FONTS.bodyMedium, color: '#fff', textAlign: 'center' },
   hint: { fontFamily: FONTS.bodyRegular, fontStyle: 'italic', color: 'rgba(254,205,211,0.95)', textAlign: 'center' },
   timer: {
     flexDirection: 'row',

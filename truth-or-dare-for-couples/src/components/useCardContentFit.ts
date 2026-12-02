@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// The card collection can show hundreds of cards at once. Measuring and then
-// writing one card at a time would force a layout per card, so all pending
+// Measuring and then writing one card at a time would force a layout per card, so all pending
 // cards are measured together, then written together, once per frame.
 interface FitJob {
   /** Reads the layout; returns the style write to apply, if any. */
@@ -26,28 +25,24 @@ const scheduleFit = (job: FitJob) => {
   if (!fitFrame) fitFrame = requestAnimationFrame(runPendingFits);
 };
 
-/** Smallest text size, as a share of the size chosen for the card. */
-const MIN_TEXT_SHRINK = 0.78;
+/** Smallest text size, as a share of the size of the card's text step (12px stays the floor). */
+const MIN_TEXT_SHRINK = 0.7;
 
 /**
- * Keeps a card's content inside its fixed frame.
+ * Keeps a card's words inside its fixed frame (the card face, utils/cardFace.ts).
  *
- * The content area (the returned ref) holds one block: the icon box, marked
- * with `data-card-icon`, then the text. When the text needs more room, the
- * icon gives it up first: this hook sets `--icon-max` on the area (see
- * `.card-fit-area [data-card-icon]` in index.css) so the icon shrinks just
- * enough for the text to fit, down to `minIconPx`. Then the text itself shrinks
- * a little (`--text-shrink`). Only text that still does not fit scrolls, and
- * `hasMoreBelow` then drives a fade at the bottom.
+ * The returned ref is the card body: the picture box, then the words (`[data-card-text]`). The
+ * picture box never changes size. When the words need more room than the card has, they shrink
+ * a little (`--text-shrink` on the body, never under 12px); words that still do not fit scroll,
+ * and `hasMoreBelow` then drives the fade and the arrow at the bottom.
  *
- * `fitKey` changes whenever the content does (card id, reveal state, density…).
+ * `fitKey` changes whenever the content does (card id, reveal state, notes…).
  *
- * Not for card grids: their cells are off-screen `content-visibility: auto`
- * boxes, and measuring one makes the browser lay it out, so with hundreds of
- * cards it costs seconds. Grid cards cap the icon in CSS instead
- * (`.card-fit-static`); pass `enabled: false` there.
+ * Not for card grids: their cells are off-screen `content-visibility: auto` boxes, and measuring
+ * one makes the browser lay it out, so with hundreds of cards it costs seconds. Grid cards fade
+ * long words out in CSS instead (.card-face--grid); pass `enabled: false` there.
  */
-export function useCardContentFit<T extends HTMLElement>(fitKey: string, { enabled = true, minIconPx = 44 } = {}) {
+export function useCardContentFit<T extends HTMLElement>(fitKey: string, { enabled = true } = {}) {
   const ref = useRef<T>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
@@ -63,40 +58,23 @@ export function useCardContentFit<T extends HTMLElement>(fitKey: string, { enabl
     const updateMore = () => setHasMoreBelow(area.scrollHeight - area.scrollTop - area.clientHeight > 4);
     const job: FitJob = {
       measure: () => {
-        const block = area.firstElementChild as HTMLElement | null;
-        if (!block) return null;
-        const icon = block.querySelector<HTMLElement>('[data-card-icon]');
-        const areaStyle = getComputedStyle(area);
-        const available = area.clientHeight
-          - parseFloat(areaStyle.paddingTop)
-          - parseFloat(areaStyle.paddingBottom);
-        const iconGap = icon ? parseFloat(getComputedStyle(icon).marginBottom) || 0 : 0;
-        // Everything except the icon (banner, text, hint). The icon's current
-        // size cancels out, so a running size transition does not matter.
-        const rest = block.offsetHeight - (icon ? icon.offsetHeight + iconGap : 0);
-        const room = available - (icon ? minIconPx + iconGap : 0);
+        const words = area.querySelector<HTMLElement>('[data-card-text]');
+        if (!words) return null;
+        const overflow = area.scrollHeight - area.clientHeight;
         const shrink = Number(area.style.getPropertyValue('--text-shrink')) || 1;
-        // Only ever smaller for one card and size, so the two sizes cannot chase each other.
-        const nextShrink = rest > room + 1 && room > 0 && shrink > MIN_TEXT_SHRINK
-          ? Math.max(MIN_TEXT_SHRINK, shrink * Math.max(0.86, Math.sqrt(room / rest)) * 0.99)
-          : shrink;
-        const nextIcon = icon ? `${Math.max(minIconPx, Math.floor(available - rest - iconGap))}px` : '';
-        const iconChanged = area.style.getPropertyValue('--icon-max') !== nextIcon;
-        const shrinkChanged = nextShrink < shrink;
-        if (!iconChanged && !shrinkChanged) return null;
-        return () => {
-          if (iconChanged) {
-            if (nextIcon) area.style.setProperty('--icon-max', nextIcon);
-            else area.style.removeProperty('--icon-max');
-          }
-          if (shrinkChanged) area.style.setProperty('--text-shrink', nextShrink.toFixed(3));
-        };
+        if (overflow <= 1 || shrink <= MIN_TEXT_SHRINK) return null;
+        // The words grow with their text once it overflows: this is the room they really have.
+        const height = words.offsetHeight;
+        const room = Math.max(0.1, (height - overflow) / Math.max(1, height));
+        const next = Math.max(MIN_TEXT_SHRINK, shrink * Math.max(0.86, Math.sqrt(room)) * 0.99);
+        if (next >= shrink) return null;
+        return () => area.style.setProperty('--text-shrink', next.toFixed(3));
       },
       after: updateMore,
     };
 
     // First fit before the browser paints, so the text never jumps in front of the players.
-    for (let pass = 0; pass < 4; pass += 1) {
+    for (let pass = 0; pass < 5; pass += 1) {
       const write = job.measure();
       if (!write) break;
       write();
@@ -108,6 +86,7 @@ export function useCardContentFit<T extends HTMLElement>(fitKey: string, { enabl
     area.addEventListener('scroll', updateMore, { passive: true });
     const observer = typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
+        // A new card height gives the text a new size: fit again from the full size.
         if (Math.abs(area.clientHeight - lastHeight) > 1) {
           lastHeight = area.clientHeight;
           area.style.removeProperty('--text-shrink');
@@ -116,13 +95,14 @@ export function useCardContentFit<T extends HTMLElement>(fitKey: string, { enabl
       })
       : null;
     observer?.observe(area);
-    if (area.firstElementChild) observer?.observe(area.firstElementChild);
+    const words = area.querySelector('[data-card-text]');
+    if (words) observer?.observe(words);
     return () => {
       pendingFits.delete(job);
       area.removeEventListener('scroll', updateMore);
       observer?.disconnect();
     };
-  }, [fitKey, enabled, minIconPx]);
+  }, [fitKey, enabled]);
 
   return { ref, hasMoreBelow };
 }

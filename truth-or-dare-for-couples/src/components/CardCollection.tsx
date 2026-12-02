@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
@@ -25,6 +26,7 @@ import {
   Download,
   DatabaseBackup,
   ShieldCheck,
+  Eye,
 } from 'lucide-react';
 import {
   TurnAudience,
@@ -177,6 +179,41 @@ const ICON_PALETTES: Record<IconPalette, { shadow: [number, number, number]; lig
   position: { shadow: [216, 180, 92], light: [255, 248, 231] },
   mythic: { shadow: [224, 145, 158], light: [229, 231, 235] },
 };
+
+/**
+ * The finished picture without its empty margins. A card draws every picture in the same box
+ * (utils/cardFace.ts), so a picture that is all drawing fills it like the others; one padded to a
+ * square would look smaller.
+ */
+function cropToDrawing(canvas: HTMLCanvasElement): string {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas.toDataURL('image/png');
+  const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (data[(y * width + x) * 4 + 3] <= 24) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+  if (right < left || bottom < top) return canvas.toDataURL('image/png');
+  const margin = Math.round(Math.max(right - left, bottom - top) * 0.02);
+  left = Math.max(0, left - margin);
+  top = Math.max(0, top - margin);
+  right = Math.min(width - 1, right + margin);
+  bottom = Math.min(height - 1, bottom + margin);
+  const cropped = document.createElement('canvas');
+  cropped.width = right - left + 1;
+  cropped.height = bottom - top + 1;
+  cropped.getContext('2d')?.drawImage(canvas, left, top, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
+  return cropped.toDataURL('image/png');
+}
 
 // Detect the foreground, crop around it, remove a flat corner background and
 // recolor the result to the visual language of the selected card deck.
@@ -366,7 +403,7 @@ function renderCardIcon(
       ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(foregroundCanvas, 0, 0);
     }
-    callback(canvas.toDataURL('image/png'));
+    callback(cropToDrawing(canvas));
   };
   img.src = originalDataUrl;
 }
@@ -478,9 +515,6 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
   const [imgRemoveBackground, setImgRemoveBackground] = useState(true);
   const [imgBackgroundTolerance, setImgBackgroundTolerance] = useState(55);
   const [imgWhiteOutlineWidth, setImgWhiteOutlineWidth] = useState(3);
-  const [cardIconScale, setCardIconScale] = useState(1);
-  const [cardTextScale, setCardTextScale] = useState(1);
-  const [cardIconTextGap, setCardIconTextGap] = useState(8);
   const [imageError, setImageError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageProcessingEnabledRef = useRef(false);
@@ -756,9 +790,6 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
     setImgWhiteOutlineWidth(3);
     setImgThreshold(140);
     setImgContrast(1.5);
-    setCardIconScale(1);
-    setCardTextScale(1);
-    setCardIconTextGap(8);
     setOriginalImage(null);
     setProcessedImage(null);
     setImageError('');
@@ -900,19 +931,13 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
     setImgAutoCrop(true);
     setImgRemoveBackground(false);
     setImgWhiteOutlineWidth(0);
-    setCardIconScale(card.appearance?.iconScale ?? 1);
-    setCardTextScale(card.appearance?.textScale ?? 1);
-    setCardIconTextGap(card.appearance?.iconTextGap ?? 8);
     setImageError('');
     setIsAdding(true);
     setSelectedCard(null);
   };
 
-  const handleCreateCustomCard = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customContent.trim() || !hasValidCustomTimer || !hasValidCustomGain) return;
-
-    soundEngine.playCompleteSound();
+  /** The card as the editor would save it; also drawn in the editor's preview. */
+  const buildEditorCard = (): CardItem => {
     const nextCard: CardItem = {
       ...editingCard,
       id: editingCard?.id || (accountDeck && !isDeveloper ? `acct-${Date.now()}` : `custom-${Date.now()}`),
@@ -924,9 +949,9 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
       isCustom: editingCard ? editingCard.isCustom : true,
       customImage: processedImage || undefined,
       customImageId: processedImage ? editingCard?.customImageId : undefined,
-      appearance: cardIconScale === 1 && cardTextScale === 1 && cardIconTextGap === 8
-        ? undefined
-        : { iconScale: cardIconScale, textScale: cardTextScale, iconTextGap: cardIconTextGap },
+      // Every card is drawn in the same face now (utils/cardFace.ts); an older card keeps the
+      // sizes it was given, unused, so nothing in the catalog is lost.
+      appearance: editingCard?.appearance,
       timerSeconds: customTimerMode === 'custom'
         ? parsedCustomTimerSeconds
         : customTimerMode === 'disabled'
@@ -967,7 +992,15 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
     if (customDeck === 'position' && customPositionFamily === 'have_sex') {
       delete nextCard.clothingEffect;
     }
+    return nextCard;
+  };
 
+  const handleCreateCustomCard = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customContent.trim() || !hasValidCustomTimer || !hasValidCustomGain) return;
+
+    soundEngine.playCompleteSound();
+    const nextCard = buildEditorCard();
     if (editingCard) {
       onUpdateCard?.(nextCard, {
         clothingEffectTouched,
@@ -1529,11 +1562,12 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
         </>
       )}
 
-      {/* CARD DETAIL POPUP */}
+      {/* CARD DETAIL POPUP: on <body>, so no sticky header of the page (Admin on a phone) covers it. */}
+      {createPortal(
       <AnimatePresence>
         {selectedCard && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md text-white"
             role="dialog"
             aria-modal="true"
             aria-label="Chi tiết lá bài"
@@ -1609,13 +1643,16 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body,
+      )}
 
-      {/* ADD CUSTOM CARD MODAL WITH IMAGE EDITOR */}
+      {/* ADD CUSTOM CARD MODAL WITH IMAGE EDITOR: on <body> as well. */}
+      {createPortal(
       <AnimatePresence>
         {isAdding && canAuthor && (
           <div
-            className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/80 backdrop-blur-md text-white"
             role="dialog"
             aria-modal="true"
             aria-labelledby="card-editor-title"
@@ -2172,101 +2209,19 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
                   </div>
                 )}
 
-                <section className="space-y-3 rounded-2xl border border-violet-300/15 bg-violet-300/[0.035] p-3.5" aria-labelledby="card-appearance-title">
+                <section className="space-y-3 rounded-2xl border border-violet-300/15 bg-violet-300/[0.035] p-3.5" aria-labelledby="card-preview-title">
                   <div className="flex items-start gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-300/10 text-violet-200">
-                      <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div>
-                      <h4 id="card-appearance-title" className="text-xs font-semibold text-neutral-100">Bố cục hiển thị</h4>
-                      <p className="mt-0.5 text-xs leading-relaxed text-neutral-400">Chỉnh kích thước và khoảng cách giữa icon với nội dung.</p>
+                      <h4 id="card-preview-title" className="text-xs font-semibold text-neutral-100">Xem trước</h4>
+                      <p className="mt-0.5 text-xs leading-relaxed text-neutral-400">Mọi lá chung một khuôn: ô ảnh bằng nhau, chữ tự chọn cỡ theo độ dài.</p>
                     </div>
                   </div>
-
-                  <div className="flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#140b13] px-4 py-4 text-center">
-                    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-visible text-rose-300">
-                      <div
-                        className="h-14 w-14 transition-transform duration-200 motion-reduce:transition-none"
-                        style={{ transform: `scale(${cardIconScale})` }}
-                      >
-                        {processedImage ? (
-                          <img src={processedImage} alt="" className="h-full w-full object-contain" style={{ filter: imagePreviewShadow }} />
-                        ) : (() => {
-                          const PreviewIcon = getCardIcon(customIcon);
-                          return PreviewIcon ? <PreviewIcon className="h-full w-full" /> : null;
-                        })()}
-                      </div>
-                    </div>
-                    <div className="min-w-0" style={{ marginTop: `${cardIconTextGap}px` }}>
-                      <p
-                        className="font-medium leading-relaxed text-white transition-[font-size] duration-200 motion-reduce:transition-none"
-                        style={{ fontSize: `${12 * cardTextScale}px` }}
-                      >
-                        Xem trước nội dung lá bài
-                      </p>
-                      <p
-                        className="mt-1 italic text-rose-200 transition-[font-size] duration-200 motion-reduce:transition-none"
-                        style={{ fontSize: `${9 * cardTextScale}px` }}
-                      >
-                        Nhãn, gợi ý và thời gian cũng đổi theo.
-                      </p>
-                    </div>
+                  <div className="mx-auto w-56 max-w-full" data-card-preview="">
+                    <GameCard card={{ ...buildEditorCard(), content: customContent.trim() || 'Nội dung lá bài' }} size="lg" />
                   </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <ZoomIn className="h-3.5 w-3.5 shrink-0 text-violet-200" aria-hidden="true" />
-                      <label htmlFor="card-icon-scale" className="w-20 shrink-0 text-xs text-neutral-400">Icon</label>
-                      <input
-                        id="card-icon-scale"
-                        type="range"
-                        min="50"
-                        max="180"
-                        step="5"
-                        value={Math.round(cardIconScale * 100)}
-                        onChange={(event) => setCardIconScale(Number(event.target.value) / 100)}
-                        className="h-1 flex-1 accent-violet-400"
-                      />
-                      <output htmlFor="card-icon-scale" className="w-10 text-right text-xs tabular-nums text-neutral-400">{Math.round(cardIconScale * 100)}%</output>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="w-3.5 shrink-0 text-center text-xs font-serif text-violet-200" aria-hidden="true">Aa</span>
-                      <label htmlFor="card-text-scale" className="w-20 shrink-0 text-xs text-neutral-400">Tất cả chữ</label>
-                      <input
-                        id="card-text-scale"
-                        type="range"
-                        min="75"
-                        max="150"
-                        step="5"
-                        value={Math.round(cardTextScale * 100)}
-                        onChange={(event) => setCardTextScale(Number(event.target.value) / 100)}
-                        className="h-1 flex-1 accent-violet-400"
-                      />
-                      <output htmlFor="card-text-scale" className="w-10 text-right text-xs tabular-nums text-neutral-400">{Math.round(cardTextScale * 100)}%</output>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="w-3.5 shrink-0 text-center text-sm leading-none text-violet-200" aria-hidden="true">↕</span>
-                      <label htmlFor="card-icon-text-gap" className="w-20 shrink-0 text-xs text-neutral-400">Icon ↔ chữ</label>
-                      <input
-                        id="card-icon-text-gap"
-                        type="range"
-                        min="0"
-                        max="48"
-                        step="2"
-                        value={cardIconTextGap}
-                        onChange={(event) => setCardIconTextGap(Number(event.target.value))}
-                        className="h-1 flex-1 accent-violet-400"
-                      />
-                      <output htmlFor="card-icon-text-gap" className="w-10 text-right text-xs tabular-nums text-neutral-400">{cardIconTextGap}px</output>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => { setCardIconScale(1); setCardTextScale(1); setCardIconTextGap(8); }}
-                    className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.035] text-xs font-semibold text-neutral-400 transition-colors hover:border-violet-200/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200/50"
-                  >
-                    Khôi phục bố cục mặc định
-                  </button>
                 </section>
 
                 {/* ========= IMAGE UPLOAD & EDITOR ========= */}
@@ -2514,7 +2469,9 @@ export const CardCollection: React.FC<CardCollectionProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body,
+      )}
 
       <AnimatePresence>
         {showProgressionConfig && isDeveloper && onProgressionConfigChange && onLuxuryProgressionConfigChange && (

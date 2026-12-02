@@ -1,0 +1,1620 @@
+{
+  "id": "2026-12-02",
+  "title": "Sửa nội dung thẻ 02/12/2026",
+  "createdAt": "2026-12-02",
+  "catalogRevision": 300,
+  "note": "Trùng nội dung, mức và sao, điều kiện trang phục, hẹn giờ, lá Tư thế, chính tả, và 10 lá 5★ mới để duyệt. Viết trên catalog staging revision 300.",
+  "items": [
+    {
+      "id": "duplicate-g-d-4",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "g-d-4",
+      "source": "system",
+      "reason": "Trùng g-d-16 (cùng ôm nhau 20 giây, cùng 1★; g-d-16 có ảnh nên giữ).",
+      "before": {
+        "content": "Thực hiện một cái ôm ấm áp kéo dài đúng 20 giây không buông.",
+        "icon": "hug"
+      },
+      "after": {
+        "content": "Ôm nhau đung đưa theo một điệu nhảy chậm trong 20 giây.",
+        "icon": "couple_slow_dance"
+      }
+    },
+    {
+      "id": "duplicate-g-d-14",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "g-d-14",
+      "source": "system",
+      "reason": "Lá cứu cho nam, thành cặp với i-d-8 (lá cứu cho nữ). Cùng 1★ Nhẹ nhàng.",
+      "before": {
+        "content": "Thẻ này sẽ đổi lượt cho đối phương",
+        "progression.difficultyStars": 2
+      },
+      "after": {
+        "content": "Lá cứu: chuyển lượt cho đối phương.",
+        "progression.difficultyStars": 1
+      }
+    },
+    {
+      "id": "duplicate-i-d-8",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "i-d-8",
+      "source": "system",
+      "reason": "Trùng g-d-14 nhưng thiếu hiệu ứng nên rút ra không chuyển lượt. Thành lá cứu cho nữ, Nhẹ nhàng 1★, có hiệu ứng chuyển lượt.",
+      "before": {
+        "content": "Thẻ bài này sẽ cứu bạn! Chuyển lượt cho đối phương",
+        "level": "intimate",
+        "phaseTag": "intimate",
+        "heat": 5,
+        "gameplayEffect": null,
+        "progression.turnAudience": null
+      },
+      "after": {
+        "content": "Lá cứu: chuyển lượt cho đối phương.",
+        "level": "gentle",
+        "phaseTag": "gentle",
+        "heat": 2,
+        "gameplayEffect": {
+          "kind": "pass_turn"
+        },
+        "progression.turnAudience": "female"
+      }
+    },
+    {
+      "id": "duplicate-custom-1787453135815",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "custom-1787453135815",
+      "source": "custom",
+      "reason": "Trùng x-frame-t1-both-02 (cùng hỏi món quà thích nhất).",
+      "before": {
+        "content": "Bạn thích món quà nào mà đối phương từng tặng cho mình nhất?"
+      },
+      "after": {
+        "content": "Món quà nhỏ nào bạn mong đối phương tặng mình nhất lúc này?"
+      }
+    },
+    {
+      "id": "duplicate-g-t-15",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "g-t-15",
+      "source": "system",
+      "reason": "Trùng custom-…886048 (cùng hỏi kỷ niệm đáng nhớ nhất), còn sai chính tả \"Khoảnh khác\".",
+      "before": {
+        "content": "Khoảnh khác nào trong mối quan hệ làm bạn nhớ nhất?"
+      },
+      "after": {
+        "content": "Khoảnh khắc nào khiến bạn biết mình đã yêu đối phương?"
+      }
+    },
+    {
+      "id": "duplicate-i-t-15",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "i-t-15",
+      "source": "system",
+      "reason": "Trùng i-t-4 (cùng hỏi chỗ nhạy cảm nhất). Giữ gợi ý, viết hoa chữ đầu.",
+      "before": {
+        "content": "Bộ phận, vị trí nào trên cơ thể bạn nhạy cảm nhất khi chạm vào?",
+        "hint": "chỉ cho đối phương thấy nhe"
+      },
+      "after": {
+        "content": "Chỗ nào trên cơ thể bạn muốn được hôn mà đối phương chưa từng hôn?",
+        "hint": "Chỉ cho đối phương thấy nhe"
+      }
+    },
+    {
+      "id": "duplicate-i-t-2",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "i-t-2",
+      "source": "system",
+      "reason": "4 lá cùng hỏi bộ phận thích nhất (g-t-8, i-t-13, custom-…875582). Lá này đổi sang hỏi cử chỉ.",
+      "before": {
+        "content": "Kể tên bộ phận trên khuôn mặt đối phương mà bạn thích nhất"
+      },
+      "after": {
+        "content": "Cử chỉ nhỏ nào của đối phương khiến bạn thấy quyến rũ nhất?"
+      }
+    },
+    {
+      "id": "duplicate-custom-1787492316706",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "custom-1787492316706",
+      "source": "custom",
+      "reason": "Trùng i-d-2 (cùng hôn nhẹ lên cổ).",
+      "before": {
+        "content": "Hôn nhẹ xung quanh cổ đối phương trong 30 giây"
+      },
+      "after": {
+        "content": "Hôn nhẹ từ lòng bàn tay dọc lên cánh tay đối phương trong 30 giây."
+      }
+    },
+    {
+      "id": "duplicate-g-d-12",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "g-d-12",
+      "source": "system",
+      "reason": "Trùng i-d-1 (cùng thì thầm vào tai một câu). Lá mới không cần hẹn giờ.",
+      "before": {
+        "content": "Thì thầm vào tai của đối phương 1 câu ngọt ngào",
+        "timerSeconds": 30
+      },
+      "after": {
+        "content": "Đặt cho đối phương một biệt danh mới thật dễ thương và nói vì sao.",
+        "timerSeconds": null
+      }
+    },
+    {
+      "id": "duplicate-x-frame-d1-female-04",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-d1-female-04",
+      "source": "system",
+      "reason": "Trùng g-d-9 (cùng bóp vai), hai lá còn dùng cùng một ảnh bạn nữ ngồi sau bạn nam. Lá này đổi sang tựa má, vẫn khớp ảnh.",
+      "before": {
+        "content": "Bạn bóp vai cho đối phương"
+      },
+      "after": {
+        "content": "Ngồi sau lưng anh ấy, đặt hai tay lên vai và áp má vào má anh ấy một lúc."
+      }
+    },
+    {
+      "id": "duplicate-i-d-9",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "i-d-9",
+      "source": "system",
+      "reason": "Trùng x-frame-d1-both-01 (cùng đút cho nhau ăn uống; lá kia có ảnh).",
+      "before": {
+        "content": "Đút cho đối phương một ngụm nước hoặc một ít đồ ăn nhẹ bằng cách thật quyến rũ."
+      },
+      "after": {
+        "content": "Ngậm một miếng trái cây nhỏ rồi trao cho đối phương bằng môi."
+      }
+    },
+    {
+      "id": "duplicate-x-frame-pos-oral-both-6-02",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-pos-oral-both-6-02",
+      "source": "system",
+      "reason": "Cùng tư thế 69 nằm nghiêng với x-frame-pos-oral-both-6-01, lời còn thô. Đổi thành một tư thế 69 khác; lá này cần bạn thêm ảnh.",
+      "before": {
+        "content": "2 bạn nằm nghiêng ngược nhau và bú của nhau",
+        "hint": null
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa ngang giường, đầu tựa sát mép giường. Bạn nam đứng ở mép giường, cúi người về phía trước, hai tay chống lên giường hai bên hông cô ấy. Hai bạn cùng dùng miệng chăm sóc nhau, nhịp chậm rồi tăng dần.",
+        "hint": "Tư thế Edge 69"
+      }
+    },
+    {
+      "id": "duplicate-x-frame-pos-oral-both-7-02",
+      "group": "duplicate",
+      "action": "delete",
+      "cardId": "x-frame-pos-oral-both-7-02",
+      "source": "system",
+      "reason": "Trùng custom-…131793 (cùng tự thỏa mãn cho nhau xem, lá kia viết rõ hơn và có hẹn giờ). Lá này còn xếp nhầm nhóm Oral cùng lúc.",
+      "before": {
+        "content": "Cả 2 bạn thudam cho nhau xem"
+      }
+    },
+    {
+      "id": "duplicate-x-frame-d3-male-04",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-d3-male-04",
+      "source": "system",
+      "reason": "Cặp đối xứng với x-frame-d3-female-04 (thổi vào tai). Giữ cả hai, lá nam viết rõ hơn.",
+      "before": {
+        "content": "Dùng miệng thổi nhẹ lên tai hoặc cổ người kia"
+      },
+      "after": {
+        "content": "Thổi nhẹ vào tai và cổ cô ấy."
+      }
+    },
+    {
+      "id": "duplicate-x-frame-d2-male-04",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-d2-male-04",
+      "source": "system",
+      "reason": "6 lá cùng \"ôm từ phía sau\". Cặp 2★ không ảnh này đổi sang hành động khác.",
+      "before": {
+        "content": "Bạn ôm bạn nữ từ phía sau",
+        "icon": "sparkle"
+      },
+      "after": {
+        "content": "Khoác tay cô ấy đi dạo cùng nhau một vòng quanh phòng và kể một điều bạn thích ở cô ấy.",
+        "icon": "couple_arm_in_arm"
+      }
+    },
+    {
+      "id": "duplicate-x-frame-d2-female-01",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-d2-female-01",
+      "source": "system",
+      "reason": "6 lá cùng \"ôm từ phía sau\". Đổi sang âu yếm trên sofa, có sẵn hình minh hoạ.",
+      "before": {
+        "content": "Bạn hãy ôm anh ấy từ phía sau",
+        "icon": "heart"
+      },
+      "after": {
+        "content": "Kéo anh ấy ngồi xuống sofa, tựa đầu vào vai anh ấy và âu yếm một lúc.",
+        "icon": "couple_sofa_cuddle_art"
+      }
+    },
+    {
+      "id": "duplicate-x-frame-d3-male-01",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "x-frame-d3-male-01",
+      "source": "system",
+      "reason": "3 lá cùng \"ngồi lên đùi\". Hai lá khung có ảnh (bạn nữ ngồi lên đùi bạn nam) giữ làm cặp nam/nữ; lá nam viết đúng người ngồi.",
+      "before": {
+        "content": "Ngồi lên đùi đối phương và nhìn nhau, có thể ôm nhau"
+      },
+      "after": {
+        "content": "Để cô ấy ngồi lên đùi bạn, nhìn vào mắt nhau và ôm cô ấy thật chặt."
+      }
+    },
+    {
+      "id": "duplicate-p-d-5",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "p-d-5",
+      "source": "system",
+      "reason": "3 lá cùng \"ngồi lên đùi\". Lá này đổi sang vuốt sống lưng, Thân mật 3★.",
+      "before": {
+        "content": "Ngồi lên đùi đối phương trong 1 lượt.",
+        "icon": "couple_embrace_art",
+        "level": "passionate",
+        "phaseTag": "passionate",
+        "heat": 8,
+        "progression.difficultyStars": 4
+      },
+      "after": {
+        "content": "Dùng đầu ngón tay ấm vẽ một đường thật chậm dọc sống lưng đối phương.",
+        "icon": "ice_back_trace",
+        "level": "intimate",
+        "phaseTag": "intimate",
+        "heat": 5,
+        "progression.difficultyStars": 3
+      }
+    },
+    {
+      "id": "duplicate-custom-1787452100528",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "custom-1787452100528",
+      "source": "custom",
+      "reason": "Hai lá cùng hỏi về ghen, gộp vào lá này.",
+      "before": {
+        "content": "Bạn có phải người hay ghen không?"
+      },
+      "after": {
+        "content": "Bạn có hay ghen không, khi ghen bạn thường làm gì?"
+      }
+    },
+    {
+      "id": "duplicate-custom-1787452321190",
+      "group": "duplicate",
+      "action": "update",
+      "cardId": "custom-1787452321190",
+      "source": "custom",
+      "reason": "Hai lá cùng hỏi về ghen. Lá này đổi sang hỏi điều giúp yên tâm.",
+      "before": {
+        "content": "Khi bạn ghen sẽ biểu hiện như nào?"
+      },
+      "after": {
+        "content": "Bạn cần đối phương làm gì để thấy yên tâm khi hai người ở xa nhau?"
+      }
+    },
+    {
+      "id": "stars-custom-1787494469576",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-1787494469576",
+      "source": "custom",
+      "reason": "Bịt mắt, dùng thìa hay thước kẻ chạm điểm nhạy cảm: 5★ mà để Nhẹ nhàng.",
+      "before": {
+        "level": "gentle"
+      },
+      "after": {
+        "level": "passionate"
+      }
+    },
+    {
+      "id": "stars-i-d-12",
+      "group": "stars",
+      "action": "update",
+      "cardId": "i-d-12",
+      "source": "system",
+      "reason": "Hôn mu bàn tay quá nhẹ cho 3★.",
+      "before": {
+        "progression.difficultyStars": 3,
+        "phaseTag": "intimate",
+        "heat": 5
+      },
+      "after": {
+        "progression.difficultyStars": 1,
+        "phaseTag": "gentle",
+        "heat": 2
+      }
+    },
+    {
+      "id": "stars-custom-1787452280855",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-1787452280855",
+      "source": "custom",
+      "reason": "Câu hỏi về lúc làm lành, Nhẹ nhàng mà để 4★.",
+      "before": {
+        "progression.difficultyStars": 4
+      },
+      "after": {
+        "progression.difficultyStars": 2
+      }
+    },
+    {
+      "id": "stars-custom-1787451394160",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-1787451394160",
+      "source": "custom",
+      "reason": "Thân mật mà để 1★.",
+      "before": {
+        "progression.difficultyStars": 1
+      },
+      "after": {
+        "progression.difficultyStars": 2
+      }
+    },
+    {
+      "id": "stars-custom-1787451846063",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-1787451846063",
+      "source": "custom",
+      "reason": "Hỏi về lần have sex đáng nhớ: 5★ nên thuộc Nồng nhiệt. Thêm dấu hỏi.",
+      "before": {
+        "content": "Lần have sex nào mà bạn cho là hoàn hảo và đáng nhớ nhất",
+        "level": "intimate"
+      },
+      "after": {
+        "content": "Lần have sex nào mà bạn cho là hoàn hảo và đáng nhớ nhất?",
+        "level": "passionate"
+      }
+    },
+    {
+      "id": "stars-p-d-7",
+      "group": "stars",
+      "action": "update",
+      "cardId": "p-d-7",
+      "source": "system",
+      "reason": "Cắn nhẹ vành tai, thì thầm: nhẹ so với các lá 5★ khác.",
+      "before": {
+        "level": "passionate",
+        "phaseTag": "passionate",
+        "heat": 8,
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "level": "intimate",
+        "phaseTag": "intimate",
+        "heat": 5,
+        "progression.difficultyStars": 3
+      }
+    },
+    {
+      "id": "stars-p-d-11",
+      "group": "stars",
+      "action": "update",
+      "cardId": "p-d-11",
+      "source": "system",
+      "reason": "Chuỗi hôn từ trán xuống cổ: nhẹ so với các lá 5★ khác.",
+      "before": {
+        "level": "passionate",
+        "phaseTag": "passionate",
+        "heat": 8,
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "level": "intimate",
+        "phaseTag": "intimate",
+        "heat": 5,
+        "progression.difficultyStars": 3
+      }
+    },
+    {
+      "id": "stars-p-d-12",
+      "group": "stars",
+      "action": "update",
+      "cardId": "p-d-12",
+      "source": "system",
+      "reason": "Ôm sát, để đối phương dẫn nhịp: nhẹ so với các lá 5★ khác.",
+      "before": {
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "progression.difficultyStars": 4
+      }
+    },
+    {
+      "id": "stars-custom-1787343720267",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-1787343720267",
+      "source": "custom",
+      "reason": "Là hành động nên thuộc Thử thách, không phải Sự thật.",
+      "before": {
+        "type": "truth",
+        "progression.difficultyStars": 2,
+        "content": "Bạn được cù đối phương trong 10 giây"
+      },
+      "after": {
+        "type": "dare",
+        "progression.difficultyStars": 1,
+        "content": "Bạn được cù đối phương trong 10 giây."
+      }
+    },
+    {
+      "id": "condition-custom-1787421883539",
+      "group": "condition",
+      "action": "update",
+      "cardId": "custom-1787421883539",
+      "source": "custom",
+      "reason": "Đòi liếm cả ti và cobe/caube của người rút lá: chỉ rút khi người đó đã cởi hết. Viết hoa chữ đầu gợi ý.",
+      "before": {
+        "progression.actorStages": null,
+        "hint": "có thể bịt mắt bằng áo"
+      },
+      "after": {
+        "progression.actorStages": [
+          "empty"
+        ],
+        "hint": "Có thể bịt mắt bằng áo"
+      }
+    },
+    {
+      "id": "condition-i-d-10",
+      "group": "condition",
+      "action": "update",
+      "cardId": "i-d-10",
+      "source": "system",
+      "reason": "Thò tay vào bên trong đồ của bạn nữ: như lá đối xứng i-d-3, chỉ rút khi người kia còn đồ lót.",
+      "before": {
+        "progression.partnerStages": null
+      },
+      "after": {
+        "progression.partnerStages": [
+          "underwear_only"
+        ]
+      }
+    },
+    {
+      "id": "condition-custom-1787343485313",
+      "group": "condition",
+      "action": "update",
+      "cardId": "custom-1787343485313",
+      "source": "custom",
+      "reason": "Lá 5★ (icon quần lót) để đối phương đưa bộ phận cơ thể vào miệng bạn: chỉ rút khi đối phương còn đồ lót hoặc đã cởi hết (bạn chọn ngày 02/12). \"mồm\" → \"miệng\", tách câu, thêm dấu chấm.",
+      "before": {
+        "progression.partnerStages": null,
+        "content": "Bạn nhắm mắt và há miệng, đối phương sẽ cho 3 bộ phận vào mồm bạn và bạn đoán. Đoán sai sẽ bị cù 10 giây"
+      },
+      "after": {
+        "progression.partnerStages": [
+          "underwear_only",
+          "empty"
+        ],
+        "content": "Bạn nhắm mắt và há miệng. Đối phương lần lượt đưa 3 bộ phận cơ thể vào miệng bạn để bạn đoán. Đoán sai bị cù 10 giây."
+      }
+    },
+    {
+      "id": "condition-x-frame-d4-female-01",
+      "group": "condition",
+      "action": "update",
+      "cardId": "x-frame-d4-female-01",
+      "source": "system",
+      "reason": "Mát-xa đùi trong cho bạn nam: chỉ rút khi anh ấy còn đồ lót hoặc đã cởi hết (bạn chọn ngày 02/12). Icon \"hôn thái dương\" không khớp, đổi sang \"đùi\"; thêm dấu chấm.",
+      "before": {
+        "progression.partnerStages": null,
+        "icon": "kiss_temple",
+        "content": "Bạn hãy mát-xa đùi trong cho bạn nam"
+      },
+      "after": {
+        "progression.partnerStages": [
+          "underwear_only",
+          "empty"
+        ],
+        "icon": "thigh",
+        "content": "Bạn hãy mát-xa đùi trong cho bạn nam."
+      }
+    },
+    {
+      "id": "timer-g-d-2",
+      "group": "timer",
+      "action": "update",
+      "cardId": "g-d-2",
+      "source": "system",
+      "reason": "Chữ ghi 20 giây, hẹn giờ 19 giây.",
+      "before": {
+        "timerSeconds": 19
+      },
+      "after": {
+        "timerSeconds": 20
+      }
+    },
+    {
+      "id": "timer-x-cloth-2-02",
+      "group": "timer",
+      "action": "update",
+      "cardId": "x-cloth-2-02",
+      "source": "system",
+      "reason": "Chữ ghi cởi trong 10 giây, hẹn giờ 30 giây.",
+      "before": {
+        "timerSeconds": 30
+      },
+      "after": {
+        "timerSeconds": 10
+      }
+    },
+    {
+      "id": "timer-x-frame-d2-female-04",
+      "group": "timer",
+      "action": "update",
+      "cardId": "x-frame-d2-female-04",
+      "source": "system",
+      "reason": "Chữ ghi 15 giây, chưa có hẹn giờ.",
+      "before": {
+        "timerSeconds": null
+      },
+      "after": {
+        "timerSeconds": 15
+      }
+    },
+    {
+      "id": "timer-g-d-6",
+      "group": "timer",
+      "action": "update",
+      "cardId": "g-d-6",
+      "source": "system",
+      "reason": "Thơm hai má không cần đếm 60 giây.",
+      "before": {
+        "timerSeconds": 60
+      },
+      "after": {
+        "timerSeconds": null
+      }
+    },
+    {
+      "id": "timer-custom-1787492991801",
+      "group": "timer",
+      "action": "update",
+      "cardId": "custom-1787492991801",
+      "source": "custom",
+      "reason": "Chữ ghi 1 phút, chưa có hẹn giờ.",
+      "before": {
+        "timerSeconds": null
+      },
+      "after": {
+        "timerSeconds": 60
+      }
+    },
+    {
+      "id": "timer-custom-1787422409835",
+      "group": "timer",
+      "action": "update",
+      "cardId": "custom-1787422409835",
+      "source": "custom",
+      "reason": "Chữ ghi 30 giây, chưa có hẹn giờ.",
+      "before": {
+        "timerSeconds": null
+      },
+      "after": {
+        "timerSeconds": 30
+      }
+    },
+    {
+      "id": "timer-custom-1787495167421",
+      "group": "timer",
+      "action": "update",
+      "cardId": "custom-1787495167421",
+      "source": "custom",
+      "reason": "Chữ ghi 1 phút, chưa có hẹn giờ.",
+      "before": {
+        "timerSeconds": null
+      },
+      "after": {
+        "timerSeconds": 60
+      }
+    },
+    {
+      "id": "timer-x-cloth-4-02",
+      "group": "timer",
+      "action": "update",
+      "cardId": "x-cloth-4-02",
+      "source": "system",
+      "reason": "Chữ ghi ôm 20 giây nhưng đồng hồ 30 giây (gồm lúc cởi đồ): giữ 30 giây, lời lá thành \"tới khi hết giờ\" (bạn chọn ngày 02/12).",
+      "before": {
+        "content": "Đứng trước mặt người ấy, tự cởi 1 món đồ rồi để họ ôm bạn từ phía sau 20 giây."
+      },
+      "after": {
+        "content": "Đứng trước mặt người ấy, tự cởi 1 món đồ rồi để họ ôm bạn từ phía sau tới khi hết giờ."
+      }
+    },
+    {
+      "id": "position-pos-guided-touch-4",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-guided-touch-4",
+      "source": "system",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Lá Oral một người cho nam mà chưa nói bạn nam làm gì; viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nữ nằm thoải mái trên lưng, mở rộng hai chân và hơi cong đầu gối. bạn nam nằm sấp giữa hai chân cô ấy, hai chân cũng cong ở đầu gối và nâng lên, anh ta dùng tay giữ lấy mông của người tình, và phần còn lại thì tùy thuộc vào trí tưởng tượng của anh ta"
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nữ nằm thoải mái trên lưng, mở rộng hai chân và hơi cong đầu gối. Bạn nam nằm sấp giữa hai chân cô ấy, hai chân cũng cong ở đầu gối và nâng lên, hai tay giữ lấy mông người tình và dùng miệng chăm sóc cobe của cô ấy. Phần còn lại tuỳ vào trí tưởng tượng của anh ấy."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-male",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-male",
+      "source": "system",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Dọn chữ: bỏ dấu cách thừa.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nữ nâng khuỷu tay lên, hai chân hơi dang ra và giữ thẳng người, đầu cúi xuống. bạn nam quỳ giữa hai chân bạn nữ sao cho bàn chân cô ấy đặt trên đầu gối mình. Anh ta cúi người về phía trước và nắm lấy đùi người tình, vừa vuốt ve vừa kích thích cobe bằng một tay hoặc dùng ngón tay vuốt ve cobe  của người tình để giúp nàng đạt cực khoái nhanh hơn."
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nữ nâng khuỷu tay lên, hai chân hơi dang ra và giữ thẳng người, đầu cúi xuống. Bạn nam quỳ giữa hai chân bạn nữ sao cho bàn chân cô ấy đặt trên đầu gối mình. Anh ta cúi người về phía trước và nắm lấy đùi người tình, vừa vuốt ve vừa kích thích cobe bằng một tay hoặc dùng ngón tay vuốt ve cobe của người tình để giúp nàng đạt cực khoái nhanh hơn."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-female",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-female",
+      "source": "system",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Dọn chữ: viết hoa chữ đầu.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "bạn nữ ngồi trên mép giường, hơi co chân và dang rộng ra. bạn nam quỳ xuống giữa hai chân cô ấy. Anh ta nghiêng người về phía trước, dang rộng vòng tay ôm lấy eo người yêu. Cô ấy hơi ngả người ra sau, đặt chân lên lưng người yêu và vuốt ve đầu anh ta, luồn những ngón tay vào tóc anh ta."
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nữ ngồi trên mép giường, hơi co chân và dang rộng ra. Bạn nam quỳ xuống giữa hai chân cô ấy. Anh ta nghiêng người về phía trước, dang rộng vòng tay ôm lấy eo người yêu. Cô ấy hơi ngả người ra sau, đặt chân lên lưng người yêu và vuốt ve đầu anh ta, luồn những ngón tay vào tóc anh ta."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-both",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-both",
+      "source": "system",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nam quỳ gối và dang rộng hông. bạn nữ nằm ngửa trước mặt anh ta, dang rộng hai chân và gập đầu gối. bạn nam dùng tay nâng mông cô ấy lên và giúp cô ấy đặt hông lên vai mình. Cô ấy khép hai chân lại trên lưng anh ta."
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nam quỳ gối và dang rộng hông. Bạn nữ nằm ngửa trước mặt anh ta, dang rộng hai chân và gập đầu gối. Bạn nam dùng tay nâng mông cô ấy lên và giúp cô ấy đặt hông lên vai mình. Cô ấy khép hai chân lại trên lưng anh ta."
+      }
+    },
+    {
+      "id": "position-custom-1787207987099",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787207987099",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi.",
+      "before": {
+        "position.difficultyStars": 10
+      },
+      "after": {
+        "position.difficultyStars": 9
+      }
+    },
+    {
+      "id": "position-custom-1787209029981",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209029981",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi.",
+      "before": {
+        "position.difficultyStars": 10
+      },
+      "after": {
+        "position.difficultyStars": 9
+      }
+    },
+    {
+      "id": "position-custom-1787209509884",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209509884",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. \"Tư thế dier\" đổi thành \"Tư thế Gối bụng\" theo đúng dáng (bạn chọn ngày 02/12); thêm dấu chấm cuối.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Anh ấy chỉ cần nằm ngửa và chọn một tư thế thoải mái. Bạn nữ nằm gần đó và đặt đầu xuống bụng anh ấy, dùng một tay vuốt ve caube của anh ấy và thực hiện oral sex",
+        "hint": "Tư thế dier"
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Anh ấy chỉ cần nằm ngửa và chọn một tư thế thoải mái. Bạn nữ nằm gần đó và đặt đầu xuống bụng anh ấy, dùng một tay vuốt ve caube của anh ấy và thực hiện oral sex.",
+        "hint": "Tư thế Gối bụng"
+      }
+    },
+    {
+      "id": "position-custom-1787209622650",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209622650",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. \"ạn nam\" thiếu chữ B.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nữ nằm ngửa, hai chân gập lại, và bạn nam ngồi lên trên cô ấy sao cho đầu cô ấy nằm giữa hai chân anh ta. ạn nam không ngồi hoàn toàn lên bạn nữ, anh ta ấn tối đa lên đầu gối, nằm phía sau vai của bạn nữ, dùng tay anh ta có thể di chuyển đầu bạn nữ và vuốt ve khuôn mặt cô ấy."
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nữ nằm ngửa, hai chân gập lại, và bạn nam ngồi lên trên cô ấy sao cho đầu cô ấy nằm giữa hai chân anh ta. Bạn nam không ngồi hoàn toàn lên bạn nữ, anh ta ấn tối đa lên đầu gối, nằm phía sau vai của bạn nữ, dùng tay anh ta có thể di chuyển đầu bạn nữ và vuốt ve khuôn mặt cô ấy."
+      }
+    },
+    {
+      "id": "position-custom-1787209789032",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209789032",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nữ nằm ngửa trên ghế. Đầu gối cô ấy gập lại, bàn chân đặt trên sàn. bạn nam đứng ở phía đầu người tình, dang rộng hai chân bằng vai. Anh ta đặt một tay lên hông. Tay kia nắm lấy lưng ghế. Một tay bạn nữ nắm lấy mông anh ta. Tay còn lại, cô ấy kích thích caube của anh ta"
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nữ nằm ngửa trên ghế. Đầu gối cô ấy gập lại, bàn chân đặt trên sàn. Bạn nam đứng ở phía đầu người tình, dang rộng hai chân bằng vai. Anh ta đặt một tay lên hông. Tay kia nắm lấy lưng ghế. Một tay bạn nữ nắm lấy mông anh ta. Tay còn lại, cô ấy kích thích caube của anh ta"
+      }
+    },
+    {
+      "id": "position-custom-1787209997733",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209997733",
+      "source": "custom",
+      "reason": "10★ chỉ dành cho Have Sex; lá này khi chơi đã tính là 9★, sửa cho đúng số đang chơi. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nam đứng, hai chân rộng bằng vai, đầu gối hơi cong. bạn nữ ngồi giữa hai chân của bạn tình nam, ngẩng đầu lên, hai chân cong và dang rộng, một tay đặt lên eo bạn tình nam, tay kia đặt lên caube của anh ta. Tay của bạn nam đặt lên mặt bạn nữ, nhờ đó anh ta có thể thực hiện các động tác. Bạn nữ có thể vừa vuốt ve caube vừa blow \"trứng cút\" của bạn nam"
+      },
+      "after": {
+        "position.difficultyStars": 9,
+        "content": "Bạn nam đứng, hai chân rộng bằng vai, đầu gối hơi cong. Bạn nữ ngồi giữa hai chân của bạn tình nam, ngẩng đầu lên, hai chân cong và dang rộng, một tay đặt lên eo bạn tình nam, tay kia đặt lên caube của anh ta. Tay của bạn nam đặt lên mặt bạn nữ, nhờ đó anh ta có thể thực hiện các động tác. Bạn nữ có thể vừa vuốt ve caube vừa blow \"trứng cút\" của bạn nam"
+      }
+    },
+    {
+      "id": "position-custom-1787201616676",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201616676",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 7,
+        "content": "Bạn nữ quỳ xuống bằng hai tay và hai đầu gối theo kiểu \"Doggy style\". Cô ấy gập đầu gối và dang rộng hai tay và đầu gối sang hai bên. bạn nam quỳ phía sau, ôm lấy eo cô ấy và áp sát thân mình vào người cô ấy. Anh ấy dùng một tay ôm lấy người yêu để giữ cho mọi thứ diễn ra suôn sẻ. Tay còn lại đặt phía trước để giữ thăng bằng."
+      },
+      "after": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nữ quỳ xuống bằng hai tay và hai đầu gối theo kiểu \"Doggy style\". Cô ấy gập đầu gối và dang rộng hai tay và đầu gối sang hai bên. Bạn nam quỳ phía sau, ôm lấy eo cô ấy và áp sát thân mình vào người cô ấy. Anh ấy dùng một tay ôm lấy người yêu để giữ cho mọi thứ diễn ra suôn sẻ. Tay còn lại đặt phía trước để giữ thăng bằng."
+      }
+    },
+    {
+      "id": "position-custom-1787201733227",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201733227",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★.",
+      "before": {
+        "position.difficultyStars": 7
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787202068222",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202068222",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★.",
+      "before": {
+        "position.difficultyStars": 7
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787202487780",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202487780",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★.",
+      "before": {
+        "position.difficultyStars": 7
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787202632802",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202632802",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 7,
+        "content": "Bạn nam nằm nghiêng, hai chân duỗi thẳng, hơi dang ra nhưng hai bàn chân chạm vào nhau. bạn nữ nằm quay lưng về phía bạn nam, thậm chí hơi nghiêng sang một bên so với vị trí của anh ta. Hai chân cô ấy dang rộng, đầu gối cong, một tay bạn nam nắm lấy mắt cá chân của cô ấy, cô ấy đặt mình lên cùng một đầu gối, tay kia bạn nam có thể vuốt ve ngực cô ấy."
+      },
+      "after": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nam nằm nghiêng, hai chân duỗi thẳng, hơi dang ra nhưng hai bàn chân chạm vào nhau. Bạn nữ nằm quay lưng về phía bạn nam, thậm chí hơi nghiêng sang một bên so với vị trí của anh ta. Hai chân cô ấy dang rộng, đầu gối cong, một tay bạn nam nắm lấy mắt cá chân của cô ấy, cô ấy đặt mình lên cùng một đầu gối, tay kia bạn nam có thể vuốt ve ngực cô ấy."
+      }
+    },
+    {
+      "id": "position-custom-1787213753008",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787213753008",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★.",
+      "before": {
+        "position.difficultyStars": 7
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787214696681",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214696681",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 7★ → 10★.",
+      "before": {
+        "position.difficultyStars": 7
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787201390554",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201390554",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★.",
+      "before": {
+        "position.difficultyStars": 8
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787202727381",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202727381",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 8,
+        "content": "Bạn nam đứng với hai chân rộng bằng vai. bạn nữ đứng quay lưng về phía anh ta, hai chân hơi dang ra và gập đầu gối, thân người cúi về phía trước, hai tay đưa ra sau lưng. bạn nam dùng tay nắm lấy cổ tay bạn nữ và thâm nhập vào cô ấy từ phía sau."
+      },
+      "after": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nam đứng với hai chân rộng bằng vai. Bạn nữ đứng quay lưng về phía anh ta, hai chân hơi dang ra và gập đầu gối, thân người cúi về phía trước, hai tay đưa ra sau lưng. Bạn nam dùng tay nắm lấy cổ tay bạn nữ và thâm nhập vào cô ấy từ phía sau."
+      }
+    },
+    {
+      "id": "position-custom-1787202937544",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202937544",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★.",
+      "before": {
+        "position.difficultyStars": 8
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787213327120",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787213327120",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★.",
+      "before": {
+        "position.difficultyStars": 8
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787214101711",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214101711",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★.",
+      "before": {
+        "position.difficultyStars": 8
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787214958700",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214958700",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★.",
+      "before": {
+        "position.difficultyStars": 8
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-custom-1787215106989",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787215106989",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 8★ → 10★. Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "position.difficultyStars": 8,
+        "content": "Bạn nam đứng yên và bạn nữ đứng bên cạnh, quay lưng về phía anh ta. Nếu cần, bạn nữ có thể nhón chân để giúp thâm nhập sâu hơn. bạn nữ có thể đặt đầu lên vai anh ta để vuốt ve cổ anh ta."
+      },
+      "after": {
+        "position.difficultyStars": 10,
+        "content": "Bạn nam đứng yên và bạn nữ đứng bên cạnh, quay lưng về phía anh ta. Nếu cần, bạn nữ có thể nhón chân để giúp thâm nhập sâu hơn. Bạn nữ có thể đặt đầu lên vai anh ta để vuốt ve cổ anh ta."
+      }
+    },
+    {
+      "id": "position-custom-1787203074760",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787203074760",
+      "source": "custom",
+      "reason": "Have Sex là lá cuối, cùng một bậc: 9★ → 10★.",
+      "before": {
+        "position.difficultyStars": 9
+      },
+      "after": {
+        "position.difficultyStars": 10
+      }
+    },
+    {
+      "id": "position-pos-handjob-female",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-handjob-female",
+      "source": "system",
+      "reason": "Lá Hand cho nữ mà chưa nói bạn nữ làm gì.",
+      "before": {
+        "content": "Bạn nữ ngồi lên bụng bạn nam, hướng mặt về phía chân anh ấy, để anh ấy có thể dễ dàng nhìn/sờ vào mông bạn."
+      },
+      "after": {
+        "content": "Bạn nữ ngồi lên bụng bạn nam, hướng mặt về phía chân anh ấy, dùng tay kích thích caube của anh ấy; anh ấy có thể ngắm và vuốt ve mông bạn."
+      }
+    },
+    {
+      "id": "position-pos-close-embrace-2",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-close-embrace-2",
+      "source": "system",
+      "reason": "\"để lộ caube của mình\" viết nhầm người, sửa thành cobe của cô ấy; viết hoa đầu câu.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, hai chân khép lại và hơi cong ở đầu gối. bạn nam nằm trên người bạn tình nữ, mặt anh ta ở giữa hai chân cô ấy, anh ta dùng tay ôm lấy đùi cô ấy và hơi mở rộng hai chân, để lộ caube của mình"
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, hai chân khép lại và hơi cong ở đầu gối. Bạn nam nằm trên người bạn tình nữ, mặt anh ta ở giữa hai chân cô ấy, anh ta dùng tay ôm lấy đùi cô ấy và hơi mở rộng hai chân, để lộ cobe của cô ấy."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-blowjob-male-6-02",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-blowjob-male-6-02",
+      "source": "system",
+      "reason": "Lời thô, lệch giọng chung của bộ bài.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, bạn nam nằm úp lên người bạn nữ và bú vú"
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa thư giãn. Bạn nam nằm lên trên, chống người bằng hai khuỷu tay, rồi hôn và mút nhẹ khắp ngực cô ấy."
+      }
+    },
+    {
+      "id": "position-custom-1787214401588",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214401588",
+      "source": "custom",
+      "reason": "Theo lời lá, đầu bạn nữ ở giữa hai chân bạn nam và chân cô ấy gác lên vai anh ấy, tức là cả hai cùng dùng miệng: chuyển sang Oral cùng lúc (69) và nói rõ việc đó (bạn chọn ngày 02/12).",
+      "before": {
+        "content": "Bạn nam nằm trên sàn, hai chân dang rộng và hơi cong ở đầu gối, sẽ rất hợp lý nếu đặt một chiếc gối nhỏ giữa hai chân. Bạn nữ nằm với đầu tựa trên gối, hai tay duỗi dọc theo cơ thể bạn nam và hai chân vắt lên vai anh ấy",
+        "position.family": "blowjob",
+        "position.turnAudience": null,
+        "position.orderGroup": 2
+      },
+      "after": {
+        "content": "Bạn nam nằm trên sàn, hai chân dang rộng và hơi cong ở đầu gối, sẽ rất hợp lý nếu đặt một chiếc gối nhỏ giữa hai chân. Bạn nữ nằm với đầu tựa trên gối, hai tay duỗi dọc theo cơ thể bạn nam và hai chân vắt lên vai anh ấy. Hai bạn cùng dùng miệng chăm sóc nhau.",
+        "position.family": "oral",
+        "position.turnAudience": "both",
+        "position.orderGroup": 1
+      }
+    },
+    {
+      "id": "wording-i-d-7",
+      "group": "wording",
+      "action": "update",
+      "cardId": "i-d-7",
+      "source": "system",
+      "reason": "\"hai vài\" → \"hai vai\".",
+      "before": {
+        "content": "Dùng môi hôn vào hai vài của đối phương"
+      },
+      "after": {
+        "content": "Dùng môi hôn vào hai vai của đối phương"
+      }
+    },
+    {
+      "id": "wording-custom-1787449278301",
+      "group": "wording",
+      "action": "update",
+      "cardId": "custom-1787449278301",
+      "source": "custom",
+      "reason": "\"thẩm đu\" → \"thẩm du\".",
+      "before": {
+        "content": "Bạn hay \"thẩm đu\" lúc nào và ở đâu?"
+      },
+      "after": {
+        "content": "Bạn hay \"thẩm du\" lúc nào và ở đâu?"
+      }
+    },
+    {
+      "id": "wording-i-d-14",
+      "group": "wording",
+      "action": "update",
+      "cardId": "i-d-14",
+      "source": "system",
+      "reason": "\"trong 1 phút\" bị lặp hai lần.",
+      "before": {
+        "content": "Bạn nam đứng, bạn nữ đứng sau bạn nam và sờ vào khu vực caube trong 1 phút không được thò vào bên trong trong 1 phút"
+      },
+      "after": {
+        "content": "Bạn nam đứng, bạn nữ đứng sau bạn nam và sờ vào khu vực caube trong 1 phút, không được thò vào bên trong."
+      }
+    },
+    {
+      "id": "tidy-i-t-13",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "i-t-13",
+      "source": "system",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Kể tên 3 bộ phận trên cơ thể đối phương mà bạn thích nhất"
+      },
+      "after": {
+        "content": "Kể tên 3 bộ phận trên cơ thể đối phương mà bạn thích nhất."
+      }
+    },
+    {
+      "id": "tidy-i-t-16",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "i-t-16",
+      "source": "system",
+      "reason": "Dọn chữ: thêm dấu hỏi.",
+      "before": {
+        "content": "Bạn thích nắm tay, ôm hay hôn nhất"
+      },
+      "after": {
+        "content": "Bạn thích nắm tay, ôm hay hôn nhất?"
+      }
+    },
+    {
+      "id": "tidy-pos-oral-male",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "pos-oral-male",
+      "source": "system",
+      "reason": "Dọn chữ: viết hoa chữ đầu.",
+      "before": {
+        "content": "bạn nam nằm ngửa, hai chân hơi dang ra. bạn nữ nằm trên bạn nam sao cho đầu cô ấy nằm giữa hai chân anh ta và vùng kín gần mặt bạn nam. Hai chân của cô ấy cũng dang ra và hơi cong đầu gối, duỗi thẳng ra phía trước đầu bạn nam. Tay bạn nữ đặt dưới hông bạn nam, và tay anh ta đặt trên mông bạn nữ."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa, hai chân hơi dang ra. Bạn nữ nằm trên bạn nam sao cho đầu cô ấy nằm giữa hai chân anh ta và vùng kín gần mặt bạn nam. Hai chân của cô ấy cũng dang ra và hơi cong đầu gối, duỗi thẳng ra phía trước đầu bạn nam. Tay bạn nữ đặt dưới hông bạn nam, và tay anh ta đặt trên mông bạn nữ."
+      }
+    },
+    {
+      "id": "tidy-pos-oral-female",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "pos-oral-female",
+      "source": "system",
+      "reason": "Dọn chữ: bỏ dấu cách thừa.",
+      "before": {
+        "content": "Hai bạn đối mặt và chạm vào nhau. Vuốt ve mông và lưng của nhau nữa. Bạn nữ  dựa vào tường, cô ấy có thể nâng một chân lên và quấn quanh hông bạn nam. Điều đó giúp bạn nam dễ dàng chạm và đưa tay vào cobe"
+      },
+      "after": {
+        "content": "Hai bạn đối mặt và chạm vào nhau. Vuốt ve mông và lưng của nhau nữa. Bạn nữ dựa vào tường, cô ấy có thể nâng một chân lên và quấn quanh hông bạn nam. Điều đó giúp bạn nam dễ dàng chạm và đưa tay vào cobe"
+      }
+    },
+    {
+      "id": "tidy-x-frame-d1-male-04",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "x-frame-d1-male-04",
+      "source": "system",
+      "reason": "Dọn chữ: bỏ dấu cách thừa.",
+      "before": {
+        "content": "Bạn nắm tay bạn nữ và xoay bạn nữ một vòng như  nhảy 1 điệu xoay tròn"
+      },
+      "after": {
+        "content": "Bạn nắm tay bạn nữ và xoay bạn nữ một vòng như nhảy 1 điệu xoay tròn"
+      }
+    },
+    {
+      "id": "tidy-x-frame-d4-male-01",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "x-frame-d4-male-01",
+      "source": "system",
+      "reason": "Dọn chữ: bỏ dấu cách thừa.",
+      "before": {
+        "content": "Bạn hãy hôn nhẹ vào sau tai và  dần xuống cổ của cô ấy"
+      },
+      "after": {
+        "content": "Bạn hãy hôn nhẹ vào sau tai và dần xuống cổ của cô ấy"
+      }
+    },
+    {
+      "id": "tidy-custom-1787165355696",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787165355696",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Cả hai cùng nói sinh nhật của nhau"
+      },
+      "after": {
+        "content": "Cả hai cùng nói sinh nhật của nhau."
+      }
+    },
+    {
+      "id": "tidy-custom-1787199365133",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787199365133",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Kể tên ca sĩ bạn thích"
+      },
+      "after": {
+        "content": "Kể tên ca sĩ bạn thích."
+      }
+    },
+    {
+      "id": "tidy-custom-1787199398185",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787199398185",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Kể tên bài hát bạn thích"
+      },
+      "after": {
+        "content": "Kể tên bài hát bạn thích."
+      }
+    },
+    {
+      "id": "tidy-custom-1787448995998",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787448995998",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Kể tên những khoảnh khắc bạn thấy vui khi cả hai cạnh nhau"
+      },
+      "after": {
+        "content": "Kể tên những khoảnh khắc bạn thấy vui khi cả hai cạnh nhau."
+      }
+    },
+    {
+      "id": "tidy-custom-1787451992762",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787451992762",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu hỏi.",
+      "before": {
+        "content": "Điều gì mà bạn thấy đối phương khác biệt hơn những người khác khiến bạn để ý tới"
+      },
+      "after": {
+        "content": "Điều gì mà bạn thấy đối phương khác biệt hơn những người khác khiến bạn để ý tới?"
+      }
+    },
+    {
+      "id": "tidy-custom-1787450875582",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787450875582",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Thú nhận bộ phận nào trên cơ thể đối phương mà bạn muốn chạm không thể cưỡng lại"
+      },
+      "after": {
+        "content": "Thú nhận bộ phận nào trên cơ thể đối phương mà bạn muốn chạm không thể cưỡng lại."
+      }
+    },
+    {
+      "id": "tidy-custom-1787449173369",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787449173369",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Bạn hãy chia sẻ quan điểm của bạn về mập mờ, ONS, FWB"
+      },
+      "after": {
+        "content": "Bạn hãy chia sẻ quan điểm của bạn về mập mờ, ONS, FWB."
+      }
+    },
+    {
+      "id": "tidy-custom-1787451200267",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787451200267",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Kể lại một suy nghĩ \"đen tối\" thoáng qua bạn từng có về đối phương"
+      },
+      "after": {
+        "content": "Kể lại một suy nghĩ \"đen tối\" thoáng qua bạn từng có về đối phương."
+      }
+    },
+    {
+      "id": "tidy-custom-1787491268704",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787491268704",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu hỏi.",
+      "before": {
+        "content": "Đâu là những chỗ 2 bạn cho là sạch nhất trên cơ thể bạn"
+      },
+      "after": {
+        "content": "Đâu là những chỗ 2 bạn cho là sạch nhất trên cơ thể bạn?"
+      }
+    },
+    {
+      "id": "tidy-custom-1787494080653",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787494080653",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Bạn được hỏi một câu hỏi bất kì"
+      },
+      "after": {
+        "content": "Bạn được hỏi một câu hỏi bất kì."
+      }
+    },
+    {
+      "id": "tidy-custom-1787450583242",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787450583242",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu hỏi.",
+      "before": {
+        "content": "Bạn thích điều gì nhất khi have sex"
+      },
+      "after": {
+        "content": "Bạn thích điều gì nhất khi have sex?"
+      }
+    },
+    {
+      "id": "tidy-custom-1787450732146",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787450732146",
+      "source": "custom",
+      "reason": "Dọn chữ: thêm dấu chấm (câu yêu cầu).",
+      "before": {
+        "content": "Chỉ và mô tả nơi bạn thích được đối phương kích thích nhất"
+      },
+      "after": {
+        "content": "Chỉ và mô tả nơi bạn thích được đối phương kích thích nhất."
+      }
+    },
+    {
+      "id": "tidy-custom-1787209236371",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787209236371",
+      "source": "custom",
+      "reason": "Dọn chữ: viết hoa đầu câu.",
+      "before": {
+        "content": "Bạn nam nằm ngửa trên gối, ở tư thế nửa ngồi, hai tay duỗi thẳng dọc theo thân, hai chân duỗi thẳng và dang rộng. bạn nữ nằm sấp, mặt hướng về phía caube của bạn nam, dùng tay vuốt ve caube của anh ấy, hai chân khép lại và gập đầu gối."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa trên gối, ở tư thế nửa ngồi, hai tay duỗi thẳng dọc theo thân, hai chân duỗi thẳng và dang rộng. Bạn nữ nằm sấp, mặt hướng về phía caube của bạn nam, dùng tay vuốt ve caube của anh ấy, hai chân khép lại và gập đầu gối."
+      }
+    },
+    {
+      "id": "new-t1",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t1",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t1",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Có tưởng tượng nào về hai bạn mà bạn chưa từng dám nói ra không?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-t2",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t2",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t2",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Bạn muốn đối phương chủ động với bạn theo cách nào mà họ chưa từng làm?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-t3",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t3",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t3",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Ngoài phòng ngủ, nơi nào bạn từng muốn gần gũi đối phương nhất?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-t4",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t4",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t4",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Điều gì đối phương làm khiến bạn mất kiểm soát nhanh nhất?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-t5",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t5",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t5",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Bạn muốn được đối phương đánh thức bằng cách gợi cảm nào nhất?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-t6",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-t6",
+      "source": "custom",
+      "reason": "Lá Sự thật 5★ mới (hiện chỉ có 4 lá). Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-t6",
+        "type": "truth",
+        "level": "passionate",
+        "content": "Nếu có trọn một đêm không ai làm phiền, bạn muốn hai người làm gì đầu tiên?",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null
+      }
+    },
+    {
+      "id": "new-d1",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-d1",
+      "source": "custom",
+      "reason": "Lá Thử thách 5★ mới, thay chỗ 3 lá 5★ hạ sao. Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-d1",
+        "type": "dare",
+        "level": "passionate",
+        "content": "Ngồi lên đùi đối phương, mặt đối mặt, hôn thật sâu và để tay họ tự do vuốt ve lưng bạn trong 1 phút.",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null,
+        "timerSeconds": 60
+      }
+    },
+    {
+      "id": "new-d2",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-d2",
+      "source": "custom",
+      "reason": "Lá Thử thách 5★ mới, thay chỗ 3 lá 5★ hạ sao. Bản nháp để bạn duyệt. Chỉ rút khi người kia đã cởi áo.",
+      "card": {
+        "id": "custom-fix-20261202-d2",
+        "type": "dare",
+        "level": "passionate",
+        "content": "Thoa kem dưỡng rồi mát-xa thật chậm khắp lưng và vai đối phương trong 1 phút.",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both",
+          "partnerStages": [
+            "underwear_only",
+            "empty"
+          ]
+        },
+        "position": null,
+        "timerSeconds": 60
+      }
+    },
+    {
+      "id": "new-d3",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-d3",
+      "source": "custom",
+      "reason": "Lá Thử thách 5★ mới, thay chỗ 3 lá 5★ hạ sao. Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-d3",
+        "type": "dare",
+        "level": "passionate",
+        "content": "Cầm tay đối phương đặt lên nơi bạn muốn được chạm nhất và giữ ở đó trong 30 giây.",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null,
+        "timerSeconds": 30
+      }
+    },
+    {
+      "id": "new-d4",
+      "group": "new",
+      "action": "create",
+      "cardId": "custom-fix-20261202-d4",
+      "source": "custom",
+      "reason": "Lá Thử thách 5★ mới, thay chỗ 3 lá 5★ hạ sao. Bản nháp để bạn duyệt.",
+      "card": {
+        "id": "custom-fix-20261202-d4",
+        "type": "dare",
+        "level": "passionate",
+        "content": "Dùng một viên đá lạnh vẽ một đường dọc cổ và vai đối phương, rồi dùng môi sưởi ấm lại đúng đường đó.",
+        "isCustom": true,
+        "deck": "standard",
+        "progression": {
+          "difficultyStars": 5,
+          "turnAudience": "both"
+        },
+        "position": null,
+        "hint": "Không có đá thì dùng ly nước lạnh."
+      }
+    }
+  ]
+}

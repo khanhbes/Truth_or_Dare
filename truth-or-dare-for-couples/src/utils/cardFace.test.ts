@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { CARD_ART_BOXES, CARD_IMAGE_BOXES } from '../data/cardArtBoxes';
+import {
+  CARD_ART_FILL,
+  CARD_TEXT_PX,
+  getCardArtShare,
+  getCardTextSize,
+  getCardTextStep,
+  pickCardArt,
+  placeCardArt,
+  scaleCardPx,
+} from './cardFace';
+
+const text = (length: number, hint = 0) => ({ content: 'a'.repeat(length), hint: hint ? 'b'.repeat(hint) : undefined });
+
+test('text steps follow the length of the content and the hint together', () => {
+  assert.equal(getCardTextStep(text(70)), 'short');
+  assert.equal(getCardTextStep(text(60, 11)), 'medium');
+  assert.equal(getCardTextStep(text(150)), 'medium');
+  assert.equal(getCardTextStep(text(151)), 'long');
+  assert.equal(getCardTextStep(text(260)), 'long');
+  assert.equal(getCardTextStep(text(261)), 'longest');
+});
+
+test('longer texts are set smaller, the hint a little smaller than the text', () => {
+  const sizes = [text(40), text(120), text(200), text(340)].map(getCardTextSize);
+  for (let index = 1; index < sizes.length; index += 1) assert.ok(sizes[index].textPx < sizes[index - 1].textPx);
+  for (const size of sizes) assert.ok(size.hintPx < size.textPx);
+  assert.equal(CARD_TEXT_PX.short, 20);
+});
+
+test('sizes scale with the card and never go under the floor', () => {
+  assert.equal(scaleCardPx(20, 480), 20);
+  assert.equal(scaleCardPx(20, 600), 25);
+  assert.equal(scaleCardPx(13, 272, 12), 12);
+});
+
+test('small cards on the table give the words more room, the same for every card of a height', () => {
+  assert.equal(getCardArtShare(600), 0.4);
+  assert.equal(getCardArtShare(400), 0.4);
+  assert.equal(getCardArtShare(399), 0.34);
+  assert.equal(getCardArtShare(340), 0.34);
+  // A phone on its side (the app at 844×390): 332px.
+  assert.equal(getCardArtShare(332), 0.24);
+  assert.equal(getCardArtShare(272), 0.24);
+});
+
+test('a picture fills the box on its limiting side, centred, uncropped', () => {
+  // A wide drawing in the middle of a square file.
+  const box = [0.1, 0.3, 0.8, 0.4, 1] as const;
+  const place = placeCardArt(box, 300, 200);
+  const visibleWidth = 0.8 * place.width;
+  const visibleHeight = 0.4 * place.height;
+  assert.ok(Math.abs(visibleWidth - 300 * CARD_ART_FILL) < 1e-6, 'the width is the limiting side');
+  assert.ok(visibleHeight <= 200);
+  const visibleLeft = place.left + 0.1 * place.width;
+  const visibleTop = place.top + 0.3 * place.height;
+  assert.ok(Math.abs(visibleLeft + visibleWidth / 2 - 150) < 1e-6);
+  assert.ok(Math.abs(visibleTop + visibleHeight / 2 - 100) < 1e-6);
+});
+
+test('what a card shows: its picture, a couple picture, the emblem for Position cards, else its icon', () => {
+  const iconFor = () => 'heart';
+  const isArt = (name: string) => name.endsWith('_art');
+  const isIcon = (name: string) => name === 'heart' || name === 'flame';
+  const base = { content: 'Ôm nhau', deck: 'standard' as const, position: null };
+  assert.equal(pickCardArt({ ...base, customImage: 'data:image/png;base64,x' }, iconFor, isArt, isIcon).kind, 'image');
+  assert.deepEqual(pickCardArt({ ...base, icon: 'couple_embrace_art' }, iconFor, isArt, isIcon), {
+    kind: 'art',
+    name: 'couple_embrace_art',
+    box: CARD_ART_BOXES.couple_embrace_art,
+  });
+  assert.deepEqual(pickCardArt({ ...base, icon: 'flame' }, iconFor, isArt, isIcon), { kind: 'icon', name: 'flame' });
+  assert.deepEqual(pickCardArt({ ...base, deck: 'position', icon: 'flame' }, iconFor, isArt, isIcon), { kind: 'emblem' });
+  assert.deepEqual(pickCardArt(base, iconFor, isArt, isIcon), { kind: 'icon', name: 'heart' });
+});
+
+test('every picture of the catalog and every bundled picture has a measured box', () => {
+  const bundle = JSON.parse(readFileSync(new URL('../../data/catalog/seed-bundle.json', import.meta.url), 'utf8')) as {
+    assets: { id: string }[];
+  };
+  for (const asset of bundle.assets) assert.ok(CARD_IMAGE_BOXES[asset.id], `no box for ${asset.id}`);
+  const icons = readFileSync(new URL('../components/CardIcons.tsx', import.meta.url), 'utf8');
+  const images = icons.match(/const ICON_IMAGES: Record<string, string> = \{([\s\S]*?)\};/)?.[1] ?? '';
+  const names = [...images.matchAll(/^\s*(\w+): \w+,$/gm)].map((match) => match[1]);
+  assert.ok(names.length > 0);
+  for (const name of names) assert.ok(CARD_ART_BOXES[name], `no box for ${name}`);
+  for (const box of [...Object.values(CARD_IMAGE_BOXES), ...Object.values(CARD_ART_BOXES)]) {
+    const [left, top, width, height, aspect] = box;
+    assert.ok(left >= 0 && top >= 0 && width > 0 && height > 0 && aspect > 0);
+    assert.ok(left + width <= 1.001 && top + height <= 1.001);
+  }
+});

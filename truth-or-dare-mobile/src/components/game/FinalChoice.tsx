@@ -8,7 +8,6 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 import { Eye } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import type { FinalChoiceSnapshot } from '@/shared/utils/gameSession';
@@ -19,7 +18,7 @@ import { DURATION, TABLE_TIMING } from '@/shared/utils/motionTokens';
 import { soundEngine } from '@/utils/audio';
 import { FONTS } from '@/theme';
 import { CardBack } from './CardBack';
-import { CardIcon } from './CardIcon';
+import { CardArt } from '../CardFace';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
 import { SpellTiles, type SpellTile } from './SpellTiles';
 import { TableButton } from './TableButton';
@@ -142,9 +141,8 @@ const FinalCard: React.FC<FinalCardProps> = ({ card, index, count, revealed, bli
         <Animated.View style={[styles.front, faceStyle]}>
           {faceUp && (
             <>
-              {card.customImage
-                ? <Image source={{ uri: card.customImage }} contentFit="contain" style={styles.art} />
-                : <CardIcon card={card} size={styles.art.width} color="#f4e8ff" />}
+              {/* The same picture box on each of the three (the web's .final-card__side--front). */}
+              <CardArt card={card} width={Math.max(0, width - 24)} height={Math.max(40, Math.min(Math.round(height * 0.44), height - 118))} color="#f4e8ff" />
               <Text style={styles.cardTitle} numberOfLines={4}>{finalCardTitle(card)}</Text>
               <Text style={styles.cardStars}>{derivePositionDifficultyStars(card)}★</Text>
             </>
@@ -314,7 +312,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(226,194,117,0.72)',
     backgroundColor: '#120717',
   },
-  art: { width: 52, height: 52 },
   cardTitle: { fontFamily: FONTS.serifBold, fontSize: 14, lineHeight: 19, color: '#fff4d6', textAlign: 'center' },
   cardStars: { fontFamily: FONTS.bodyBold, fontSize: 13, color: '#e2c275' },
   holdText: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#f7e7b0' },

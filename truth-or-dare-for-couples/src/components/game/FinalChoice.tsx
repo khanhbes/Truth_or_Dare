@@ -7,7 +7,7 @@ import { derivePositionDifficultyStars } from '../../utils/progression';
 import { FINAL_FLIP_THREE_STAR_COST, FINAL_FLIP_TWO_STAR_COST } from '../../utils/rewards';
 import { DURATION, EASE_OUT, TABLE_TIMING } from '../../utils/motionTokens';
 import { soundEngine } from '../../utils/audio';
-import { autoAssignIcon, getCardIcon } from '../CardIcons';
+import { CardArt } from '../CardFace';
 import { CardBack } from './CardBack';
 import { FOCUS_RING, finalCardTitle } from './tableStyles';
 import { SpellTiles, type SpellTile } from './SpellTiles';
@@ -46,7 +46,6 @@ const FinalCard: React.FC<FinalCardProps> = ({ card, index, count, revealed, bli
   const blindHold = useHoldToConfirm(onChoose, waiting && blind);
   const pickHold = useHoldToConfirm(onChoose, waiting && !blind);
   const faceUp = revealed || fate === 'chosen';
-  const Icon = card.customImage ? null : getCardIcon(card.icon || autoAssignIcon(card.content));
   // Whole transform strings run on the compositor (see TableCard).
   const place = (x: number, y: number, scale: number, rotate = 0) =>
     `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${scale})`;
@@ -90,11 +89,7 @@ const FinalCard: React.FC<FinalCardProps> = ({ card, index, count, revealed, bli
           <span className="final-card__side final-card__side--front">
             {faceUp && (
               <>
-                {card.customImage ? (
-                  <img src={card.customImage} alt="" className="final-card__art" />
-                ) : Icon ? (
-                  <span className="final-card__art card-icon-color text-[#f4e8ff]"><Icon className="h-full w-full" /></span>
-                ) : null}
+                <CardArt card={card} />
                 <span className="final-card__title">{finalCardTitle(card)}</span>
                 <span className="text-sm font-bold text-[#e2c275]">{derivePositionDifficultyStars(card)}★</span>
               </>

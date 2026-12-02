@@ -321,6 +321,40 @@ Chủ dự án báo bốn điều khi chơi trên web: chữ giải thích trong
   - Biến tấu trên điện thoại: Luật tạm thời ở thanh đầu hiện đủ, tối đa 2 dòng. Trong lúc có luật, chữ "Tim Hồng" nhường chỗ (tim và thanh vẫn còn); dưới 480px chip "còn 3 lượt" thành "3 lượt". Hai dòng cao 14px, bằng đúng dòng có số %, nên thanh đầu không cao thêm và lá không xê dịch khi luật bắt đầu hay hết. Đo cả 15 luật ở 360×640 và 390×844: đều đọc đủ (trước đây một dòng cắt còn "Luật: Trước m…"). Danh sách lá đã viết cho nhau cũng hiện tới 2 dòng mỗi lá (web và app), thay vì cắt sau một dòng.
   - App: chữ 11px ở thanh đầu, chip của Rút 2 chọn 1, chip Tăng khó và chữ "Giữ…" ở lá cuối lên 12px.
 
+### 3.2j. Khuôn thẻ: một khung cho mọi lá (02/12)
+Chủ dự án muốn mọi thẻ cùng kích thước trong Bộ sưu tập và lúc chơi, ảnh to như nhau và nhìn rõ. Trước đây cỡ ảnh nhân với nhiều hệ số (chỉnh tay 0,5–1,8, độ dài chữ, co khi chữ dài), nên trên cùng một màn ảnh rộng từ 44 đến 140px; Bộ sưu tập dùng cỡ riêng; app chữ 8–11px và lưới không có ảnh.
+- **Một khuôn chung** cho lá trên bàn, ô lưới và cửa sổ chi tiết của Bộ sưu tập, ô xem trước trong trình sửa lá. Web `components/CardFace.tsx`, app `src/components/CardFace.tsx`; số đo chung ở `utils/cardFace.ts` (đồng bộ sang app). Bỏ `cardDensity.ts` ở cả hai bên.
+- **Khung 11:15** ở mọi nơi. Mọi kích thước bên trong cho lá cao 480px và co theo chiều cao lá thật (web `100cqh / 480`, app `height / 480`).
+- **Ô ảnh** rộng hết lòng thẻ, cao 40% chiều cao lá. Lá trên bàn và cửa sổ chi tiết thấp dưới 400px dùng 34%, dưới 340px dùng 24% (`getCardArtShare`), để chữ còn chỗ. Ngưỡng 340px do chủ dự án chọn ngày 02/12 (trước là 320px), để điện thoại xoay ngang (lá 332px) ít phải cuộn chữ. Lưới Bộ sưu tập luôn 40%. Mọi lá cùng chiều cao có cùng ô ảnh; ô ảnh không co theo chữ.
+- **Vẽ trong ô ảnh**:
+  - Ảnh tải lên và hình minh hoạ cặp đôi: chỉ phần có nét vẽ được phóng lấp 94% ô theo chiều bị giới hạn, đặt giữa, không méo. Khung cắt của từng ảnh tính sẵn trong `data/cardArtBoxes.ts` (`scripts/build-card-art-boxes.ts`); file ảnh và dữ liệu cloud không đổi. Ảnh chưa có khung cắt vẽ nguyên file, chừa 3%.
+  - Ảnh tải lên mới được cắt viền trong suốt ngay trong trình duyệt trước khi lưu (`cropToDrawing`), nên lấp ô như ảnh cũ.
+  - Icon nét cao 58% ô. Lá Tư thế chưa có ảnh hiện huy hiệu ✦ vàng, cao 42% ô (15 lá, danh sách trong mục 9.4).
+- **Chữ** theo độ dài nội dung + gợi ý (`getCardTextStep`), cỡ trên lá 480px:
+
+  | Độ dài | Cỡ chữ | Dãn dòng |
+  |---|---|---|
+  | ≤ 70 ký tự | 20px | 1,45 |
+  | 71–150 | 17px | 1,45 |
+  | 151–260 | 14,5px | 1,38 |
+  | > 260 | 13px | 1,38 |
+
+  Gợi ý bằng 0,8 lần cỡ chữ chính, nghiêng. Không chữ nào dưới 12px, kể cả chip và dòng sao/người/giờ.
+- **Chữ không vừa**: lá trên bàn và cửa sổ chi tiết co chữ tối đa còn 70% (vẫn không dưới 12px), rồi cuộn trong thân lá, có mũi tên "còn nữa" ở đáy (web `useCardContentFit`, app `useCardWordsFit`). Lưới Bộ sưu tập không cuộn: chữ dài mờ dần ở đáy (web) hoặc kết thúc bằng "…" (app); mở chi tiết để đọc trọn.
+- **Chỉnh tay cỡ ảnh/chữ** (`appearance` của lá) không còn dùng để hiển thị; dữ liệu trên cloud giữ nguyên. Phần "Bố cục hiển thị" trong trình sửa lá thành ô xem trước khuôn chung.
+- **Rút 2 chọn 1 và Chọn lá cuối** giữ bố cục riêng, nhưng ảnh vẽ cùng cách và cùng một ô trong màn đó: Rút 2 chọn 1 ô cao `clamp(3.25rem, 11svh, 5.5rem)`, rộng gấp 1,6; lá cuối ô cao 44% lá, rộng hết lá.
+- **App**: Bộ sưu tập chia cột theo bề rộng lưới (ô rộng ít nhất 170, khung 11:15, lá khoá cùng cỡ). Cửa sổ chi tiết lớn nhất cửa sổ cho phép, tối đa 352×480 như web, nút đóng ở góc lá. Nút tim là nút riêng nằm cạnh nút mở lá (không lồng trong nó). Chữ "Truth or Dare / Cặp đôi" ở mặt sau lá từ 12px như web (trước: 10px trên lá thấp).
+- **Đo bằng bot** (web, server local, cả 290 lá trong lưới, 94 lá trong cửa sổ chi tiết, 26 lá dài hoặc có hẹn giờ trên bàn), ở 1920×1080, 1366×768, 768×1024, 430×932, 390×844, 390×664, 360×640:
+  - Mọi thẻ cùng kích thước và mọi ô ảnh cùng kích thước trong mỗi chỗ; hình đã cắt viền lấp đúng 94% ô; chữ nhỏ nhất 12px; không chữ nào tràn ra ngoài.
+  - Cỡ thật: lá trên bàn 440×600 (ô ảnh 381×238) ở 1920×1080, 400×545 ở 1366×768, 293×400 ở 390×844, 199×272 (ô ảnh 171×64) ở 360×640. Lưới 250×341 ở 1366×768, 171×233 ở 390×844. Cửa sổ chi tiết 352×480, 328×447 ở 360×640.
+  - Lá phải cuộn chữ trên bàn (trong 26 lá dài nhất): 2 ở máy tính, 11–12 ở máy tính bảng và điện thoại cao, 17–21 ở điện thoại thấp; cửa sổ chi tiết chỉ 7 lá Tư thế ở 360×640.
+  - Sau khi đổi ngưỡng thành 340px: ở 390×700 lá 243×332 có ô ảnh 209×79 (24%, trước là 34%); 390×844 và 390×664 không đổi.
+- **Đo bằng bot trên app** (Metro web, bộ bài có sẵn 117 lá, 13 lá trong cửa sổ chi tiết, các lá rút được trong một ván):
+  - 1024×768: lưới 206×281 (ô ảnh 176×112), chi tiết 352×480 (304×192), lá trên bàn 510×695 (454×278, chữ 24,6–29px); không lá nào phải cuộn.
+  - 844×390: lưới 218×297 (187×119), chi tiết 257×350 (221×119), lá trên bàn 243×332 (215×80, ô 24%).
+  - Ở cả hai cỡ: mọi thẻ và mọi ô ảnh cùng kích thước, chữ nhỏ nhất 12px, không chữ nào bị cắt, không lỗi console.
+  - Lá trên bàn ở 844×390 cao 332px. Với ô ảnh 34% (113px), 9/16 lá phải cuộn chữ, phần lớn là lá có dải "Kèm: cởi…" và đồng hồ (chỉ còn chừng 2,5 dòng). Với ngưỡng 340px (ô 24%, 80px): 0/16 lá phải cuộn.
+
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
 - **Màu ba cấp độ** (một bảng dùng chung cho huy hiệu, mặt lá, Thiết lập, Luật): Nhẹ nhàng hồng, Thân mật vàng, Nồng nhiệt đỏ rượu. Xanh chỉ dành cho **Sự thật**.
@@ -636,7 +670,7 @@ npm run build                # Build production vào dist/
 npm run cf:migrate:local     # Áp migration D1 local
 npm run dev:cloud            # Chạy đầy đủ Pages Functions tại http://localhost:8788
 npm run lint                 # Kiểm tra TypeScript (tsc --noEmit)
-npm test                     # Chạy toàn bộ 36 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText)
+npm test                     # Chạy toàn bộ 44 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText, cardFace, contentFixes)
 npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗi runtime, kẹt ván, nút ra ngoài màn hình, nút bị che, lá xê dịch
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
 #   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi
@@ -644,6 +678,11 @@ npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả
 #   --style=remix [--partner-cards=0..3] [--rule-kept=0.7]: Biến tấu (sự kiện mới, lá tự viết mỗi người)
 #   --sessions=10 --couples=80 [--rotation=0]: mỗi cặp chơi 10 ván liền, có (hoặc không) xoay vòng
 node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết lá, chơi Xúc xắc và Luật
+# Nội dung thẻ (chỉ đọc; catalog = file lưu từ GET /api/catalog, mặc định data/catalog/seed-bundle.json):
+npx tsx scripts/find-duplicate-cards.ts [catalog.json]    # lá trùng và gần trùng; cặp nam/nữ đối xứng đánh dấu ⇄
+npx tsx scripts/audit-card-content.ts [catalog.json]      # bảng phân bố + lời khuyên: mức/sao lệch, hẹn giờ lệch chữ, lỗi chữ, thiếu điều kiện trang phục, bậc sao mỏng
+npx tsx scripts/check-content-fixes.ts [catalog.json] [--list] [--all] [--out=sau.json]   # thử gói sửa trên bản sao, in trước/sau
+npx tsx scripts/build-card-art-boxes.ts [--check]         # khung cắt ảnh thẻ (mục 3.2j); --check chỉ báo ảnh thiếu khung
 ```
 
 ### 8.2. Đồng bộ Catalog & Backup / Restore
@@ -656,6 +695,16 @@ node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết l�
   - Mỗi lần chạy còn dọn bộ đếm sai PIN cũ hơn một ngày và phiên đăng nhập đã kết thúc hoặc bỏ không quá 180 ngày.
   - **Staging dùng D1 preview**, nên worker có `env.staging` riêng (`npm run cf:deploy:backup:staging`, chạy tên `true-or-dare-catalog-backup-staging`). Cấu hình mặc định vẫn sao lưu D1 production. Thử trên máy: `wrangler dev --config <bản sao cấu hình trỏ D1 local> --test-scheduled --persist-to <thư mục>` rồi gọi `/__scheduled?cron=0+17+*+*+*`.
 - **CI/CD**: `.github/workflows/deploy-staging.yml` tự động chạy TypeScript check, test, build và deploy `staging.true-or-dare-couples.pages.dev` khi `main` có commit mới (dùng secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`).
+
+### 8.2a. Gói sửa nội dung thẻ (Admin → "Gói sửa nội dung", 02/12)
+Nội dung lá nằm chủ yếu trên cloud (lá tự tạo, và bản sửa lá hệ thống **đè lên** nội dung trong code), nên sửa nội dung hàng loạt đi qua một gói sửa thay vì sửa code.
+- **Gói sửa**: `data/content-fixes/<ngày>.json` (`ContentFixPack` trong `utils/contentFixes.ts`). Mỗi mục: mã lá, nhóm (trùng lặp / sao & mức / điều kiện / hẹn giờ / tư thế / chính tả / dọn chữ / lá mới), lý do, giá trị **trước** và **sau** của từng trường được đổi; mục `optional` chờ chủ dự án chọn. Trường sửa được: nội dung, gợi ý, loại, mức, phaseTag/heat, hẹn giờ (`null` = tắt), icon, hiệu ứng, sao, người chơi, điều kiện trang phục, nhóm và thứ tự tư thế.
+- **Kiểm trước khi áp**: `scripts/check-content-fixes.ts` áp gói lên bản sao catalog trong máy và in trước/sau (trùng lặp, lời khuyên, bậc sao mỏng, bảng phân bố); `--out` ghi catalog sau gói cho `simulate-journey.ts --live`. `contentFixes.test.ts` kiểm gói hợp lệ, khớp seed, áp hai lần không đổi gì thêm.
+- **Áp dụng**: chỉ tài khoản phát triển thấy mục này. Mỗi mục có trước/sau và ô tick (mặc định tick mục chưa áp dụng, trừ mục chờ chọn). Nút **"Sao lưu rồi áp dụng"**: tạo bản sao lưu R2 (`createCloudBackup`), tải catalog mới nhất, rồi lưu từng lá bằng đúng đường lưu của trình sửa lá (`saveCloudCard` / `deleteCloudCard`, kiểm revision; lá hệ thống lưu thành bản sửa chỉ gồm trường đã đổi, như `buildSystemCardEdit`). Gặp lỗi thì dừng, báo mục nào và mã bản sao lưu. Mọi thay đổi có trong "Lịch sử thay đổi" và hoàn tác được.
+- **Trạng thái mục**: Chưa áp dụng · Đã có (bỏ qua, nên bấm lại không sao) · Lá đã đổi từ khi soạn (vẫn áp giá trị sau, panel hiện giá trị hiện tại để so) · Không thấy lá (bỏ qua).
+- **Gói 02/12** (102 mục, soạn trên catalog staging r300; các mục cần chủ dự án quyết đã được chọn ngày 02/12, không còn mục chờ): 20 trùng lặp, 9 sao & mức, 4 điều kiện trang phục, 8 hẹn giờ, 29 tư thế (15 Have Sex về 10★, 10 lá Oral một người 10★ về 9★ như khi chơi, Eraser sang 69, "Tư thế dier" thành "Tư thế Gối bụng"), 3 chính tả, 19 dọn chữ, 10 lá mới (6 Sự thật + 4 Thử thách 5★, Nồng nhiệt, cả hai).
+  - Đo trên bản sao: gần trùng cần xem 2 → 1 (cặp "thích nhất / sợ nhất trong tình yêu", giữ cả hai), lệch mức/sao 5 → 0, hẹn giờ lệch chữ 3 → 0, nhắc chỗ kín mà thiếu điều kiện trang phục 3 → 0, lỗi chữ 37 → 0, bậc sao mỏng 1 → 0, Sự thật 5★ 4 → 10 lá. Còn một lá ghi thời gian mà không hẹn giờ (`custom-…485313`, "đoán sai bị cù 10 giây"), đúng ý vì đó là giờ phạt.
+  - Mô phỏng 800 ván: nhịp không đổi; 10 ván liền mỗi cặp: lá thường chưa gặp ở ván 5–6 tăng ~5 điểm (86 → 92%, 77 → 82%).
 
 ### 8.2b. Tài khoản, đăng nhập và quyền Admin (`functions/_shared/`)
 - **Phiên đăng nhập** (`sessions.ts`): cookie `tod_couple_session` chứa token ngẫu nhiên 32 byte; D1 chỉ giữ `SHA-256("tod-session:" + token)` trong `couple_sessions` cùng loại máy dạng thô ("iPhone · Safari"), lúc tạo và lần dùng gần nhất. Hết hạn sau 180 ngày không dùng.
@@ -743,6 +792,12 @@ Bổ sung để mọi món đồ được cởi bằng lá bài thật, không c
 
 ### 9.3. Bộ thẻ riêng của tài khoản (Bộ sưu tập)
 - Người chơi đã đăng nhập có thể **thêm thẻ riêng** (kèm ảnh lưu riêng tư), **sửa thẻ của mình**, **xóa thẻ chung khỏi bộ của mình**, xem lại và **khôi phục** từng thẻ đã xóa.
-- Số cột của lưới theo **bề rộng của chính lưới** (container query: 2 / 3 / 4 cột), vì trang Admin có thanh bên; biểu tượng và chữ co theo bề rộng lá, số dòng theo chiều cao còn lại (`.card-grid-text`).
+- Số cột của lưới theo **bề rộng của chính lưới** (container query: 2 / 3 / 4 cột), vì trang Admin có thanh bên. Mỗi ô là khuôn thẻ chung (mục 3.2j): khung 11:15, ô ảnh 40%, chữ dài mờ dần ở đáy.
 - Nút **"Khôi phục bộ thẻ mặc định"** (có xác nhận) đưa bộ thẻ về như ban đầu nhưng giữ tiến trình thẻ đã mở.
 - Thay đổi của một tài khoản không ảnh hưởng tài khoản khác hay catalog chung.
+
+### 9.4. Lá Tư thế còn thiếu ảnh (02/12)
+Các lá này hiện huy hiệu ✦ thay cho ảnh (mục 3.2j) và vẫn rút được (chủ dự án chọn ngày 02/12). Chủ dự án thêm ảnh trong Admin khi có:
+- 15 lá khung đã có nội dung nhưng chưa có ảnh: Oral cùng lúc (69) 4 lá, Oral một người 7 lá, Hand 4 lá.
+- Trong đó có `x-frame-pos-oral-both-6-02`: gói sửa 02/12 viết lại lá này thành tư thế Edge 69, để khác lá `-6-01` (nằm nghiêng).
+- Nhóm Oral cùng lúc (69) vẫn 8 lá sau gói sửa: xoá lá trùng `-7-02` (vốn xếp nhầm nhóm) và chuyển Eraser (`custom-…401588`) vào nhóm này. Thêm tư thế 69 mới cần ảnh của chủ dự án trước.

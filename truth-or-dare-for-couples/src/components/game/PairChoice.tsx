@@ -3,12 +3,11 @@ import { motion } from 'motion/react';
 import { Eye, HandHeart } from 'lucide-react';
 import type { CardItem } from '../../types';
 import { LEVEL_INFO } from '../../data/cards';
-import { getCardDensity } from '../../utils/cardDensity';
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
 import { PAIR_PARTNER_DONE_TEXT } from '../../data/tableCopy';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '../../utils/progression';
 import type { PairSnapshot } from '../../utils/gameSession';
-import { autoAssignIcon, getCardIcon } from '../CardIcons';
+import { CardArt } from '../CardFace';
 import { BUTTON_PRIMARY, BUTTON_PRIMARY_LUXURY, FOCUS_RING, getPositionFamilyLabel } from './tableStyles';
 
 interface PairChoiceProps {
@@ -26,12 +25,10 @@ interface PairChoiceProps {
 const PairCard: React.FC<{ card: CardItem; index: 0 | 1; reduceMotion: boolean; onChoose: () => void }> = ({ card, index, reduceMotion, onChoose }) => {
   const position = getCardDeck(card) === 'position';
   const level = LEVEL_INFO[card.level];
-  const Icon = card.customImage ? null : getCardIcon(card.icon || autoAssignIcon(card.content));
   return (
     <motion.article
       className="pair-card"
       data-deck={position ? 'position' : 'standard'}
-      data-density={getCardDensity(card)}
       aria-labelledby={`pair-card-${index}`}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: `translateY(18px) rotate(${index === 0 ? -2 : 2}deg)` }}
       animate={{ opacity: 1, transform: 'translateY(0px) rotate(0deg)' }}
@@ -54,9 +51,7 @@ const PairCard: React.FC<{ card: CardItem; index: 0 | 1; reduceMotion: boolean; 
       </div>
       <div className="pair-card__body">
         <div className="my-auto flex flex-col items-center gap-2">
-          {card.customImage
-            ? <img src={card.customImage} alt="" className="pair-card__art" />
-            : Icon && <span className="pair-card__art card-icon-color"><Icon className="h-full w-full" /></span>}
+          <CardArt card={card} />
           <p id={`pair-card-${index}`} className="pair-card__text">{card.content}</p>
           {card.hint && <p className="text-xs italic leading-snug text-rose-200/95">Gợi ý: {card.hint}</p>}
         </div>

@@ -124,6 +124,14 @@ import {
   saveCloudConfig,
   type CatalogSyncStatus,
 } from './utils/cloudCatalog';
+import {
+  applyContentFixStep,
+  buildSystemCardEdit,
+  planContentFix,
+  type ContentFixCatalog,
+  type ContentFixItem,
+  type SystemCardEditTouched,
+} from './utils/contentFixes';
 
 const CardCollection = lazy(async () => {
   const module = await import('./components/CardCollection');
@@ -1038,22 +1046,7 @@ export default function App() {
     setScreen('collection');
   };
 
-  const handleUpdateCard = (
-    updatedCard: CardItem,
-    {
-      clothingEffectTouched,
-      illustrationTouched,
-      timerTouched,
-      progressionTouched,
-      positionTouched,
-    }: {
-      clothingEffectTouched: boolean;
-      illustrationTouched: boolean;
-      timerTouched: boolean;
-      progressionTouched: boolean;
-      positionTouched: boolean;
-    },
-  ) => {
+  const handleUpdateCard = (updatedCard: CardItem, touched: SystemCardEditTouched) => {
     if (updatedCard.deck === 'position' && updatedCard.position?.family === 'have_sex') {
       updatedCard = { ...updatedCard };
       delete updatedCard.clothingEffect;
@@ -1068,55 +1061,7 @@ export default function App() {
       return;
     }
     const previousRawEdit = editedCards.find((card) => card.id === updatedCard.id);
-    const nextRawEdit = { ...updatedCard };
-
-    if (illustrationTouched) {
-      nextRawEdit.illustrationOverride = true;
-    } else if (previousRawEdit?.illustrationOverride) {
-      nextRawEdit.illustrationOverride = true;
-      nextRawEdit.icon = previousRawEdit.icon;
-      nextRawEdit.customImage = previousRawEdit.customImage;
-    } else {
-      // Keep inherited system artwork absent so later curated updates still flow through.
-      delete nextRawEdit.icon;
-      delete nextRawEdit.customImage;
-      delete nextRawEdit.customImageId;
-      delete nextRawEdit.illustrationOverride;
-    }
-
-    if (!clothingEffectTouched) {
-      if (previousRawEdit?.clothingEffect !== undefined) {
-        nextRawEdit.clothingEffect = previousRawEdit.clothingEffect;
-      } else {
-        delete nextRawEdit.clothingEffect;
-      }
-    }
-
-    if (!timerTouched) {
-      if (previousRawEdit && Object.prototype.hasOwnProperty.call(previousRawEdit, 'timerSeconds')) {
-        nextRawEdit.timerSeconds = previousRawEdit.timerSeconds;
-      } else {
-        delete nextRawEdit.timerSeconds;
-      }
-    }
-
-    if (!progressionTouched) {
-      if (previousRawEdit && Object.prototype.hasOwnProperty.call(previousRawEdit, 'progression')) {
-        nextRawEdit.progression = previousRawEdit.progression;
-      } else {
-        delete nextRawEdit.progression;
-      }
-    }
-
-    if (!positionTouched) {
-      if (previousRawEdit && Object.prototype.hasOwnProperty.call(previousRawEdit, 'position')) {
-        nextRawEdit.position = previousRawEdit.position;
-        nextRawEdit.deck = previousRawEdit.deck;
-      } else {
-        delete nextRawEdit.position;
-        delete nextRawEdit.deck;
-      }
-    }
+    const nextRawEdit = buildSystemCardEdit(updatedCard, previousRawEdit, touched);
 
     setEditedCards((prev) => [nextRawEdit, ...prev.filter((card) => card.id !== updatedCard.id)]);
     queueCloudMutation('Đang lưu chỉnh sửa thẻ', async (expectedRevision) => {
@@ -1184,6 +1129,12 @@ export default function App() {
       `Dry-run hợp lệ: ${total} thẻ, ${dryRun.counts.assets} ảnh. Tiếp tục thay catalog hiện tại? Cloud sẽ tự tạo backup trước khi thay.`,
     )) return 'Đã kiểm tra backup; chưa thay đổi dữ liệu cloud.';
     await importCloudBackup(bundle, { dryRun: false, replace: true });
+    const remote = await adoptCloudCatalog('Đã phục hồi backup và đồng bộ catalog mới');
+    return `Đã phục hồi ${SYSTEM_CARDS.length - remote.counts.deletedSystemCards + remote.counts.customCards} thẻ.`;
+  };
+
+  /** Takes the cloud catalog, as it is now, into the app: after a restore or a content fix pack. */
+  const adoptCloudCatalog = async (message: string) => {
     const remote = await fetchCloudCatalog();
     await catalogCache.put(remote);
     const hydrated = await hydrateCloudCatalogImages(remote);
@@ -1199,9 +1150,52 @@ export default function App() {
       datasetRevision: remote.datasetRevision,
       updatedAt: remote.updatedAt,
       lastBackupAt: remote.lastBackupAt,
-      message: 'Đã phục hồi backup và đồng bộ catalog mới',
+      message,
     });
-    return `Đã phục hồi ${SYSTEM_CARDS.length - remote.counts.deletedSystemCards + remote.counts.customCards} thẻ.`;
+    return remote;
+  };
+
+  /**
+   * Admin "Gói sửa nội dung": an R2 snapshot first, then the ticked items one by one, each saved the
+   * way the card editor saves it and checked against the catalog revision. The first error stops the
+   * run; items already done are skipped, so running it again is safe. Waits for any save in progress.
+   */
+  const handleApplyContentFixes = (
+    items: readonly ContentFixItem[],
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<string> => {
+    if (catalogSync.mode !== 'cloud') return Promise.reject(new Error('Cần kết nối cloud để áp dụng gói sửa.'));
+    const run = async (): Promise<string> => {
+      const backup = await createCloudBackup();
+      const remote = await fetchCloudCatalog();
+      let catalog: ContentFixCatalog = remote;
+      let revision = remote.datasetRevision;
+      let applied = 0;
+      let skipped = 0;
+      for (const [index, item] of items.entries()) {
+        const step = planContentFix(item, catalog, SYSTEM_CARDS);
+        try {
+          if (step.kind === 'save') {
+            revision = (await saveCloudCard(step.card, step.table, revision)).datasetRevision;
+          } else if (step.kind === 'delete') {
+            revision = (await deleteCloudCard(item.cardId, step.table, revision)).datasetRevision;
+          }
+        } catch (error) {
+          await adoptCloudCatalog('Gói sửa đã dừng giữa chừng.').catch(() => undefined);
+          const reason = error instanceof Error ? error.message : 'Lỗi không rõ.';
+          throw new Error(`Dừng ở mục ${index + 1} (${item.cardId}): ${reason} Đã áp dụng ${applied} mục trước đó. Bản sao lưu trước khi sửa: ${backup.id}.`);
+        }
+        catalog = applyContentFixStep(catalog, item, step);
+        if (step.kind === 'skip') skipped += 1;
+        else applied += 1;
+        onProgress?.(index + 1, items.length);
+      }
+      await adoptCloudCatalog(`Đã áp dụng gói sửa (${applied} mục).`);
+      return `Đã áp dụng ${applied} mục${skipped ? `, bỏ qua ${skipped} mục đã có sẵn` : ''}. Bản sao lưu trước khi sửa: ${backup.id}.`;
+    };
+    const result = mutationQueueRef.current.then(run);
+    mutationQueueRef.current = result.then(() => undefined, () => undefined);
+    return result;
   };
 
   // Once a game was started from Setup, the first screen and the end of a game offer it again.
@@ -1636,6 +1630,7 @@ export default function App() {
             onExportCatalog={handleExportCatalog}
             onImportCatalog={handleImportCatalog}
             onCreateCloudBackup={handleCreateCloudBackup}
+            onApplyContentFixes={handleApplyContentFixes}
           />
         </Suspense>
       </div>

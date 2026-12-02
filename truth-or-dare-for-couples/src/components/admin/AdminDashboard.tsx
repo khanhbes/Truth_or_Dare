@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Layers,
   LayoutDashboard,
+  ListChecks,
   Plus,
   SlidersHorizontal,
   SquareDashed,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { CardItem, LuxuryProgressionConfig, ProgressionConfig } from '../../types';
 import type { CatalogSyncStatus } from '../../utils/cloudCatalog';
+import type { ContentFixItem } from '../../utils/contentFixes';
 import type { AdminPlayerStats } from '../../utils/playerSession';
 import { CardCollection, type CardCollectionProps } from '../CardCollection';
 import { ProgressionConfigModal } from '../ProgressionConfigModal';
@@ -33,6 +35,7 @@ import { isCardFrame } from '../../utils/cardFrames';
 import { ADMIN_LOGOUT_PATH, checkAdminSession } from '../../utils/adminSession';
 import { ActionButton, Panel, Stat, formatDateTime, formatRelative } from './adminUi';
 import { AdminAccounts } from './AdminAccounts';
+import { AdminContentFixes } from './AdminContentFixes';
 import { AdminMetrics } from './AdminMetrics';
 import {
   DEFAULT_LUXURY_PROGRESSION_CONFIG,
@@ -42,9 +45,9 @@ import {
   getCardDeck,
 } from '../../utils/progression';
 
-type AdminSection = 'overview' | 'cards' | 'frames' | 'config' | 'players' | 'accounts' | 'metrics' | 'data';
+type AdminSection = 'overview' | 'cards' | 'frames' | 'fixes' | 'config' | 'players' | 'accounts' | 'metrics' | 'data';
 
-const SECTION_IDS: readonly AdminSection[] = ['overview', 'cards', 'frames', 'config', 'players', 'accounts', 'metrics', 'data'];
+const SECTION_IDS: readonly AdminSection[] = ['overview', 'cards', 'frames', 'fixes', 'config', 'players', 'accounts', 'metrics', 'data'];
 
 const SECTION_COPY: Record<AdminSection, { title: string; description: string }> = {
   overview: {
@@ -58,6 +61,10 @@ const SECTION_COPY: Record<AdminSection, { title: string; description: string }>
   frames: {
     title: 'Khung cần điền',
     description: 'Lá bài đã đặt sẵn loại, cấp độ và số sao, chỉ chờ nội dung. Khung chỉ vào game sau khi bạn thay chữ [KHUNG] bằng nội dung thật.',
+  },
+  fixes: {
+    title: 'Gói sửa nội dung',
+    description: 'Thay đổi nội dung thẻ soạn sẵn: xem trước và sau từng lá, chọn rồi áp dụng. Hệ thống sao lưu R2 trước khi lưu.',
   },
   config: {
     title: 'Cấu hình game',
@@ -108,6 +115,8 @@ export interface AdminDashboardProps {
   onExportCatalog: () => Promise<string>;
   onImportCatalog: (file: File) => Promise<string>;
   onCreateCloudBackup: () => Promise<string>;
+  /** Applies the ticked items of a content fix pack (App.handleApplyContentFixes). */
+  onApplyContentFixes: (items: readonly ContentFixItem[], onProgress: (done: number, total: number) => void) => Promise<string>;
 }
 
 const readSectionFromHash = (): AdminSection => {
@@ -237,6 +246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onExportCatalog,
   onImportCatalog,
   onCreateCloudBackup,
+  onApplyContentFixes,
 }) => {
   const [section, setSection] = useState<AdminSection>(readSectionFromHash);
   const [createNonce, setCreateNonce] = useState(0);
@@ -388,6 +398,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'cards', label: 'Thẻ bài', icon: Layers, badge: String(stats.total) },
     { id: 'frames', label: 'Khung cần điền', icon: SquareDashed, badge: stats.frames > 0 ? String(stats.frames) : undefined },
+    { id: 'fixes', label: 'Gói sửa nội dung', icon: ListChecks },
     { id: 'config', label: 'Cấu hình game', icon: SlidersHorizontal, badge: configIssues.length > 0 ? '!' : undefined },
     { id: 'players', label: 'Người chơi', icon: Users, badge: playerStats ? String(playerStats.online) : undefined },
     { id: 'accounts', label: 'Tài khoản', icon: UserCog },
@@ -903,6 +914,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ) : (
               <CardCollection key="frames" {...collectionProps} initialTab="frames" />
             )
+          )}
+          {section === 'fixes' && (
+            <AdminContentFixes cards={cards} connected={sync.connected} busy={busy} onApply={onApplyContentFixes} />
           )}
           {section === 'config' && renderConfig()}
           {section === 'players' && renderPlayers()}

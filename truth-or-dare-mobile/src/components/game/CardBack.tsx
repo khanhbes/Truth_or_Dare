@@ -19,7 +19,8 @@ interface CardBackProps {
 /** The one card back: on the deck, while shuffling, behind every card and for locked cards. */
 export const CardBack: React.FC<CardBackProps> = ({ kind, label, seal, footer, locked = false, height = 300 }) => {
   const standard = kind === 'standard';
-  const brandSize = Math.max(10, height * 0.027);
+  // As on the web (.card-back__brand): never under 12.
+  const brandSize = Math.max(12, height * 0.027);
   const brand = [styles.brand, { fontSize: brandSize, color: standard ? '#d9b84a' : '#f7e7b0' }];
   return (
     <View

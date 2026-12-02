@@ -7,7 +7,7 @@
         "app/game.tsx",
         "state/AppData.tsx"
       ],
-      "webHash": "3463813ba7865aad"
+      "webHash": "4b6e3065f2cc8533"
     },
     "utils/cloudCatalog.ts": {
       "app": [
@@ -122,7 +122,7 @@
       "app": [
         "components/game/FinalChoice.tsx"
       ],
-      "webHash": "d10dfbfaab67d0b1"
+      "webHash": "adc2dc13d173fb1d"
     },
     "components/game/GameHeader.tsx": {
       "app": [
@@ -134,7 +134,7 @@
       "app": [
         "components/game/PairChoice.tsx"
       ],
-      "webHash": "ed5aa33c453e4b4b"
+      "webHash": "4ca243c49817e5e7"
     },
     "components/game/PauseDialog.tsx": {
       "app": [
@@ -170,7 +170,7 @@
       "app": [
         "components/game/TableCard.tsx"
       ],
-      "webHash": "365193480b6ea863"
+      "webHash": "9e54ceb5b4d13155"
     },
     "components/game/TableDeck.tsx": {
       "app": [
@@ -351,6 +351,18 @@
         "components/game/SpellTiles.tsx"
       ],
       "webHash": "22981df1b5a7f445"
+    },
+    "components/CardFace.tsx": {
+      "app": [
+        "components/CardFace.tsx"
+      ],
+      "webHash": "7435411bd4447f23"
+    },
+    "components/GameCard.tsx": {
+      "app": [
+        "components/GameCard.tsx"
+      ],
+      "webHash": "33a4a40480fc848b"
     }
   }
 }

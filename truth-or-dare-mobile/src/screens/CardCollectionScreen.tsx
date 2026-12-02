@@ -2,6 +2,10 @@
  * CardCollectionScreen — Mobile card collection viewer.
  * Supports filtering by type, level, favorites, full text search,
  * locked card states, and detail previews.
+ *
+ * Every card is the card face of the table (GameCard, CardFace) in the same 11:15 frame: the grid
+ * takes as many columns as fit its width with cells of at least MIN_CELL_WIDTH, the detail view
+ * draws the card as large as the window allows (at most the web's 352 × 480).
  */
 import React, { useState, useMemo } from 'react';
 import {
@@ -11,23 +15,27 @@ import {
   Pressable,
   FlatList,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Search,
   ArrowLeft,
-  Heart,
   Lock,
-  Sparkles,
   X,
   BookOpen,
 } from 'lucide-react-native';
-import type { CardItem, CardLevel, CardType } from '@/shared/types';
-import { LEVEL_INFO } from '@/shared/data/cards';
-import { GameCard } from '@/components/GameCard';
+import type { CardItem, CardLevel } from '@/shared/types';
+import { GameCard, getCardHeightForWidth, getCardWidthForHeight } from '@/components/GameCard';
 import { AppModal } from '@/components/AppModal';
 import { compareCollectionCards } from '@/shared/utils/cardOrdering';
-import { COLORS, FONTS, FONT_SIZES } from '@/theme';
+import { COLORS, FONTS } from '@/theme';
+
+/** Narrowest grid cell: chips, a picture box of about 100 and three lines of words. */
+const MIN_CELL_WIDTH = 170;
+const GRID_GAP = 10;
+/** The web's detail card: 22rem wide. */
+const DETAIL_MAX_WIDTH = 352;
 
 type CollectionTab = 'all' | 'truth' | 'dare' | 'favorites' | CardLevel;
 
@@ -40,7 +48,7 @@ export interface CardCollectionScreenProps {
   onBack: () => void;
 }
 
-const TABS: Array<{ id: CollectionTab; label: string; icon?: string }> = [
+const TABS: { id: CollectionTab; label: string; icon?: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'truth', label: 'Sự thật', icon: '💬' },
   { id: 'dare', label: 'Thử thách', icon: '🔥' },
@@ -61,9 +69,26 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
   const [activeTab, setActiveTab] = useState<CollectionTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCard, setSelectedCard] = useState<CardItem | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
+  const viewport = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const unlockedSet = useMemo(() => new Set(unlockedCardIds ?? []), [unlockedCardIds]);
   const isDev = mode === 'developer';
+
+  // Every cell of the grid the same size, in the 11:15 frame.
+  const columns = Math.max(2, Math.floor((gridWidth + GRID_GAP) / (MIN_CELL_WIDTH + GRID_GAP)));
+  const cellWidth = Math.floor((gridWidth - GRID_GAP * (columns - 1)) / columns);
+  const cellHeight = getCardHeightForWidth(cellWidth);
+
+  // The detail card as large as the window allows, inside AppModal's padding; the close button
+  // sits on its corner.
+  const detailRoomHeight = viewport.height - insets.top - insets.bottom - 24 - 16;
+  const detailRoomWidth = viewport.width - insets.left - insets.right - 32 - 24;
+  const detailWidth = Math.max(
+    160,
+    Math.min(DETAIL_MAX_WIDTH, detailRoomWidth, getCardWidthForHeight(detailRoomHeight)),
+  );
 
   const filteredCards = useMemo(() => {
     let list = [...cards].sort(compareCollectionCards);
@@ -99,7 +124,7 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
 
     if (!isUnlocked) {
       return (
-        <View style={styles.lockedCard}>
+        <View style={[styles.lockedCard, { width: cellWidth, height: cellHeight }]}>
           <Lock size={24} color="rgba(255, 107, 157, 0.4)" />
           <Text style={styles.lockedNumber}>#{index + 1}</Text>
           <Text style={styles.lockedText}>Mở khóa qua quá trình chơi</Text>
@@ -108,15 +133,14 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
     }
 
     return (
-      <View style={styles.cardWrapper}>
-        <GameCard
-          card={item}
-          size="sm"
-          isFavorited={isFav}
-          onToggleFavorite={onToggleFavorite}
-          onPress={() => setSelectedCard(item)}
-        />
-      </View>
+      <GameCard
+        card={item}
+        width={cellWidth}
+        variant="grid"
+        isFavorited={isFav}
+        onToggleFavorite={onToggleFavorite}
+        onPress={() => setSelectedCard(item)}
+      />
     );
   };
 
@@ -185,23 +209,32 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
         />
       </View>
 
-      {/* Cards List */}
-      <FlatList
-        data={filteredCards}
-        keyExtractor={(item) => item.id}
-        renderItem={renderCardItem}
-        numColumns={4}
-        columnWrapperStyle={styles.cardsRow}
-        contentContainerStyle={styles.cardsList}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <BookOpen size={40} color="rgba(255, 107, 157, 0.4)" />
-            <Text style={styles.emptyTitle}>Không tìm thấy thẻ nào</Text>
-            <Text style={styles.emptySub}>Thử tìm kiếm với từ khóa khác</Text>
-          </View>
-        }
-      />
+      {/* Cards List: as many columns as fit, every cell the same size. */}
+      <View style={styles.grid} onLayout={(event) => setGridWidth(Math.floor(event.nativeEvent.layout.width))}>
+        {gridWidth > 0 && (
+          <FlatList
+            // A new column count needs a new list (FlatList cannot change numColumns in place).
+            key={`columns-${columns}`}
+            testID="collection-grid"
+            data={filteredCards}
+            keyExtractor={(item) => item.id}
+            renderItem={renderCardItem}
+            numColumns={columns}
+            columnWrapperStyle={styles.cardsRow}
+            contentContainerStyle={styles.cardsList}
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={columns * 3}
+            windowSize={7}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <BookOpen size={40} color="rgba(255, 107, 157, 0.4)" />
+                <Text style={styles.emptyTitle}>Không tìm thấy thẻ nào</Text>
+                <Text style={styles.emptySub}>Thử tìm kiếm với từ khóa khác</Text>
+              </View>
+            }
+          />
+        )}
+      </View>
       </View>
 
       {/* Detail Preview Modal */}
@@ -211,18 +244,23 @@ export const CardCollectionScreen: React.FC<CardCollectionScreenProps> = ({
           onRequestClose={() => setSelectedCard(null)}
           dismissOnBackdrop
         >
-          <View style={styles.previewCardBox}>
+          <View testID="collection-detail" style={{ width: detailWidth }}>
             <GameCard
               card={selectedCard}
-              size="lg"
+              width={detailWidth}
+              variant="detail"
               isFavorited={favorites.includes(selectedCard.id)}
               onToggleFavorite={onToggleFavorite}
             />
             <Pressable
+              testID="collection-detail-close"
+              accessibilityRole="button"
+              accessibilityLabel="Đóng chi tiết lá bài"
               onPress={() => setSelectedCard(null)}
+              hitSlop={8}
               style={styles.closePreviewBtn}
             >
-              <Text style={styles.closePreviewText}>Đóng xem trước</Text>
+              <X size={16} color={COLORS.neutral300} />
             </Pressable>
           </View>
         </AppModal>
@@ -318,23 +356,20 @@ const styles = StyleSheet.create({
     color: '#ffe4e6',
     fontFamily: FONTS.bodySemiBold,
   },
-  cardsList: {
+  grid: {
     flex: 1,
+    minWidth: 0,
+  },
+  cardsList: {
+    flexGrow: 1,
     paddingBottom: 40,
   },
   cardsRow: {
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 8,
-  },
-  cardWrapper: {
-    flex: 1,
-    maxWidth: '24%' as unknown as number,
+    justifyContent: 'flex-start',
+    gap: GRID_GAP,
+    marginBottom: GRID_GAP,
   },
   lockedCard: {
-    flex: 1,
-    maxWidth: '24%' as unknown as number,
-    minHeight: 130,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 107, 157, 0.15)',
@@ -351,7 +386,7 @@ const styles = StyleSheet.create({
   },
   lockedText: {
     fontFamily: FONTS.bodyRegular,
-    fontSize: 10,
+    fontSize: 12,
     color: COLORS.neutral500,
     textAlign: 'center',
     marginTop: 4,
@@ -373,26 +408,24 @@ const styles = StyleSheet.create({
     color: COLORS.neutral400,
     marginTop: 4,
   },
-  previewCardBox: {
-    width: '100%',
-    maxWidth: 560,
-    alignItems: 'center',
-  },
   collectionBody: {
     flex: 1,
     flexDirection: 'row',
     minHeight: 0,
   },
+  // On the card's corner, as on the web.
   closePreviewBtn: {
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  closePreviewText: {
-    fontFamily: FONTS.bodyMedium,
-    fontSize: 12,
-    color: '#fff',
+    position: 'absolute',
+    top: -12,
+    right: -12,
+    zIndex: 5,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#262626',
+    borderWidth: 1,
+    borderColor: '#525252',
   },
 });

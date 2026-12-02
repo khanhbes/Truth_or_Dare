@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react';
+import { ChevronDown, EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react';
 import type { CardItem } from '../../types';
 import type { CardFeedbackKind } from '../../utils/cardFeedback';
 import { LEVEL_INFO } from '../../data/cards';
-import { CARD_DENSITY_ICON_SCALE, getCardDensity, getCardTextScale } from '../../utils/cardDensity';
 import { TIMER_EXTENSIONS, getTimerPhase } from '../../utils/cardTimer';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '../../utils/progression';
 import { DURATION, EASE_IN_OUT, EASE_OUT } from '../../utils/motionTokens';
-import { autoAssignIcon, getCardIcon } from '../CardIcons';
+import { CardArt, CardWords } from '../CardFace';
 import { useCardContentFit } from '../useCardContentFit';
 import { CardBack } from './CardBack';
 import { CardFeedbackMenu } from './CardFeedbackMenu';
@@ -105,21 +104,9 @@ export const TableCard: React.FC<TableCardProps> = ({
   const isMythic = isPosition && card.position?.rarity === 'mythic';
   const level = LEVEL_INFO[card.level];
   const stars = isPosition ? derivePositionDifficultyStars(card) : deriveDifficultyStars(card);
-  const adminTextScale = Math.min(1.5, Math.max(0.75, card.appearance?.textScale ?? 1));
-  const adminIconScale = Math.min(1.8, Math.max(0.5, card.appearance?.iconScale ?? 1));
-  const iconTextGap = Math.min(48, Math.max(0, card.appearance?.iconTextGap ?? 8));
-  const density = getCardDensity(card);
-  const contentPx = 16 * adminTextScale * getCardTextScale(card);
-  const hintPx = (density === 'dense' ? 12 : 13) * adminTextScale;
   const badgeSize = { fontSize: cardUnit(12, 12) };
-  // CSS sizes the icon box from --icon-scale, so the box matches the drawn icon
-  // and the gap below it is exactly iconTextGap (no overlap with the text).
-  const iconStyle = {
-    '--icon-scale': adminIconScale * CARD_DENSITY_ICON_SCALE[density],
-    marginBottom: cardUnit(density === 'dense' ? Math.min(iconTextGap, 6) : iconTextGap),
-  } as React.CSSProperties;
+  // The picture box keeps its size on every card; long words shrink a little, then scroll.
   const { ref: scrollRef, hasMoreBelow } = useCardContentFit<HTMLDivElement>(`${card.id}|${revealed}|${flipped}|${clothingNote ?? ''}|${eventNote?.text ?? ''}`);
-  const LineIcon = card.customImage ? null : getCardIcon(card.icon || autoAssignIcon(card.content));
   const timeUp = timer?.seconds === 0;
   const showTimer = timer !== null && revealed && !isFinal;
   // The last ten seconds glow and beat; the last five turn red (cardTimer.getTimerPhase).
@@ -174,8 +161,8 @@ export const TableCard: React.FC<TableCardProps> = ({
             </>
           )}
 
-          <div className="table-card__body">
-            <div className="table-card__top">
+          <div className="card-face__body">
+            <div className="table-card__top card-face__top">
               <div className="table-card__chips flex min-w-0 flex-wrap items-center gap-1">
                 {isPosition ? (
                   <span style={badgeSize} className="rounded-full border border-[#e2c275]/45 bg-[#e2c275]/10 px-2.5 py-1 font-bold text-[#f7e7b0]">
@@ -224,55 +211,39 @@ export const TableCard: React.FC<TableCardProps> = ({
               </div>
             </div>
 
-            <div
-              ref={scrollRef}
-              data-more={hasMoreBelow ? 'true' : undefined}
-              className="card-fit-area card-scroll-area flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain py-2 text-center"
-            >
-              {!revealed ? (
-                <div className="my-auto flex flex-col items-center px-3">
-                  <EyeOff className="mb-3 h-10 w-10 text-amber-300/85" aria-hidden="true" />
-                  <p style={{ fontSize: cardUnit(15, 14) }} className="max-w-xs leading-relaxed text-neutral-200">{revealHint}</p>
-                </div>
-              ) : (
-                <div className={`table-card__content my-auto flex flex-col items-center ${isPosition ? 'position-content-reveal' : ''}`}>
-                  {card.customImage ? (
-                    <div data-card-icon style={iconStyle} className={`card-icon-wrapper-lg card-custom-icon-wrapper ${isMythic ? 'mythic-icon-aura' : ''}`}>
-                      <img src={card.customImage} alt="" className="card-custom-icon h-full w-full object-contain" />
-                    </div>
-                  ) : LineIcon ? (
-                    <div data-card-icon style={iconStyle} className={`card-icon-wrapper-lg card-icon-color ${isMythic ? 'mythic-icon-aura' : ''}`}>
-                      <LineIcon className="h-full w-full" />
-                    </div>
-                  ) : null}
-
-                  {eventNote && (
-                    <p role="note" data-field="event-note" style={badgeSize} className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-200/45 bg-amber-300/15 px-3 py-1.5 font-bold text-amber-50">
-                      {eventNote.kind === 'blindfold' ? <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" /> : <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                      {eventNote.text}
-                    </p>
-                  )}
-                  {clothingNote && (
-                    <p role="note" style={badgeSize} className="mb-3 inline-flex items-center gap-2 rounded-full border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-bold text-rose-50">
-                      <Shirt className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {clothingNote}
-                    </p>
-                  )}
-                  <p
-                    style={{ fontSize: `max(14px, calc(${contentPx.toFixed(2)} * var(--text-shrink, 1) * 100cqh / 480))` }}
-                    className={`max-w-[34ch] font-medium text-white ${density === 'dense' ? 'text-pretty leading-normal' : 'text-balance leading-relaxed'}`}
-                  >
-                    {card.content}
-                  </p>
-                  {card.hint && (
-                    <p
-                      style={{ fontSize: `max(12px, calc(${hintPx.toFixed(2)} * var(--text-shrink, 1) * 100cqh / 480))` }}
-                      className={`${density === 'normal' ? 'mt-3' : 'mt-2'} max-w-[40ch] text-balance italic text-rose-200/95`}
-                    >
-                      Gợi ý: {card.hint}
-                    </p>
-                  )}
-                </div>
+            <div className="card-face__scroll">
+              <div
+                key={revealed ? 'open' : 'closed'}
+                ref={scrollRef}
+                data-more={hasMoreBelow ? 'true' : undefined}
+                className={`card-face__main card-scroll-area ${revealed ? `table-card__content${isPosition ? ' position-content-reveal' : ''}` : ''}`}
+              >
+                {!revealed ? (
+                  <div className="my-auto flex flex-col items-center px-3">
+                    <EyeOff className="mb-3 h-10 w-10 text-amber-300/85" aria-hidden="true" />
+                    <p style={{ fontSize: cardUnit(15, 14) }} className="max-w-xs leading-relaxed text-neutral-200">{revealHint}</p>
+                  </div>
+                ) : (
+                  <>
+                    <CardArt card={card} mythic={isMythic} />
+                    {eventNote && (
+                      <p role="note" data-field="event-note" style={badgeSize} className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-200/45 bg-amber-300/15 px-3 py-1.5 font-bold text-amber-50">
+                        {eventNote.kind === 'blindfold' ? <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" /> : <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        {eventNote.text}
+                      </p>
+                    )}
+                    {clothingNote && (
+                      <p role="note" style={badgeSize} className="mt-2 inline-flex items-center gap-2 rounded-full border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-bold text-rose-50">
+                        <Shirt className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {clothingNote}
+                      </p>
+                    )}
+                    <CardWords card={card} />
+                  </>
+                )}
+              </div>
+              {hasMoreBelow && (
+                <span className="card-face__more" aria-hidden="true"><ChevronDown className="h-4 w-4" /></span>
               )}
             </div>
 

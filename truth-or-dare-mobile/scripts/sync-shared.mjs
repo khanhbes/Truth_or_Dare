@@ -28,6 +28,7 @@ const MANIFEST = join(SHARED, 'sync-manifest.json');
 const SYNCED = [
   'types.ts',
   'components/outfitGeometry.ts',
+  'data/cardArtBoxes.ts',
   'data/cards.ts',
   'data/eventDice.ts',
   'data/eventQuestions.ts',
@@ -43,8 +44,8 @@ const SYNCED = [
   'data/tableRules.ts',
   'data/welcomeGuide.ts',
   'utils/accountCatalog.ts',
-  'utils/cardDensity.ts',
   'utils/cardDirector.ts',
+  'utils/cardFace.ts',
   'utils/cardFeedback.ts',
   'utils/cardFrames.ts',
   'utils/cardOrdering.ts',
@@ -167,7 +168,8 @@ const imageCopies = () => [...readWeb('components/CardIcons.tsx').matchAll(IMAGE
  * Web files the app keeps its own version of: web path → the app files that follow it (relative
  * to the app's src/). They cannot run here unchanged (IndexedDB, Blob, the DOM, Tailwind) or are
  * drawn again for a landscape phone; their logic and words follow the web.
- * Web only, not listed: the Admin pages, adminSession, useTableShortcuts and the CSS files.
+ * Web only, not listed: the Admin pages, adminSession, contentFixes and deckAudit (Admin and the
+ * content scripts), useTableShortcuts and the CSS files.
  */
 const APP_OWNED = {
   'App.tsx': ['app/index.tsx', 'app/setup.tsx', 'app/game.tsx', 'state/AppData.tsx'],
@@ -179,6 +181,9 @@ const APP_OWNED = {
   // The same drawing (the garments are converted, see CONVERTED), the motion redone in Reanimated.
   'components/OutfitFigure.tsx': ['components/OutfitFigure.tsx'],
   'components/GameTable.tsx': ['screens/GameTable.tsx'],
+  // One card face for every card (utils/cardFace.ts): the table, the Collection and its detail view.
+  'components/CardFace.tsx': ['components/CardFace.tsx'],
+  'components/GameCard.tsx': ['components/GameCard.tsx'],
   'components/RulesModal.tsx': ['components/RulesModal.tsx'],
   // The moving pictures of the rules, redone in Reanimated with the same timing.
   'components/rules/ruleIllustrations.tsx': ['components/rules/RuleArt.tsx'],

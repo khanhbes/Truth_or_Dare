@@ -1586,6 +1586,9 @@ const ICON_IMAGES: Record<string, number> = {
   position_have_sex_art: haveSexMythicImage,
 };
 
+/** The file of an illustrated couple picture, by icon name; undefined for a line icon. */
+export const getCardArtSource = (iconName?: string) => (iconName ? ICON_IMAGES[iconName] : undefined);
+
 /** Loads and decodes a card's picture ahead of time, so turning it over never waits for it. */
 export function preloadCardArt(card: { customImage?: string; icon?: string; content: string }): void {
   const source = card.customImage || ICON_IMAGES[card.icon || autoAssignIcon(card.content)];

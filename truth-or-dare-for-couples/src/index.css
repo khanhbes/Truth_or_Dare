@@ -495,7 +495,7 @@
   filter: drop-shadow(0 0 12px rgba(215, 177, 255, 0.34));
 }
 
-.card-position-rare .mythic-icon-aura .card-custom-icon {
+.card-position-rare .mythic-icon-aura :is(.card-custom-icon, .card-art__picture) {
   filter: brightness(1.02) saturate(0.96);
 }
 
@@ -551,7 +551,7 @@
   .card-position-rare .mythic-icon-aura,
   .card-position-rare .mythic-icon-aura::before,
   .card-position-rare .mythic-icon-aura svg,
-  .card-position-rare .mythic-icon-aura .card-custom-icon,
+  .card-position-rare .mythic-icon-aura :is(.card-custom-icon, .card-art__picture),
   .avatar-menu,
   .animate-float-slow,
   .input-shimmer::placeholder { animation: none; }
@@ -572,55 +572,282 @@
   z-index: 3;
 }
 
-/* ===== One card size =====
-   Every card keeps the same 11:15 frame: on the table its height follows the
-   window (see components/game/game-table.css), in the collection the grid sets
-   the width. Long texts get a denser layout instead of a taller card. */
+/* ===== One card face (utils/cardFace.ts, components/CardFace.tsx) =====
+   Every card keeps the same 11:15 frame: on the table its height follows the window (see
+   components/game/game-table.css), in the collection the grid sets the width. The card is a size
+   container and everything inside follows its height (100cqh), so a small card is the same card
+   drawn smaller: the same picture box on every card (40% of the height, the full inner width),
+   the words in four sizes by their length, never under 12px. Long words scroll (table, detail)
+   or fade out (collection grid); the picture box never shrinks. */
 .card-ratio {
   aspect-ratio: 11 / 15;
 }
 
-/* Card body inside a fixed frame. The icon gives up room first: the
-   useCardContentFit hook sets --icon-max so the text fits; custom images keep
-   their width cap and only lose height (object-fit keeps the art whole). */
-.card-fit-area [data-card-icon] {
-  max-height: var(--icon-max, none);
-}
-
-.card-fit-area [data-card-icon]:not(.card-custom-icon-wrapper) {
-  max-width: var(--icon-max, none);
-}
-
-/* Grid cards (there can be hundreds) are not measured: the icon never takes
-   more than part of the content area's height, the text is clamped by lines. */
-.card-fit-static {
+.card-face {
   container-type: size;
 }
 
-.card-fit-static [data-card-icon] {
-  min-height: 1.5rem;
-  max-height: 38cqh;
-  flex: 0 1 auto;
+.card-face__body {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: calc(20 * 100cqh / 480) calc(22 * 100cqh / 480) calc(18 * 100cqh / 480);
 }
 
-.card-fit-static [data-card-icon]:not(.card-custom-icon-wrapper) {
-  max-width: 38cqh;
+.card-face__top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+  padding-bottom: calc(10 * 100cqh / 480);
 }
 
-/* As many lines as the card has room for. */
-.card-grid-text {
-  display: -webkit-box;
+/* Narrow cards (the collection on a phone): the chips keep one row, the mood keeps its icon. */
+@container (max-width: 18.5rem) {
+  .card-face__chips {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .card-face__chips > span {
+    flex: none;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+
+  .card-face__chips > span:first-child {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container (max-width: 15.5rem) {
+  .card-face__level-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The picture, the notes and the words, one scroll when the words are long. */
+.card-face__scroll {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.card-face__main {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-top: calc(10 * 100cqh / 480);
+  text-align: center;
+}
+
+/* The picture box: 40% of the card's height and its full inner width, on every card. The
+   sizes are lengths of the card (cqw/cqh), kept as custom properties so the picture inside can be
+   placed with them; the choices of two and of the last card give the box their own size. */
+.card-face,
+.table-card__side {
+  --art-box-w: calc(100cqw - 44 * 100cqh / 480);
+  --art-box-h: 40cqh;
+}
+
+/* Small cards on the table and in the detail view (phones) keep the same chips, line and
+   countdown, so the words get more room: a smaller picture box, the same on every card of that
+   height (utils/cardFace.ts, getCardArtShare). The collection grid keeps 40%. */
+@container (height < 25rem) {
+  :is(.table-card__side, .card-face--detail) .card-art {
+    --art-box-h: 34cqh;
+  }
+}
+
+@container (height < 21.25rem) {
+  :is(.table-card__side, .card-face--detail) .card-art {
+    --art-box-h: 24cqh;
+  }
+}
+
+/* Not a container and not a stacking context of its own: the pictures blend (screen) with the
+   card behind them. */
+.card-art {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: var(--art-box-w);
+  height: var(--art-box-h);
+  place-items: center;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 
-@container (min-height: 11rem) {
-  .card-grid-text { -webkit-line-clamp: 4; }
+/* Only the visible part of the picture (data/cardArtBoxes.ts) is fitted to the box: it fills 94%
+   of the box on its limiting side, centred; its transparent margins fall outside the box. */
+.card-art__picture {
+  --art-fill: .94;
+  --art-w: min(
+    calc(var(--art-fill) * var(--art-box-w) / var(--art-width)),
+    calc(var(--art-fill) * var(--art-box-h) * var(--art-aspect) / var(--art-height))
+  );
+  position: absolute;
+  top: calc(var(--art-box-h) / 2 - (var(--art-top) + var(--art-height) / 2) * var(--art-w) / var(--art-aspect));
+  left: calc(var(--art-box-w) / 2 - (var(--art-left) + var(--art-width) / 2) * var(--art-w));
+  width: var(--art-w);
+  max-width: none;
+  height: calc(var(--art-w) / var(--art-aspect));
+  max-height: none;
+  border: 0;
+  background: transparent;
+  mix-blend-mode: screen;
+  user-select: none;
 }
 
-@container (min-height: 14rem) {
-  .card-grid-text { -webkit-line-clamp: 5; }
+/* A picture that was not measured (a new upload) is fitted whole. */
+.card-art__picture--whole {
+  top: 3%;
+  left: 3%;
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+}
+
+.card-art__icon {
+  width: calc(var(--art-box-h) * .58);
+  height: calc(var(--art-box-h) * .58);
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+/* Position cards without a picture of their own. */
+.card-art__emblem {
+  color: #e2c275;
+  font-size: calc(var(--art-box-h) * .42);
+  line-height: 1;
+  text-shadow: 0 0 calc(var(--art-box-h) * .12) rgba(226, 194, 117, .45);
+}
+
+.card-position-rare .card-art__emblem {
+  color: #f4e8ff;
+  text-shadow: 0 0 calc(var(--art-box-h) * .12) rgba(232, 164, 140, .5);
+}
+
+/* The words take the rest of the card and stay centred in it; when they need more room they
+   grow and the card body scrolls (auto margins centre without ever cutting the top). */
+.card-face__words {
+  display: flex;
+  width: 100%;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(10 * 100cqh / 480);
+}
+
+.card-face__content {
+  max-width: 34ch;
+  margin-top: auto;
+  color: #fff;
+  font-size: max(var(--card-text-min, 12px), calc(var(--card-text-px, 17) * var(--text-shrink, 1) * 100cqh / 480));
+  font-weight: 500;
+  line-height: var(--card-line, 1.45);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.card-face__words[data-card-text='long'] .card-face__content,
+.card-face__words[data-card-text='longest'] .card-face__content {
+  text-wrap: pretty;
+}
+
+.card-face__hint {
+  max-width: 40ch;
+  margin-top: calc(8 * 100cqh / 480);
+  color: rgba(254, 205, 211, .95);
+  font-size: max(var(--card-text-min, 12px), calc(var(--card-hint-px, 13.6) * var(--text-shrink, 1) * 100cqh / 480));
+  font-style: italic;
+  line-height: 1.4;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.card-face__words > :last-child {
+  margin-bottom: auto;
+}
+
+/* More words below: a small arrow over the faded edge. */
+.card-face__more {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: grid;
+  width: 1.75rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, .45);
+  color: #fde68a;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+/* Collection grid: no scrolling in a grid of hundreds of cards; long words fade out at the bottom
+   and the detail view shows them whole. */
+.card-face--grid .card-face__main {
+  overflow: hidden;
+}
+
+.card-face--grid .card-face__words {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+}
+
+/* Stars, who plays it and the countdown, under the words in the collection. */
+.card-face__meta {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: calc(8 * 100cqh / 480);
+  color: #e5e5e5;
+  font-size: max(12px, calc(12 * 100cqh / 480));
+}
+
+.card-face__meta > span {
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, .035);
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.card-face__meta > .card-face__stars {
+  border-color: rgba(252, 211, 77, .25);
+  background: rgba(252, 211, 77, .08);
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.card-face__meta > .card-face__timer {
+  border-color: transparent;
+  background: transparent;
+  color: #fde68a;
 }
 
 /* Cells of the collection are skipped while off screen, which clips them to their
@@ -666,75 +893,7 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
 }
 
-/* Card icon wrapper.
-   Size = base × artwork factor × the card's iconScale (set inline as --icon-scale),
-   so the layout box always matches what is drawn and the icon can never spill
-   over the card text, whatever scale the admin picks. */
-.card-icon-wrapper,
-.card-icon-wrapper-lg,
-.card-icon-wrapper-sm {
-  --icon-base: 72px;
-  width: calc(var(--icon-base) * var(--icon-art, 1) * var(--icon-scale, 1));
-  height: calc(var(--icon-base) * var(--icon-art, 1) * var(--icon-scale, 1));
-  transition: width 200ms ease, height 200ms ease;
-}
-
-.card-icon-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
-  filter: drop-shadow(0 0 8px currentColor);
-}
-
-.card-icon-wrapper-lg {
-  --icon-base: 96px;
-}
-
-/* Grid cards: the icon follows the card's width (container: .card-fit-static). */
-.card-icon-wrapper-sm {
-  --icon-base: clamp(48px, 26cqw, 96px);
-}
-
-/* Illustrated couple art carries transparent padding, so it is drawn at 142%
-   of a line icon. Grow the box instead of letting the image overflow it. */
-:is(.card-icon-wrapper, .card-icon-wrapper-lg, .card-icon-wrapper-sm):has(.generated-couple-icon) {
-  --icon-art: 1.42;
-}
-
-:is(.card-icon-wrapper, .card-icon-wrapper-lg, .card-icon-wrapper-sm) .generated-couple-icon {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card-icon-wrapper,
-  .card-icon-wrapper-lg,
-  .card-icon-wrapper-sm { transition: none; }
-}
-
-/* Uploaded bitmap icons need more presence than line-based SVGs. */
-.card-custom-icon-wrapper {
-  --icon-base: 92px;
-  max-width: 42%;
-  filter: none;
-  overflow: visible;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.card-icon-wrapper-sm.card-custom-icon-wrapper {
-  --icon-base: clamp(68px, 34cqw, 124px);
-  max-width: 48%;
-}
-
-.card-icon-wrapper-lg.card-custom-icon-wrapper {
-  --icon-base: 124px;
-  max-width: 46%;
-}
-
+/* The bundled couple pictures as small icons (the editor's icon picker). */
 .card-custom-icon {
   border: 0;
   outline: 0;

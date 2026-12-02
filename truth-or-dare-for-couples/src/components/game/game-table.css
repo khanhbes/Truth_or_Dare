@@ -677,10 +677,10 @@
   overflow-y: auto;
 }
 
-.pair-card__art {
-  width: clamp(3.5rem, 13svh, 6.5rem);
-  height: clamp(3.5rem, 13svh, 6.5rem);
-  object-fit: contain;
+/* Both cards draw their picture in one box of the same size (index.css, .card-art). */
+.pair-card {
+  --art-box-h: clamp(3.25rem, 11svh, 5.5rem);
+  --art-box-w: calc(var(--art-box-h) * 1.6);
 }
 
 .pair-card__text {
@@ -692,21 +692,6 @@
   text-wrap: pretty;
 }
 
-/* Longer texts give up some size and some of the picture instead of scrolling. */
-.pair-card[data-density='compact'] .pair-card__art {
-  width: clamp(3.25rem, 11svh, 5.5rem);
-  height: clamp(3.25rem, 11svh, 5.5rem);
-}
-
-.pair-card[data-density='dense'] .pair-card__art {
-  width: clamp(3rem, 8.5svh, 4.5rem);
-  height: clamp(3rem, 8.5svh, 4.5rem);
-}
-
-.pair-card[data-density='dense'] .pair-card__text {
-  max-width: 42ch;
-  font-size: clamp(.875rem, 1.95svh, .9375rem);
-}
 
 .pair-card__choose {
   min-height: 2.9rem;
@@ -1011,25 +996,8 @@
   transform: rotateY(180deg);
 }
 
-.table-card__body {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  padding: calc(20 * 100cqh / 480) calc(22 * 100cqh / 480) calc(18 * 100cqh / 480);
-}
-
-.table-card__top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, .12);
-  padding-bottom: calc(10 * 100cqh / 480);
-}
-
+/* The body, the chips row, the picture box and the words: the card face shared with the
+   collection (index.css, .card-face__*). */
 .table-card__turn {
   flex: none;
   padding-top: calc(8 * 100cqh / 480);
@@ -1394,11 +1362,10 @@
   box-shadow: 0 20px 50px rgba(0, 0, 0, .5), 0 0 34px rgba(226, 194, 117, .14);
 }
 
-.final-card__art {
-  width: 46%;
-  max-height: 46%;
-  aspect-ratio: 1;
-  object-fit: contain;
+/* The picture box of the three last cards: the same on each (index.css, .card-art). */
+.final-card__side--front {
+  --art-box-w: calc(var(--final-h) * 11 / 15 - 1.8rem);
+  --art-box-h: calc(var(--final-h) * .44);
 }
 
 .final-card__title {
@@ -1812,6 +1779,7 @@ html[data-dialog-open] .game-header *::after {
   }
 
   .final-card__side--front {
+    --art-box-w: calc(var(--final-h) * 11 / 15 - 1rem);
     gap: .35rem;
     padding: .5rem;
   }
@@ -1829,9 +1797,8 @@ html[data-dialog-open] .game-header *::after {
     max-height: none;
   }
 
-  .pair-card__art {
-    width: 3.5rem;
-    height: 3.5rem;
+  .pair-card {
+    --art-box-h: 3.5rem;
   }
 }
 
@@ -1937,7 +1904,7 @@ html[data-dialog-open] .game-header *::after {
 
   /* Two cards to choose from: the type icon goes (the chips say it), a picture stays, so the
      first card's "Chọn lá này" is in the window. */
-  .pair-card__art:not(img) {
+  .pair-card .card-art:is([data-card-art='icon'], [data-card-art='emblem']) {
     display: none;
   }
 
