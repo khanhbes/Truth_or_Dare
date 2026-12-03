@@ -40,6 +40,7 @@ import {
 import { AppModal } from '@/components/AppModal';
 import { toggleDarkRoom, useDarkRoom } from '@/shared/utils/darkRoom';
 import { FONTS } from '@/theme';
+import { SURPRISE_TEXT, fillSurpriseText } from '@/shared/data/surpriseCopy';
 import { useSmallPrint } from './tableStyles';
 
 interface GameHeaderProps {
@@ -64,6 +65,8 @@ interface GameHeaderProps {
   blindfoldNext?: boolean;
   /** Biến tấu: the table rule in force, shown in place of the hint under Tim Hồng. */
   tableRule?: { text: string; turnsLeft: number } | null;
+  /** Quà & bất ngờ: cards done in a row (Chuỗi lửa); shown from two on. */
+  streak?: number;
   locked: boolean;
   isMuted: boolean;
   /** False while the app has no sound files: then there is nothing to switch. */
@@ -143,6 +146,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   doubleNext,
   blindfoldNext = false,
   tableRule = null,
+  streak = 0,
   locked,
   isMuted,
   hasSound,
@@ -225,7 +229,15 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         <Text style={styles.avatar}>{player.avatar}</Text>
         <View style={styles.turnText}>
           <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
-          <Text style={[styles.round, small(12)]}>Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}</Text>
+          <Text style={[styles.round, small(12)]}>
+            Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}
+            {/* Chuỗi lửa (utils/surprises.ts): cards done in a row, from two on. */}
+            {streak >= 2 && (
+              <Text testID="header-streak" style={styles.streak} accessibilityLabel={fillSurpriseText(SURPRISE_TEXT.streakLabel, { n: streak })}>
+                {' · '}{fillSurpriseText(SURPRISE_TEXT.streakChip, { n: streak })}
+              </Text>
+            )}
+          </Text>
         </View>
       </View>
 
@@ -390,6 +402,7 @@ const styles = StyleSheet.create({
   turnText: { flex: 1 },
   playerName: { fontFamily: FONTS.serifBold, fontSize: 16, color: '#fff' },
   round: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: '#d4d4d4' },
+  streak: { fontFamily: FONTS.bodyBold, color: '#fdba74' },
   progress: { flex: 1, minWidth: 120 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: '#f5f5f5', flexShrink: 0 },

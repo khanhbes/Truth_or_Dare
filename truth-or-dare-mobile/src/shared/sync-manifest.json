@@ -26,7 +26,7 @@
       "app": [
         "screens/GameTable.tsx"
       ],
-      "webHash": "9f309e88bc8d43f1"
+      "webHash": "49afd3d52be62c69"
     },
     "components/RulesModal.tsx": {
       "app": [
@@ -62,13 +62,13 @@
       "app": [
         "components/dialogs/PenaltyPrompt.tsx"
       ],
-      "webHash": "6b2286bd1bc3508c"
+      "webHash": "79bd5b181acc0de3"
     },
     "components/SummaryModal.tsx": {
       "app": [
         "components/SummaryModal.tsx"
       ],
-      "webHash": "10c7640b4955f3e5"
+      "webHash": "d5a29b4030114bf1"
     },
     "components/GarmentRemovalDialog.tsx": {
       "app": [
@@ -110,7 +110,7 @@
       "app": [
         "components/game/EventTurn.tsx"
       ],
-      "webHash": "53c2c7273c9aff96"
+      "webHash": "fefbafb09a00978e"
     },
     "components/game/FamilyPicker.tsx": {
       "app": [
@@ -128,7 +128,7 @@
       "app": [
         "components/game/GameHeader.tsx"
       ],
-      "webHash": "2f634d47a9df545b"
+      "webHash": "b14def1b746506ae"
     },
     "components/game/PairChoice.tsx": {
       "app": [
@@ -164,13 +164,13 @@
       "app": [
         "components/game/TableActions.tsx"
       ],
-      "webHash": "37c8ae61072df42e"
+      "webHash": "526a3c8e1a5aca5e"
     },
     "components/game/TableCard.tsx": {
       "app": [
         "components/game/TableCard.tsx"
       ],
-      "webHash": "9e54ceb5b4d13155"
+      "webHash": "9899b29b4c1fd3f9"
     },
     "components/game/TableDeck.tsx": {
       "app": [
@@ -236,7 +236,7 @@
       "app": [
         "components/WelcomeTour.tsx"
       ],
-      "webHash": "7796dc0c3ee81372"
+      "webHash": "149609c7c325400e"
     },
     "utils/audio.ts": {
       "app": [
@@ -284,13 +284,13 @@
       "app": [
         "components/rules/RuleBlocks.tsx"
       ],
-      "webHash": "3a92fe5d435beaf2"
+      "webHash": "6c45c595e142377c"
     },
     "components/welcome/WelcomeArt.tsx": {
       "app": [
         "components/welcome/WelcomeArt.tsx"
       ],
-      "webHash": "672a946487a3e90b"
+      "webHash": "926defb83ee12f38"
     },
     "components/welcome/welcome.css": {
       "app": [
@@ -302,13 +302,13 @@
       "app": [
         "screens/SetupScreen.tsx"
       ],
-      "webHash": "53d26240ead20e5c"
+      "webHash": "367c97aa6ce97fe1"
     },
     "components/setup/SetupPages.tsx": {
       "app": [
         "components/setup/SetupPages.tsx"
       ],
-      "webHash": "c967036d68a5f7b5"
+      "webHash": "2e23ffd0f25adaeb"
     },
     "components/setup/SetupSteps.tsx": {
       "app": [
@@ -356,13 +356,31 @@
       "app": [
         "components/CardFace.tsx"
       ],
-      "webHash": "7435411bd4447f23"
+      "webHash": "d284ff66c0be03cb"
     },
     "components/GameCard.tsx": {
       "app": [
         "components/GameCard.tsx"
       ],
       "webHash": "33a4a40480fc848b"
+    },
+    "components/game/GiftBox.tsx": {
+      "app": [
+        "components/game/GiftBox.tsx"
+      ],
+      "webHash": "bdc552eea88bd6c1"
+    },
+    "components/game/LuckyWheel.tsx": {
+      "app": [
+        "components/game/LuckyWheel.tsx"
+      ],
+      "webHash": "08120ba833b9fd3f"
+    },
+    "components/game/StarBet.tsx": {
+      "app": [
+        "components/game/StarBet.tsx"
+      ],
+      "webHash": "621785f2831091cd"
     }
   }
 }

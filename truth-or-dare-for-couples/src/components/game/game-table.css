@@ -632,6 +632,152 @@
   color: #ffe2b0;
 }
 
+/* ----- Quà & bất ngờ (utils/surprises.ts) ----- */
+/* A golden card has a warm gold edge, a surprise card a lilac one: borders and one soft shadow. */
+.table-card__side[data-bonus='golden'] {
+  border-color: #f4c95d;
+  box-shadow: 0 0 0 1px rgba(244, 201, 93, .55), 0 0 26px rgba(244, 201, 93, .32);
+}
+
+.table-card__side[data-bonus='surprise'] {
+  border-color: #d9a6ff;
+  box-shadow: 0 0 0 1px rgba(217, 166, 255, .5), 0 0 24px rgba(217, 166, 255, .28);
+}
+
+.table-card__bonus[data-kind='golden'] {
+  border-color: rgba(244, 201, 93, .6);
+  background: rgba(244, 201, 93, .16);
+  color: #fff3cc;
+}
+
+.table-card__bonus[data-kind='surprise'] {
+  border-color: rgba(217, 166, 255, .55);
+  background: rgba(176, 120, 255, .18);
+  color: #f3e6ff;
+}
+
+/* Hộp quà: the closed box sways a little; open, it glows. */
+.gift-box__seal {
+  animation: gift-sway 2.4s ease-in-out infinite;
+}
+
+.gift-box__seal--open {
+  animation: none;
+  box-shadow: 0 0 26px rgba(255, 210, 140, .45);
+}
+
+@keyframes gift-sway {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-8deg); }
+  40% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(0deg); }
+}
+
+/* Vòng quay: the disc turns (transform only); the pointer stays at the top. */
+.lucky-wheel {
+  position: relative;
+  width: min(15rem, 62vw, 34svh);
+  aspect-ratio: 1;
+  margin: .75rem auto 0;
+}
+
+.lucky-wheel__disc {
+  width: 100%;
+  height: 100%;
+}
+
+.lucky-wheel__label {
+  fill: #fff4dc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lucky-wheel__pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border-top: 16px solid #ffd58a;
+  border-right: 9px solid transparent;
+  border-left: 9px solid transparent;
+  transform: translateX(-50%);
+}
+
+/* Đặt cược: over the foot of the card, where the countdown waits until it starts (the main button
+   says how long it lasts). Its bottom lines up with the card's own bottom padding, so it covers the
+   countdown row and nothing above it; on a narrow card it may reach past the card's sides. */
+.table-bet {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(var(--card-h) * 18 / 480);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: min(calc(100vw - 1rem), 26rem);
+  justify-content: center;
+  transform: translateX(-50%);
+}
+
+.star-bet {
+  display: inline-flex;
+  max-width: 100%;
+  pointer-events: auto;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid rgba(253, 230, 138, .35);
+  border-radius: 999px;
+  background: rgba(20, 12, 8, .94);
+  padding: .25rem .35rem .25rem .7rem;
+  color: #fff4dc;
+  font-size: .8125rem;
+}
+
+.star-bet__lead {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.star-bet__choice {
+  min-width: 2.6rem;
+  min-height: 2.25rem;
+  border: 1px solid rgba(253, 230, 138, .5);
+  border-radius: 999px;
+  background: rgba(253, 230, 138, .12);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.star-bet__choice:disabled {
+  opacity: .4;
+}
+
+.star-bet__choice:focus-visible {
+  outline: 2px solid #fcd34d;
+  outline-offset: 2px;
+}
+
+.star-bet__placed {
+  padding-right: .35rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.game-header__streak {
+  color: #fdba74;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-box__seal {
+    animation: none;
+  }
+}
+
 /* ----- Two cards, one is kept ----- */
 .pair-choice {
   display: flex;
@@ -677,10 +823,23 @@
   overflow-y: auto;
 }
 
-/* Both cards draw their picture in one box of the same size (index.css, .card-art). */
+/* Both cards draw their picture in one box of the same, fixed size (index.css, .card-art). */
 .pair-card {
-  --art-box-h: clamp(3.25rem, 11svh, 5.5rem);
-  --art-box-w: calc(var(--art-box-h) * 1.6);
+  --art-fixed-h: clamp(3.25rem, 11svh, 5.5rem);
+  --art-fixed-w: calc(var(--art-fixed-h) * 1.6);
+  --art-box-h: var(--art-fixed-h);
+  --art-box-w: var(--art-fixed-w);
+}
+
+/* The choices of two and of the last card keep one fixed picture box: they have no words to
+   make room for. */
+:is(.pair-card, .final-card__side--front) .card-art {
+  flex: none;
+  width: var(--art-fixed-w);
+  height: var(--art-fixed-h);
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
 }
 
 .pair-card__text {
@@ -1364,8 +1523,10 @@
 
 /* The picture box of the three last cards: the same on each (index.css, .card-art). */
 .final-card__side--front {
-  --art-box-w: calc(var(--final-h) * 11 / 15 - 1.8rem);
-  --art-box-h: calc(var(--final-h) * .44);
+  --art-fixed-w: calc(var(--final-h) * 11 / 15 - 1.8rem);
+  --art-fixed-h: calc(var(--final-h) * .44);
+  --art-box-w: var(--art-fixed-w);
+  --art-box-h: var(--art-fixed-h);
 }
 
 .final-card__title {
@@ -1779,7 +1940,7 @@ html[data-dialog-open] .game-header *::after {
   }
 
   .final-card__side--front {
-    --art-box-w: calc(var(--final-h) * 11 / 15 - 1rem);
+    --art-fixed-w: calc(var(--final-h) * 11 / 15 - 1rem);
     gap: .35rem;
     padding: .5rem;
   }
@@ -1798,7 +1959,7 @@ html[data-dialog-open] .game-header *::after {
   }
 
   .pair-card {
-    --art-box-h: 3.5rem;
+    --art-fixed-h: 3.5rem;
   }
 }
 

@@ -146,7 +146,8 @@ export type JourneyPhase = 'standard' | 'position_consent' | 'position' | 'final
 export interface IntimacyEvent {
   cardId: string;
   amount: number;
-  source: 'completed_card' | 'card_clothing_removal';
+  /** surprise_bonus: the extra % of a "Lá bất ngờ" done (utils/surprises.ts). */
+  source: 'completed_card' | 'card_clothing_removal' | 'surprise_bonus';
   track?: 'standard' | 'luxury';
   round: number;
   timestamp: number;
@@ -177,7 +178,11 @@ export interface RewardEvent {
     | 'position_family'
     | 'event_stars'
     /** Stars of a Biến tấu event turn (blindfold, dice, a kept table rule). */
-    | 'remix_stars';
+    | 'remix_stars'
+    /** Stars of Quà & bất ngờ: a golden card, a gift, the wheel, a chain, a bet won or lost to the player. */
+    | 'surprise_stars'
+    /** Stars put on a bet (taken from the bettor until the bet is settled). */
+    | 'bet_stake';
   playerIndex: PlayerIndex;
   amount: number;
   round: number;
@@ -291,6 +296,11 @@ export interface GameSettings {
   playStyle?: PlayStyle;
   /** Read only when playStyle is 'remix'. */
   remix?: RemixOptions;
+  /**
+   * Quà & bất ngờ (utils/surprises.ts): surprise and golden cards, gift boxes, the lucky wheel,
+   * chains, bets, light forfeits, shifted event marks. Missing (settings saved before): on.
+   */
+  surprises?: boolean;
 }
 
 export interface GameState {

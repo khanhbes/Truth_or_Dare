@@ -20,6 +20,7 @@ import Animated, {
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import {
   Check,
+  CircleStop,
   Dices,
   EyeOff,
   Heart,
@@ -36,7 +37,7 @@ import { GUIDE_ICONS } from '@/components/rules/RuleBlocks';
 import { ArtGlow, Chip, DRAW_H, DRAW_W, FILL, Face, Meter, MiniBack, easeInOut } from '@/components/rules/RuleArt';
 import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '@/shared/utils/wardrobe';
 import type { GuideTone } from '@/shared/data/rulesGuide';
-import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, type WelcomeScene } from '@/shared/data/welcomeGuide';
+import { WELCOME_SCENE_EVENTS, WELCOME_SCENE_TEXT, type WelcomeScene } from '@/shared/data/welcomeGuide';
 
 /** The size of a picture: the web's on a phone (18 × 10.5rem). */
 export const WELCOME_ART_W = 288;
@@ -279,8 +280,8 @@ const HeatPicture: React.FC<{ p: SharedValue<number>; still: boolean }> = ({ p, 
    Tim Hồng runs past 25 · 50 · 75, an event pops at each mark with its name, then the extras of
    Biến tấu: blindfold, dice, the cards written for each other. */
 
-/** The events, as the card names them. */
-const EVENTS = WELCOME_SLIDES.find((slide) => slide.scene === 'surprise')?.chips ?? [];
+/** The events that pop at the marks. */
+const EVENTS = WELCOME_SCENE_EVENTS;
 const NEUTRAL_TONE = { bg: 'rgba(255, 255, 255, 0.16)', text: '#f5f5f5' };
 const EVENT_TONES: Partial<Record<GuideTone, { bg: string; text: string }>> = {
   rose: { bg: 'rgba(244, 63, 94, 0.32)', text: '#ffe4e6' },
@@ -488,7 +489,7 @@ const ControlPicture: React.FC<{ p: SharedValue<number>; still: boolean }> = ({ 
         <Moon size={21} color="#fde68a" fill="rgba(253, 230, 138, 0.5)" />
       </Moving>
       <View style={styles.buttons}>
-        {[SkipForward, Pause, Moon].map((Icon, index) => (
+        {[SkipForward, Pause, CircleStop].map((Icon, index) => (
           <View key={index} style={styles.button}>
             <Moving p={p} track={CONTROL.buttons[index]} style={[styles.buttonLit, index === 2 && styles.buttonLitWarm]} />
             <Icon size={14} color="#e5e5e5" />

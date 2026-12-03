@@ -56,7 +56,7 @@ export const describePlayStyle = (settings: Pick<GameSettings, 'playStyle' | 're
  * (App.tsx keeps it). The picture of the levels page shows the way there, through Tim Hồng.
  */
 export const SETUP_TERMS_TEXT =
-  'Mức độ chỉ chọn lá Sự thật, Thử thách. Mức nào cũng tới **Bộ Tư thế** cuối ván.';
+  'Mức độ chỉ chọn lá Sự thật, Thử thách. Mức nào cũng tới **Bộ Tư thế**.';
 
 /** The Position families the couple can leave out, as the table names them. */
 export const POSITION_FAMILY_CHOICES: readonly { family: ExcludablePositionFamily; label: string; text: string }[] = [
@@ -90,19 +90,19 @@ export const describeLimits = (limits?: GameLimits | null): string => {
 /** Asked again before every game, at Setup or on the "as last time" card: never remembered. */
 export const CONSENT_TITLE = 'Xác nhận 18+ và đồng thuận';
 export const CONSENT_TEXT =
-  'Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn cũng như từ dừng.';
+  'Cả hai trên 18 tuổi, tự nguyện chơi, đã thống nhất giới hạn và từ dừng.';
 
 /** Under the consent at Setup: the consent names a stop word the game never sets. */
-export const STOP_WORD_TEXT = 'Từ dừng: một từ hai bạn hẹn trước, nói ra là dừng ngay, không cần giải thích. Chưa có thì dùng "Đèn đỏ".';
+export const STOP_WORD_TEXT = 'Từ dừng: nói ra là dừng ngay, khỏi giải thích. Chưa có thì dùng "Đèn đỏ".';
 
 /** The penalty switch at Setup, shared with the app. */
-export const PENALTY_CLOTHING_TITLE = 'Hỏi cởi 1 món khi bỏ lá';
-export const PENALTY_CLOTHING_TEXT = 'Từ 20% Tim Hồng: chọn không phạt hoặc cởi 1 món';
+export const PENALTY_CLOTHING_TITLE = 'Phạt khi bỏ lá';
+export const PENALTY_CLOTHING_TEXT = 'Từ 20% Tim Hồng: không phạt hoặc cởi 1 món';
 
 /** Setup's folded group for the choices about this device and screen, not about the game. */
 export const PRIVATE_GROUP_TITLE = 'Riêng tư trên máy này';
 export const PRIVACY_DEFAULT_TITLE = 'Che nội dung lá bài';
-export const PRIVACY_DEFAULT_TEXT = 'Lá bài úp cho tới khi bấm "Xem nội dung", người kia không đọc trộm được.';
+export const PRIVACY_DEFAULT_TEXT = 'Lá úp tới khi bấm "Xem nội dung".';
 
 /** "Che lá · Gửi số liệu": what is on in that group, or "Tắt hết". */
 export const describePrivateGroup = (on: { privacyDefault: boolean; quickHide: boolean; sendMetrics: boolean }): string => {
@@ -185,7 +185,7 @@ export const POSITION_HEAT_HELP_TEXT = 'Lá Tư thế kế tiếp nóng cỡ nà
 
 /** What the stars a couple earns are for. */
 export const STAR_HELP_TITLE = 'Sao để làm gì';
-export const STAR_EARN_TEXT = 'Làm xong lá nào thì người đó nhận sao của lá ấy.';
+export const STAR_EARN_TEXT = 'Làm xong lá thì nhận sao của lá đó.';
 export const STAR_USES: readonly string[] = [
   `Đổi lá đang mở · ${REROLL_STAR_COST}★`,
   `Tăng khó lượt của người kia · ${DIFFICULTY_BOOST_STAR_COST}★`,
@@ -196,12 +196,12 @@ export const STAR_USES: readonly string[] = [
 /** The switch for the "Ẩn nhanh" button at Setup (off by default). */
 export const QUICK_HIDE_TITLE = 'Nút Ẩn nhanh';
 export const QUICK_HIDE_TEXT =
-  'Thêm nút con mắt trên bàn chơi: một chạm là màn hình thành trang ghi chú và tắt tiếng.';
+  'Một chạm là thành trang ghi chú, tắt tiếng.';
 
 /** The switch for the anonymous numbers after each game (playMetrics.ts); on by default, kept on this device. */
 export const PLAY_METRICS_TITLE = 'Gửi số liệu ẩn danh';
 export const PLAY_METRICS_TEXT =
-  'Sau mỗi ván chỉ gửi số đếm: ván dài bao lâu, lá nào được làm, bỏ qua hay đổi. Không có tên, tài khoản hay nội dung lá.';
+  'Chỉ gửi số đếm theo từng lá. Không tên, tài khoản hay nội dung lá.';
 
 export const PACE_CHECK_TITLE = 'Nửa chặng rồi';
 export const PACE_CHECK_TEXT = 'Hai bạn muốn nửa còn lại thế nào?';

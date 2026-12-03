@@ -8,6 +8,7 @@ import {
   Dices,
   EyeOff,
   Flame,
+  Gift,
   Hand,
   HeartHandshake,
   Hourglass,
@@ -52,6 +53,7 @@ import {
   describePrivateGroup,
 } from '../../data/gameOptions';
 import { DRAW_MODE_OPTIONS, DRAW_MODE_TITLE, GAME_LENGTH_TITLE, SETUP_LEVEL_HINTS, SETUP_TEXT, type SetupStepId } from '../../data/setupGuide';
+import { SURPRISE_TEXT } from '../../data/surpriseCopy';
 import { LEVEL_INFO } from '../../data/cards';
 import { soundEngine } from '../../utils/audio';
 import { EXCLUDABLE_POSITION_FAMILIES } from '../../utils/wardrobe';
@@ -528,7 +530,10 @@ export const StylePage: React.FC<{
   onGameLength: (length: GameLength) => void;
   drawMode: GameSettings['drawMode'];
   onDrawMode: (mode: GameSettings['drawMode']) => void;
-}> = ({ playStyle, onPlayStyle, remix, onRemix, gameLength, onGameLength, drawMode, onDrawMode }) => (
+  /** Quà & bất ngờ (utils/surprises.ts), in either play style. */
+  surprises: boolean;
+  onSurprises: (on: boolean) => void;
+}> = ({ playStyle, onPlayStyle, remix, onRemix, gameLength, onGameLength, drawMode, onDrawMode, surprises, onSurprises }) => (
   <div className="space-y-3.5">
     <div>
       <ChoiceGroup title={PLAY_STYLE_TITLE}>
@@ -567,6 +572,18 @@ export const StylePage: React.FC<{
           />
         </div>
       )}
+      {/* In either play style: surprise and golden cards, gifts, the wheel, chains, bets. */}
+      <div className="mt-2 overflow-hidden rounded-xl border border-rose-300/20 bg-rose-300/[0.03]">
+        <SwitchRow
+          field="surprises"
+          icon={<Gift className="h-4.5 w-4.5 text-rose-300" />}
+          title={SURPRISE_TEXT.switchLabel}
+          description={SURPRISE_TEXT.switchHint}
+          checked={surprises}
+          onChange={onSurprises}
+          tone="bg-rose-500"
+        />
+      </div>
     </div>
     <ChoiceGroup title={GAME_LENGTH_TITLE}>
       {GAME_LENGTH_OPTIONS.map((option) => (

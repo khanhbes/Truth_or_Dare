@@ -4,35 +4,43 @@ import { getCardDeck } from './progression';
 
 /**
  * One card face for every card, wherever it is shown: on the table, in the collection grid and
- * its detail view, and in the card editor's preview. The card keeps its 11:15 frame. Inside it
- * the picture box is the same share of the card's height on every card, so all pictures are
- * equally large; the text takes the rest of the card, set in one of four sizes by its length.
+ * its detail view, and in the card editor's preview. The card keeps its 11:15 frame. The words
+ * take the room they need, in one of four sizes by their length; the picture box takes the rest,
+ * between a floor and a ceiling (getCardArtRange), so a card with few words has a large picture
+ * and little empty space.
  *
  * Sizes are given for a card 480px high (the table card on a laptop) and scale with the card's
- * height; text never goes under MIN_CARD_TEXT_PX. Text that still does not fit scrolls (table,
- * detail view) or fades out at the bottom (collection grid); the picture box never shrinks.
+ * height; text never goes under MIN_CARD_TEXT_PX. Words that do not fit next to the smallest
+ * picture box shrink a little, then scroll (table, detail view) or fade out at the bottom
+ * (collection grid).
  */
 export type { CardArtBox };
 
 /** The card height every size below is given for. */
 export const CARD_REFERENCE_HEIGHT = 480;
-/** The picture box: its height as a share of the card's height, the full inner width. */
-export const CARD_ART_SHARE = 0.4;
+
+/** The picture box's floor and ceiling, as shares of the card's height. */
+export interface CardArtRange {
+  min: number;
+  max: number;
+}
 
 /**
- * The picture box of a card on the table or in the detail view. A small card keeps chips, a line
- * and a countdown of a readable size, so its words get more room: 34% under 400px, 24% under 340px
- * (a phone on its side, 332px: with a clothing note and a countdown, 34% left ~2.5 lines and half
- * the cards scrolled). Every card of the same height has the same box. The collection grid keeps
- * CARD_ART_SHARE.
+ * Where the picture box may go on a card of this height. A small card keeps chips, a line and a
+ * countdown of a readable size, so its words may take more of it. The collection grid fades long
+ * words out, so its pictures keep a larger floor. The web says the same in CSS (index.css,
+ * .card-art and its container queries at 25rem and 21.25rem).
  */
-export const getCardArtShare = (cardHeight: number): number => {
-  if (cardHeight < 340) return 0.24;
-  if (cardHeight < 400) return 0.34;
-  return CARD_ART_SHARE;
+export const getCardArtRange = (cardHeight: number, place: 'card' | 'grid' = 'card'): CardArtRange => {
+  if (place === 'grid') return { min: 0.34, max: 0.58 };
+  if (cardHeight < 340) return { min: 0.2, max: 0.5 };
+  if (cardHeight < 400) return { min: 0.26, max: 0.55 };
+  return { min: 0.3, max: 0.6 };
 };
 /** A line icon's height as a share of the picture box. */
-export const CARD_ICON_SHARE = 0.58;
+export const CARD_ICON_SHARE = 0.75;
+/** The ✦ of a Position card without a picture, as a share of the picture box. */
+export const CARD_EMBLEM_SHARE = 0.55;
 /** How much of the picture box a picture's visible part fills on its longer side (a little air). */
 export const CARD_ART_FILL = 0.94;
 /** No text on a card is ever smaller than this (CSS pixels, points in the app). */

@@ -173,7 +173,9 @@ export type CardIssueKind =
   | 'double-space'
   | 'truth-end'
   | 'bare-skin-no-condition'
-  | 'shared-picture';
+  | 'shared-picture'
+  | 'spelling'
+  | 'too-long';
 
 export const CARD_ISSUE_LABELS: Readonly<Record<CardIssueKind, string>> = {
   'level-stars': 'Mức và sao lệch nhau',
@@ -185,7 +187,17 @@ export const CARD_ISSUE_LABELS: Readonly<Record<CardIssueKind, string>> = {
   'truth-end': 'Lá Sự thật thiếu dấu câu cuối',
   'bare-skin-no-condition': 'Nhắc chỗ kín nhưng không có điều kiện trang phục (xem lại)',
   'shared-picture': 'Nhiều lá dùng chung một ảnh',
+  spelling: 'Chính tả cần sửa',
+  'too-long': 'Chữ dài (lá thường trên 120, lá Tư thế trên 150 ký tự)',
 };
+
+/** Words the deck has misspelt before, and how they are written (pack 03/12: "Mát - xa"). */
+export const SPELLING_FIXES: readonly { pattern: RegExp; fix: string }[] = [
+  { pattern: /(^|[^\p{L}])m[aá]t(\s+-\s*|\s*-\s+|\s+)xa(?![\p{L}])/iu, fix: 'Mát-xa' },
+];
+
+/** The most characters a card reads well with on the table (the pack of 03/12 shortened the longer ones). */
+export const MAX_CARD_CHARS = { standard: 120, position: 150 } as const;
 
 export interface CardIssue {
   kind: CardIssueKind;
@@ -220,6 +232,12 @@ export const auditDeck = (cards: readonly CardItem[]): CardIssue[] => {
     if (sentence) issues.push({ kind: 'sentence-start', cardId: card.id, detail: `…${text.slice(Math.max(0, sentence.index - 12), sentence.index + 12)}…` });
     if (/\s{2,}/.test(text) || /\s{2,}/.test(card.hint ?? '')) issues.push({ kind: 'double-space', cardId: card.id, detail: text.slice(0, 40) });
     if (!position && card.type === 'truth' && !/[.?!…)"”]\s*$/.test(text)) issues.push({ kind: 'truth-end', cardId: card.id, detail: text.slice(-40) });
+    for (const { pattern, fix } of SPELLING_FIXES) {
+      const found = pattern.exec(text);
+      if (found) issues.push({ kind: 'spelling', cardId: card.id, detail: `"${found[0].trim()}" → "${fix}"` });
+    }
+    const limit = position ? MAX_CARD_CHARS.position : MAX_CARD_CHARS.standard;
+    if (text.length > limit) issues.push({ kind: 'too-long', cardId: card.id, detail: `${text.length} ký tự` });
     if (!position && BARE_SKIN.test(text) && card.type === 'dare' && !card.clothingEffect
       && !card.progression?.actorStages && !card.progression?.partnerStages) {
       issues.push({ kind: 'bare-skin-no-condition', cardId: card.id, detail: text.slice(0, 60) });

@@ -1,0 +1,811 @@
+{
+  "id": "2026-12-03",
+  "title": "Sửa nội dung thẻ 03/12/2026",
+  "createdAt": "2026-12-03",
+  "catalogRevision": 402,
+  "note": "Sao cho 10 lá mới của 02/12, \"Mát-xa\" viết liền, và rút gọn lá dài (lá thường trên 120 ký tự còn tối đa 100, lá Tư thế trên 150 còn tối đa 150). Viết trên catalog staging revision 402.",
+  "items": [
+    {
+      "id": "stars-custom-fix-20261202-t3",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-fix-20261202-t3",
+      "source": "custom",
+      "reason": "Hỏi nơi muốn gần gũi ngoài phòng ngủ: mạnh vừa, 4★ (Sự thật 5★ vẫn đủ 8 lá).",
+      "before": {
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "progression.difficultyStars": 4
+      }
+    },
+    {
+      "id": "stars-custom-fix-20261202-t6",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-fix-20261202-t6",
+      "source": "custom",
+      "reason": "Một đêm không ai làm phiền: câu hỏi mở, nhẹ hơn, hợp Thân mật 3★.",
+      "before": {
+        "level": "passionate",
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "level": "intimate",
+        "progression.difficultyStars": 3
+      }
+    },
+    {
+      "id": "stars-custom-fix-20261202-d1",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-fix-20261202-d1",
+      "source": "custom",
+      "reason": "Ngồi lên đùi hôn sâu: Thử thách 4★ là bậc bận nhất ở cuối ván (2 lượt mỗi ván), thêm lá cho bậc này.",
+      "before": {
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "progression.difficultyStars": 4
+      }
+    },
+    {
+      "id": "stars-custom-fix-20261202-d2",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-fix-20261202-d2",
+      "source": "custom",
+      "reason": "Mát-xa lưng và vai bằng kem: 4★ như d1; vẫn chờ đối phương chỉ còn đồ lót.",
+      "before": {
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "progression.difficultyStars": 4
+      }
+    },
+    {
+      "id": "stars-custom-fix-20261202-d4",
+      "group": "stars",
+      "action": "update",
+      "cardId": "custom-fix-20261202-d4",
+      "source": "custom",
+      "reason": "Đá lạnh dọc cổ rồi sưởi bằng môi: nhẹ hơn, hợp Thân mật 3★.",
+      "before": {
+        "level": "passionate",
+        "progression.difficultyStars": 5
+      },
+      "after": {
+        "level": "intimate",
+        "progression.difficultyStars": 3
+      }
+    },
+    {
+      "id": "wording-g-d-11",
+      "group": "wording",
+      "action": "update",
+      "cardId": "g-d-11",
+      "source": "system",
+      "reason": "Viết \"Mát-xa\" liền gạch nối (lá trong ảnh chụp bạn gửi).",
+      "before": {
+        "content": "Mát - xa bàn chân và bắp chân của đối phương trong 20 giây"
+      },
+      "after": {
+        "content": "Mát-xa bàn chân và bắp chân của đối phương trong 20 giây"
+      }
+    },
+    {
+      "id": "tidy-custom-1787421883539",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787421883539",
+      "source": "custom",
+      "reason": "Rút gọn 185 → 99 ký tự: giữ ai ở đâu, làm gì.",
+      "before": {
+        "content": "Bạn sẽ bị bịt mắt và nằm ngửa trên giường dạng chân một chút, Đối phương chỉ được dùng lưỡi sẽ liếm bất kì bộ phận nào trên người bạn, bắt buộc trong đó có ti và cobe/caube trong 1 phút"
+      },
+      "after": {
+        "content": "Bịt mắt, nằm ngửa. Đối phương chỉ dùng lưỡi lướt khắp người bạn, cả ti và cobe/caube, trong 1 phút."
+      }
+    },
+    {
+      "id": "tidy-custom-1787493884633",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787493884633",
+      "source": "custom",
+      "reason": "Rút gọn 133 → 100 ký tự: giữ ai ở đâu, làm gì.",
+      "before": {
+        "content": "Đối phương ngậm ngụm nước, sau đó bạn nhận nước đó từ đối phương và chia nhau trong miệng, có thể dùng lưỡi để hỗ trợ thêm kích thích"
+      },
+      "after": {
+        "content": "Đối phương ngậm một ngụm nước rồi trao sang miệng bạn bằng nụ hôn; hai người chia nhau ngụm nước ấy."
+      }
+    },
+    {
+      "id": "tidy-custom-1787494469576",
+      "group": "tidy",
+      "action": "update",
+      "cardId": "custom-1787494469576",
+      "source": "custom",
+      "reason": "Rút gọn 159 → 99 ký tự: giữ ai ở đâu, làm gì.",
+      "before": {
+        "content": "Bạn nằm trên giường và bị bịt mắt, đối phương lấy thìa hoặc thước kẻ mơn trớn khắp cơ thể bạn, đánh nhẹ vào từng điểm nhạy cảm mà đối phương thích trong 1 phút"
+      },
+      "after": {
+        "content": "Bịt mắt, nằm xuống. Đối phương dùng thìa hay thước mơn trớn người bạn, gõ nhẹ chỗ nhạy cảm, 1 phút."
+      }
+    },
+    {
+      "id": "position-pos-connection-1",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-connection-1",
+      "source": "system",
+      "reason": "Rút gọn 311 → 137 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm nghiêng, vai đặt trên gối, một tay duỗi thẳng. Hai chân hơi gập lại và dang rộng. Bạn nam nằm úp mặt vào cobe của bạn nữ, đặt tay lên hông và mông cô ấy, sao cho một chân của bạn nữ đặt lên người anh ta. Bạn nam hơi dang rộng hai chân để bạn nữ vuốt ve caube của anh ta bằng miệng và một tay còn lại."
+      },
+      "after": {
+        "content": "Bạn nữ nằm nghiêng, vai trên gối, hai chân hơi gập và dang. Bạn nam úp mặt vào cobe, tay ôm hông cô; cô dùng miệng và tay chăm sóc caube."
+      }
+    },
+    {
+      "id": "position-pos-close-embrace-2",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-close-embrace-2",
+      "source": "system",
+      "reason": "Rút gọn 207 → 123 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, hai chân khép lại và hơi cong ở đầu gối. Bạn nam nằm trên người bạn tình nữ, mặt anh ta ở giữa hai chân cô ấy, anh ta dùng tay ôm lấy đùi cô ấy và hơi mở rộng hai chân, để lộ cobe của cô ấy."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, hai chân khép, gối hơi cong. Bạn nam nằm giữa hai chân cô, tay ôm đùi và mở nhẹ hai chân ra, mặt sát cobe."
+      }
+    },
+    {
+      "id": "position-pos-oral-male",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-oral-male",
+      "source": "system",
+      "reason": "Rút gọn 296 → 144 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm ngửa, hai chân hơi dang ra. Bạn nữ nằm trên bạn nam sao cho đầu cô ấy nằm giữa hai chân anh ta và vùng kín gần mặt bạn nam. Hai chân của cô ấy cũng dang ra và hơi cong đầu gối, duỗi thẳng ra phía trước đầu bạn nam. Tay bạn nữ đặt dưới hông bạn nam, và tay anh ta đặt trên mông bạn nữ."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa, chân hơi dang. Bạn nữ nằm ngược trên anh, đầu giữa hai chân anh, vùng kín gần mặt anh; tay cô đỡ hông anh, tay anh ôm mông cô."
+      }
+    },
+    {
+      "id": "position-pos-oral-female",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-oral-female",
+      "source": "system",
+      "reason": "Rút gọn 203 → 135 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Hai bạn đối mặt và chạm vào nhau. Vuốt ve mông và lưng của nhau nữa. Bạn nữ dựa vào tường, cô ấy có thể nâng một chân lên và quấn quanh hông bạn nam. Điều đó giúp bạn nam dễ dàng chạm và đưa tay vào cobe"
+      },
+      "after": {
+        "content": "Hai bạn đứng đối mặt, vuốt ve lưng và mông nhau. Bạn nữ dựa tường, quấn một chân quanh hông bạn nam để anh dễ chạm và đưa tay vào cobe."
+      }
+    },
+    {
+      "id": "position-pos-guided-touch-4",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-guided-touch-4",
+      "source": "system",
+      "reason": "Rút gọn 268 → 138 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm thoải mái trên lưng, mở rộng hai chân và hơi cong đầu gối. Bạn nam nằm sấp giữa hai chân cô ấy, hai chân cũng cong ở đầu gối và nâng lên, hai tay giữ lấy mông người tình và dùng miệng chăm sóc cobe của cô ấy. Phần còn lại tuỳ vào trí tưởng tượng của anh ấy."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, dang hai chân, gối hơi cong. Bạn nam nằm sấp giữa hai chân cô, hai tay giữ mông cô, dùng miệng chăm sóc cobe theo ý mình."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-male",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-male",
+      "source": "system",
+      "reason": "Rút gọn 349 → 149 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nâng khuỷu tay lên, hai chân hơi dang ra và giữ thẳng người, đầu cúi xuống. Bạn nam quỳ giữa hai chân bạn nữ sao cho bàn chân cô ấy đặt trên đầu gối mình. Anh ta cúi người về phía trước và nắm lấy đùi người tình, vừa vuốt ve vừa kích thích cobe bằng một tay hoặc dùng ngón tay vuốt ve cobe của người tình để giúp nàng đạt cực khoái nhanh hơn."
+      },
+      "after": {
+        "content": "Bạn nữ chống khuỷu tay, chân hơi dang, cúi đầu. Bạn nam quỳ giữa hai chân cô, bàn chân cô đặt lên gối anh; anh ôm đùi cô, dùng ngón tay vuốt ve cobe."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-female",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-female",
+      "source": "system",
+      "reason": "Rút gọn 287 → 140 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ ngồi trên mép giường, hơi co chân và dang rộng ra. Bạn nam quỳ xuống giữa hai chân cô ấy. Anh ta nghiêng người về phía trước, dang rộng vòng tay ôm lấy eo người yêu. Cô ấy hơi ngả người ra sau, đặt chân lên lưng người yêu và vuốt ve đầu anh ta, luồn những ngón tay vào tóc anh ta."
+      },
+      "after": {
+        "content": "Bạn nữ ngồi mép giường, chân co và dang. Bạn nam quỳ giữa hai chân cô, ôm eo cô; cô ngả ra sau, gác chân lên lưng anh, luồn tay vào tóc anh."
+      }
+    },
+    {
+      "id": "position-pos-blowjob-both",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-blowjob-both",
+      "source": "system",
+      "reason": "Rút gọn 219 → 146 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam quỳ gối và dang rộng hông. Bạn nữ nằm ngửa trước mặt anh ta, dang rộng hai chân và gập đầu gối. Bạn nam dùng tay nâng mông cô ấy lên và giúp cô ấy đặt hông lên vai mình. Cô ấy khép hai chân lại trên lưng anh ta."
+      },
+      "after": {
+        "content": "Bạn nam quỳ, dang hông. Bạn nữ nằm ngửa trước mặt anh, chân dang, gối gập. Anh nâng mông cô, đặt hông cô lên vai mình; cô khép chân trên lưng anh."
+      }
+    },
+    {
+      "id": "position-pos-massage-6",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-massage-6",
+      "source": "system",
+      "reason": "Rút gọn 181 → 123 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam sẽ chống đỡ cơ thể bằng đầu gối, chừa một khoảng trống giữa hai chân, và bạn nữ nằm xuống bên dưới anh ấy, mặt bạn nữ ở phía dưới caube của anh ấy. Bạn nữ được dùng cả miệng"
+      },
+      "after": {
+        "content": "Bạn nam chống gối, chừa khoảng trống giữa hai chân. Bạn nữ nằm bên dưới, mặt ngay dưới caube của anh, dùng tay và cả miệng."
+      }
+    },
+    {
+      "id": "position-pos-have-sex",
+      "group": "position",
+      "action": "update",
+      "cardId": "pos-have-sex",
+      "source": "system",
+      "reason": "Rút gọn 253 → 148 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm trên ghế, ép chặt hai chân vào người và giữ nguyên tư thế này, hai tay khoanh dưới đầu gối. Bạn nam quỳ trên ghế sofa phía sau, đặt chân còn lại xuống sàn và hơi nghiêng về phía trước, đặt lòng bàn tay lên đùi bạn nữ và thâm nhập từ bên cạnh."
+      },
+      "after": {
+        "content": "Bạn nữ nằm trên sofa, ép hai chân sát người, tay ôm dưới gối. Bạn nam quỳ một chân phía sau, chân kia chạm sàn, tay đặt lên đùi cô, vào từ bên cạnh."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-oral-both-6-01",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-oral-both-6-01",
+      "source": "system",
+      "reason": "Rút gọn 183 → 134 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Hai bạn nằm nghiêng ngược chiều nhau, đầu mỗi người kẹp giữa hai đùi người kia, chân trên gác qua hông đối phương. Cùng dùng miệng, một tay giữ hông người kia, nhịp chậm rồi tăng dần."
+      },
+      "after": {
+        "content": "Hai bạn nằm nghiêng ngược chiều, đầu kẹp giữa hai đùi nhau, chân trên gác qua hông người kia. Cùng dùng miệng, nhịp chậm rồi tăng dần."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-oral-both-6-02",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-oral-both-6-02",
+      "source": "system",
+      "reason": "Rút gọn 213 → 147 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa ngang giường, đầu tựa sát mép giường. Bạn nam đứng ở mép giường, cúi người về phía trước, hai tay chống lên giường hai bên hông cô ấy. Hai bạn cùng dùng miệng chăm sóc nhau, nhịp chậm rồi tăng dần."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa ngang giường, đầu sát mép. Bạn nam đứng ở mép, cúi tới, hai tay chống hai bên hông cô. Hai bạn cùng dùng miệng, chậm rồi nhanh dần."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-oral-both-8-01",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-oral-both-8-01",
+      "source": "system",
+      "reason": "Rút gọn 212 → 135 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. \"bắt đầu bú\" thành \"hai bạn cùng dùng miệng\", như các lá cùng nhóm.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa trên sàn, gối kê dưới hông. Bạn nam chống hai tay hai bên hông cô ấy, hạ người xuống tư thế chống đẩy phía trên cô ấy theo chiều ngược, hai khuỷu tay chống nệm, hông hạ dần theo nhịp và bắt đầu bú"
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa trên sàn, gối kê dưới hông. Bạn nam chống đẩy ngược chiều phía trên cô, hông hạ dần theo nhịp; hai bạn cùng dùng miệng."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-blowjob-male-7-01",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-blowjob-male-7-01",
+      "source": "system",
+      "reason": "Rút gọn 155 → 125 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. \"bú\" thành \"dùng miệng chăm sóc\", như các lá khác.",
+      "before": {
+        "content": "Bạn nữ nằm sấp, gối kê dưới hông để mông hơi nhô cao, hai chân hơi dang. Bạn nam quỳ phía sau, hai tay nâng đùi cô ấy lên, cúi đầu xuống và bú từ phía sau."
+      },
+      "after": {
+        "content": "Bạn nữ nằm sấp, gối kê dưới hông, hai chân hơi dang. Bạn nam quỳ phía sau, nâng đùi cô lên, cúi xuống dùng miệng chăm sóc cô."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-blowjob-male-8-01",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-blowjob-male-8-01",
+      "source": "system",
+      "reason": "Rút gọn 212 → 138 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa trên mép giường, mông sát rìa, hai chân gác lên vai bạn nam khi anh ấy quỳ dưới sàn. Anh ta kéo hông cô ấy sát miệng mình, hai tay luồn dưới mông đỡ lấy; cô ấy buông một tay xuống vuốt tóc anh ta."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, mông sát mép giường, chân gác lên vai bạn nam đang quỳ dưới sàn. Anh kéo hông cô sát miệng, tay đỡ mông; cô vuốt tóc anh."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-blowjob-female-7-02",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-blowjob-female-7-02",
+      "source": "system",
+      "reason": "Rút gọn 167 → 137 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam đứng cạnh mép giường. Bạn nữ nằm ngửa, trượt người ra mép cho đến khi đầu ngửa hẳn ra ngoài không khí, miệng ngang tầm caube; anh ta đỡ đầu cô ấy bằng hai tay."
+      },
+      "after": {
+        "content": "Bạn nam đứng cạnh mép giường. Bạn nữ nằm ngửa, trượt ra mép cho đầu ngửa hẳn ra ngoài, miệng ngang tầm caube; anh đỡ đầu cô bằng hai tay."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-blowjob-female-8-01",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-blowjob-female-8-01",
+      "source": "system",
+      "reason": "Rút gọn 167 → 140 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. Từ thô thành \"caube\", cách gọi kín đáo của bộ bài.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa trên sofa, đầu ngửa ra ngoài mép. Bạn nam đứng phía trên đầu cô ấy, hai tay giữ vai, hông đẩy và đút cu vào mồm chậm; cô ấy dùng một tay vuốt phần gốc."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa trên sofa, đầu ngửa ra ngoài mép. Bạn nam đứng phía đầu cô, tay giữ vai, đưa caube vào miệng cô thật chậm; cô vuốt phần gốc."
+      }
+    },
+    {
+      "id": "position-x-frame-pos-handjob-male-8-02",
+      "group": "position",
+      "action": "update",
+      "cardId": "x-frame-pos-handjob-male-8-02",
+      "source": "system",
+      "reason": "Rút gọn 162 → 140 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ ngồi trên đùi bạn nam, quay lưng tựa vào ngực anh ta, hai chân vòng ra ngoài đùi anh ta. Hai tay anh ta vòng qua hông: một tay phía trước, một tay giữ đùi."
+      },
+      "after": {
+        "content": "Bạn nữ ngồi trên đùi bạn nam, lưng tựa ngực anh, hai chân vòng ra ngoài đùi anh. Anh vòng tay qua hông: một tay phía trước, một tay giữ đùi."
+      }
+    },
+    {
+      "id": "position-custom-1787197977369",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787197977369",
+      "source": "custom",
+      "reason": "Rút gọn 315 → 142 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm nửa người trên ghế. Đầu ngả ra sau tựa vào lưng ghế. Chân duỗi thẳng về phía trước và hơi dang rộng. Bạn nữ ngồi lên caube, quay lưng về phía bạn nam. Bạn nữ đưa tay ra sau và đặt lòng bàn tay lên tay vịn. Phần thân trên của bạn nữ hơi xoay sang một bên. Chân bạn nữ dang rộng và các ngón chân chạm sàn."
+      },
+      "after": {
+        "content": "Bạn nam nửa nằm trên ghế, đầu tựa lưng ghế, chân duỗi hơi dang. Bạn nữ ngồi lên caube, quay lưng về anh, tay chống tay vịn, mũi chân chạm sàn."
+      }
+    },
+    {
+      "id": "position-custom-1787200034578",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787200034578",
+      "source": "custom",
+      "reason": "Rút gọn 360 → 144 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam ngồi trên giường với hai chân gập lại ở đầu gối và đặt bàn chân trên sàn. Bạn nữ ngồi lên hông, đối mặt với bạn nam, hai chân gập lại ở đầu gối và đặt lên hai bên mông của bạn nam. Bạn nữ đưa hai tay ra sau lưng và nắm chặt lại. Bạn nữ hơi ngả người ra sau, để bạn nam hôn lên ngực mình. Lòng bàn tay của bạn nam chạm mông cô ấy và di chuyển lên xuống."
+      },
+      "after": {
+        "content": "Bạn nam ngồi trên giường, chân chạm sàn. Bạn nữ ngồi lên hông anh, đối mặt, tay đan sau lưng, ngả ra sau cho anh hôn ngực; tay anh nâng mông cô."
+      }
+    },
+    {
+      "id": "position-custom-1787200408561",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787200408561",
+      "source": "custom",
+      "reason": "Rút gọn 278 → 131 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, gập đầu gối và dang rộng hai chân. Cô ấy luồn tay xuống dưới đầu gối và nắm lấy mắt cá chân, dựa vào cơ bụng để giữ thăng bằng. Bạn nam quỳ xuống trước mông bạn nữ và hơi nghiêng người về phía trước, hai chân vẫn dang rộng. Bạn nam đặt tay lên đùi người bạn nữ."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, gối gập, chân dang, tay luồn dưới gối nắm cổ chân. Bạn nam quỳ trước mông cô, hơi nghiêng tới, tay đặt lên đùi cô."
+      }
+    },
+    {
+      "id": "position-custom-1787200722253",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787200722253",
+      "source": "custom",
+      "reason": "Rút gọn 309 → 143 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm ngửa, đầu hơi nâng lên. Chân duỗi thẳng nhưng hơi dang ra, caube mở rộng. Bạn nữ ngồi lên bạn nam, nghiêng người về phía trước và đặt hai tay lên mắt cá chân của anh ấy. Bàn chân của cô ấy đặt trong nách bạn nam. Bạn nữ giữ chặt người yêu trên giường và bắt đầu di chuyển tới lui, từ trước ra sau."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa, đầu hơi nâng, chân duỗi hơi dang. Bạn nữ ngồi lên anh, cúi tới nắm cổ chân anh, bàn chân đặt dưới nách anh, rồi nhún tới lui."
+      }
+    },
+    {
+      "id": "position-custom-1787201237223",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201237223",
+      "source": "custom",
+      "reason": "Rút gọn 248 → 126 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ trèo lên giường và quỳ trên mép giường, cúi người về phía trước và chống đỡ bằng lòng bàn tay, hai cánh tay duỗi thẳng. Bạn nam đứng phía sau, đầu gối đặt trên giường bên cạnh chân của bạn nữ. Đầu anh ta ngửa ra sau. Anh ta ôm lấy eo bạn nữ."
+      },
+      "after": {
+        "content": "Bạn nữ quỳ trên mép giường, chống thẳng hai tay. Bạn nam đứng phía sau, một gối đặt lên giường cạnh chân cô, hai tay ôm eo cô."
+      }
+    },
+    {
+      "id": "position-custom-1787201390554",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201390554",
+      "source": "custom",
+      "reason": "Rút gọn 169 → 86 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm ngửa và chỉ tận hưởng việc bạn nữ đóng vai trò chủ động và điều khiển diễn biến của cuộc yêu, trong khi cô ấy cưỡi lên caube của anh ta, giữ tư thế ngồi xổm."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa và tận hưởng. Bạn nữ ngồi xổm trên caube, chủ động dẫn dắt nhịp điệu."
+      }
+    },
+    {
+      "id": "position-custom-1787201616676",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201616676",
+      "source": "custom",
+      "reason": "Rút gọn 327 → 146 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ quỳ xuống bằng hai tay và hai đầu gối theo kiểu \"Doggy style\". Cô ấy gập đầu gối và dang rộng hai tay và đầu gối sang hai bên. Bạn nam quỳ phía sau, ôm lấy eo cô ấy và áp sát thân mình vào người cô ấy. Anh ấy dùng một tay ôm lấy người yêu để giữ cho mọi thứ diễn ra suôn sẻ. Tay còn lại đặt phía trước để giữ thăng bằng."
+      },
+      "after": {
+        "content": "Bạn nữ chống tay và gối kiểu doggy, dang rộng tay và gối. Bạn nam quỳ phía sau, áp sát người cô, một tay ôm eo, tay kia chống phía trước cho vững."
+      }
+    },
+    {
+      "id": "position-custom-1787201733227",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787201733227",
+      "source": "custom",
+      "reason": "Rút gọn 278 → 143 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ đứng ở bàn, nhón chân lên. Hai chân khép sát vào nhau. Cô ấy chống khuỷu tay lên mặt bàn và nghiêng người về phía trước. Bạn nam đứng thẳng lưng phía sau người yêu, một chân đưa về phía trước. Hai tay anh đặt lên eo bạn nữ và anh đưa caube vào cobe của cô ấy từ phía sau."
+      },
+      "after": {
+        "content": "Bạn nữ đứng nhón chân, khép chân, chống khuỷu tay lên bàn, cúi người tới. Bạn nam đứng thẳng phía sau, tay đặt lên eo cô, vào cobe từ phía sau."
+      }
+    },
+    {
+      "id": "position-custom-1787202068222",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202068222",
+      "source": "custom",
+      "reason": "Rút gọn 154 → 116 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam ngồi thẳng lưng trong khi bạn nữ ngồi trên đùi anh ta, đối mặt với anh ta và ôm nhau. Bạn nam đưa caube vào cobe và bạn nữ chủ động nhún nhẹ nhàng"
+      },
+      "after": {
+        "content": "Bạn nam ngồi thẳng lưng, bạn nữ ngồi trên đùi anh, đối mặt và ôm nhau. Anh đưa caube vào cobe, cô chủ động nhún nhẹ."
+      }
+    },
+    {
+      "id": "position-custom-1787202487780",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202487780",
+      "source": "custom",
+      "reason": "Rút gọn 286 → 138 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. Tay bạn nam đặt lên lưng thay vì lên cổ, cho an toàn.",
+      "before": {
+        "content": "Bạn nữ quỳ xuống và nằm sấp, một tay đặt dọc theo thân, tay kia đặt sau lưng, hai chân dang rộng. Bạn nam quỳ giữa hai chân bạn nữ, hai chân dang rộng và hai bàn chân chạm vào nhau. Một tay bạn nam đặt lên cổ bạn nữ, tay kia nắm lấy cổ tay cong của cô ấy, như thể đang quay ra sau lưng."
+      },
+      "after": {
+        "content": "Bạn nữ nằm sấp, hai chân dang, một tay để sau lưng. Bạn nam quỳ giữa hai chân cô, một tay đặt lên lưng cô, tay kia giữ cổ tay cô sau lưng."
+      }
+    },
+    {
+      "id": "position-custom-1787202632802",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202632802",
+      "source": "custom",
+      "reason": "Rút gọn 352 → 140 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm nghiêng, hai chân duỗi thẳng, hơi dang ra nhưng hai bàn chân chạm vào nhau. Bạn nữ nằm quay lưng về phía bạn nam, thậm chí hơi nghiêng sang một bên so với vị trí của anh ta. Hai chân cô ấy dang rộng, đầu gối cong, một tay bạn nam nắm lấy mắt cá chân của cô ấy, cô ấy đặt mình lên cùng một đầu gối, tay kia bạn nam có thể vuốt ve ngực cô ấy."
+      },
+      "after": {
+        "content": "Bạn nam nằm nghiêng, chân duỗi thẳng. Bạn nữ nằm quay lưng về anh, chân dang, gối cong. Anh một tay nắm cổ chân cô, tay kia vuốt ve ngực cô."
+      }
+    },
+    {
+      "id": "position-custom-1787202727381",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202727381",
+      "source": "custom",
+      "reason": "Rút gọn 245 → 142 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam đứng với hai chân rộng bằng vai. Bạn nữ đứng quay lưng về phía anh ta, hai chân hơi dang ra và gập đầu gối, thân người cúi về phía trước, hai tay đưa ra sau lưng. Bạn nam dùng tay nắm lấy cổ tay bạn nữ và thâm nhập vào cô ấy từ phía sau."
+      },
+      "after": {
+        "content": "Bạn nam đứng, chân rộng bằng vai. Bạn nữ đứng quay lưng, gối hơi gập, cúi người tới, hai tay đưa ra sau. Anh nắm cổ tay cô và vào từ phía sau."
+      }
+    },
+    {
+      "id": "position-custom-1787202937544",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787202937544",
+      "source": "custom",
+      "reason": "Rút gọn 259 → 145 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, hai chân duỗi thẳng và nâng lên. Bạn nam quỳ xuống bên cạnh mông bạn nữ, hai chân dang rộng. Bằng tay, bạn nam nắm lấy mắt cá chân của bạn tình và dang rộng hai chân cô ấy ra. Một tay bạn nữ vuốt ve cobe của mình, tay kia đặt lên đùi bạn nam."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, hai chân duỗi thẳng nâng lên. Bạn nam quỳ sát mông cô, nắm cổ chân cô dang ra. Cô một tay vuốt ve cobe, tay kia đặt lên đùi anh."
+      }
+    },
+    {
+      "id": "position-custom-1787203074760",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787203074760",
+      "source": "custom",
+      "reason": "Rút gọn 313 → 148 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, gập đầu gối, dang rộng hai chân và nâng lên. Một tay cô ấy giữ lấy mắt cá chân, tay kia vuốt ve cobe. Bạn nam nằm nghiêng sao cho caube vào trong cobe của bạn nữ. Chân bạn nam hơi gập ở đầu gối và dang rộng, một tay anh ta giữ lấy đầu gối của bạn nữ, tay kia nâng lên, giữ lấy bàn chân của cô ấy."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, chân dang nâng lên, một tay giữ cổ chân, tay kia vuốt ve cobe. Bạn nam nằm nghiêng, đưa caube vào cobe, tay giữ gối và bàn chân cô."
+      }
+    },
+    {
+      "id": "position-custom-1787207987099",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787207987099",
+      "source": "custom",
+      "reason": "Rút gọn 222 → 137 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm ngửa, bạn nữ ngồi lên cổ anh ta, hơi nghiêng người về phía trước và quỳ gối sao cho vùng kín ngang tầm mặt anh ta. Tay bạn nam đặt trên đùi bạn nữ, và anh ta có thể dùng tay vuốt ve ngực hoặc giữ lấy tay cô ấy."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa. Bạn nữ quỳ phía trên, vùng kín ngang mặt anh, hơi cúi tới. Tay anh đặt lên đùi cô, có thể vuốt ve ngực hoặc nắm tay cô."
+      }
+    },
+    {
+      "id": "position-custom-1787209029981",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209029981",
+      "source": "custom",
+      "reason": "Rút gọn 226 → 144 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. \"Giữ đầu để điều khiển nhịp\" thành \"khẽ đặt tay lên đầu cô theo nhịp\", nhẹ nhàng hơn.",
+      "before": {
+        "content": "Bạn nam đứng thẳng, hai chân dang rộng bằng vai; bạn nữ quỳ gối trước mặt anh ta, sao cho caube của bạn nam ở ngay trước mặt cô ấy. Bạn nam giữ đầu bạn nữ để điều khiển nhịp điệu; bạn nữ ôm lấy mông anh ta và bắt đầu quá trình"
+      },
+      "after": {
+        "content": "Bạn nam đứng, chân rộng bằng vai. Bạn nữ quỳ trước mặt anh, caube ngang mặt cô. Anh khẽ đặt tay lên đầu cô theo nhịp; cô ôm mông anh và bắt đầu."
+      }
+    },
+    {
+      "id": "position-custom-1787209236371",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209236371",
+      "source": "custom",
+      "reason": "Rút gọn 235 → 138 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm ngửa trên gối, ở tư thế nửa ngồi, hai tay duỗi thẳng dọc theo thân, hai chân duỗi thẳng và dang rộng. Bạn nữ nằm sấp, mặt hướng về phía caube của bạn nam, dùng tay vuốt ve caube của anh ấy, hai chân khép lại và gập đầu gối."
+      },
+      "after": {
+        "content": "Bạn nam nửa nằm nửa ngồi trên gối, chân duỗi dang. Bạn nữ nằm sấp giữa hai chân anh, mặt hướng về caube, dùng tay vuốt ve, hai gối co lên."
+      }
+    },
+    {
+      "id": "position-custom-1787209509884",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209509884",
+      "source": "custom",
+      "reason": "Rút gọn 162 → 116 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Anh ấy chỉ cần nằm ngửa và chọn một tư thế thoải mái. Bạn nữ nằm gần đó và đặt đầu xuống bụng anh ấy, dùng một tay vuốt ve caube của anh ấy và thực hiện oral sex."
+      },
+      "after": {
+        "content": "Bạn nam nằm ngửa thoải mái. Bạn nữ nằm cạnh, gối đầu lên bụng anh, một tay vuốt ve caube và dùng miệng chăm sóc anh."
+      }
+    },
+    {
+      "id": "position-custom-1787209622650",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209622650",
+      "source": "custom",
+      "reason": "Rút gọn 281 → 131 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. Bỏ \"dùng tay di chuyển đầu bạn nữ\"; giữ \"không đè lên cô\".",
+      "before": {
+        "content": "Bạn nữ nằm ngửa, hai chân gập lại, và bạn nam ngồi lên trên cô ấy sao cho đầu cô ấy nằm giữa hai chân anh ta. Bạn nam không ngồi hoàn toàn lên bạn nữ, anh ta ấn tối đa lên đầu gối, nằm phía sau vai của bạn nữ, dùng tay anh ta có thể di chuyển đầu bạn nữ và vuốt ve khuôn mặt cô ấy."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, chân co. Bạn nam quỳ phía trên, đầu cô giữa hai chân anh, gối anh sau vai cô, không đè lên cô; anh vuốt ve mặt cô."
+      }
+    },
+    {
+      "id": "position-custom-1787209789032",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209789032",
+      "source": "custom",
+      "reason": "Rút gọn 274 → 147 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm ngửa trên ghế. Đầu gối cô ấy gập lại, bàn chân đặt trên sàn. Bạn nam đứng ở phía đầu người tình, dang rộng hai chân bằng vai. Anh ta đặt một tay lên hông. Tay kia nắm lấy lưng ghế. Một tay bạn nữ nắm lấy mông anh ta. Tay còn lại, cô ấy kích thích caube của anh ta"
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa trên ghế, gối gập, chân chạm sàn. Bạn nam đứng phía đầu cô, một tay chống lưng ghế. Cô một tay ôm mông anh, tay kia chăm sóc caube."
+      }
+    },
+    {
+      "id": "position-custom-1787209997733",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787209997733",
+      "source": "custom",
+      "reason": "Rút gọn 355 → 146 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. Bỏ chi tiết tay bạn nam đặt lên mặt để \"thực hiện động tác\".",
+      "before": {
+        "content": "Bạn nam đứng, hai chân rộng bằng vai, đầu gối hơi cong. Bạn nữ ngồi giữa hai chân của bạn tình nam, ngẩng đầu lên, hai chân cong và dang rộng, một tay đặt lên eo bạn tình nam, tay kia đặt lên caube của anh ta. Tay của bạn nam đặt lên mặt bạn nữ, nhờ đó anh ta có thể thực hiện các động tác. Bạn nữ có thể vừa vuốt ve caube vừa blow \"trứng cút\" của bạn nam"
+      },
+      "after": {
+        "content": "Bạn nam đứng, chân rộng bằng vai, gối hơi cong. Bạn nữ ngồi giữa hai chân anh, ngẩng đầu, một tay ôm eo anh, tay kia vuốt ve caube, dùng cả miệng."
+      }
+    },
+    {
+      "id": "position-custom-1787213327120",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787213327120",
+      "source": "custom",
+      "reason": "Rút gọn 338 → 143 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm nghiêng, hai chân hơi dang ra, một chân hơi gập đầu gối. Bạn nữ nằm ngửa, mông hướng về phía caube của anh ấy, đầu gối gập lại và đặt lên vai và mông của bạn nam, một tay đặt trên hông anh ta, tay kia gập khuỷu tay. Bạn nam dùng một tay luồn xuống dưới đầu gối của bạn nữ và giữ lấy hông cô ấy, tay còn lại vuốt ve ngực cô ấy."
+      },
+      "after": {
+        "content": "Bạn nam nằm nghiêng, một gối hơi gập. Bạn nữ nằm ngửa, mông áp vào caube của anh, gối gập gác lên người anh. Anh luồn tay dưới gối cô giữ hông."
+      }
+    },
+    {
+      "id": "position-custom-1787213753008",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787213753008",
+      "source": "custom",
+      "reason": "Rút gọn 170 → 104 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam quỳ gối, giữ thẳng lưng, bạn nữ cũng quỳ gối, áp sát lưng vào ngực người yêu. Chân cô ấy đặt giữa hai chân anh ấy, một tay cô ấy ôm lấy cổ anh ấy, để lộ bầu ngực."
+      },
+      "after": {
+        "content": "Hai bạn cùng quỳ, lưng bạn nữ áp vào ngực bạn nam, chân cô giữa hai chân anh. Cô vòng một tay ôm cổ anh."
+      }
+    },
+    {
+      "id": "position-custom-1787214101711",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214101711",
+      "source": "custom",
+      "reason": "Rút gọn 238 → 125 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ đứng ở tư thế \"kiểu chó\", khuỷu tay và đầu gối gập lại, dang rộng sang hai bên, giữ thẳng đầu. Bạn nam ở phía sau, quỳ xuống, ôm lấy eo cô ấy và thâm nhập không chỉ bằng cơ bắp mà còn bằng mông, theo nhịp điệu chuyển động của mình."
+      },
+      "after": {
+        "content": "Bạn nữ chống khuỷu tay và gối kiểu doggy, dang rộng, giữ thẳng đầu. Bạn nam quỳ phía sau, ôm eo cô và vào theo nhịp của mình."
+      }
+    },
+    {
+      "id": "position-custom-1787214401588",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214401588",
+      "source": "custom",
+      "reason": "Rút gọn 259 → 142 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam nằm trên sàn, hai chân dang rộng và hơi cong ở đầu gối, sẽ rất hợp lý nếu đặt một chiếc gối nhỏ giữa hai chân. Bạn nữ nằm với đầu tựa trên gối, hai tay duỗi dọc theo cơ thể bạn nam và hai chân vắt lên vai anh ấy. Hai bạn cùng dùng miệng chăm sóc nhau."
+      },
+      "after": {
+        "content": "Bạn nam nằm trên sàn, chân dang, gối hơi cong, kê gối nhỏ giữa hai chân. Bạn nữ gối đầu lên đó, chân gác lên vai anh. Hai bạn cùng dùng miệng."
+      }
+    },
+    {
+      "id": "position-custom-1787214696681",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787214696681",
+      "source": "custom",
+      "reason": "Rút gọn 272 → 128 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam chống đỡ cơ thể bằng tay và cánh tay, tạo nên một tư thế vững chắc và ổn định. Anh ta có thể kiểm soát độ sâu và tốc độ của những cú đẩy, cho phép anh ta đáp ứng được khoái cảm của đối tác. Bạn nữ nằm ngửa, hai chân thường dang rộng hoặc quấn quanh người bạn tình."
+      },
+      "after": {
+        "content": "Bạn nữ nằm ngửa, chân dang hoặc quấn quanh người bạn nam. Anh chống tay phía trên cô, chỉnh độ sâu và nhịp theo cảm nhận của cô."
+      }
+    },
+    {
+      "id": "position-custom-1787215106989",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787215106989",
+      "source": "custom",
+      "reason": "Rút gọn 186 → 106 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nam đứng yên và bạn nữ đứng bên cạnh, quay lưng về phía anh ta. Nếu cần, bạn nữ có thể nhón chân để giúp thâm nhập sâu hơn. Bạn nữ có thể đặt đầu lên vai anh ta để vuốt ve cổ anh ta."
+      },
+      "after": {
+        "content": "Bạn nam đứng yên, bạn nữ đứng quay lưng sát anh, nhón chân nếu cần, ngả đầu lên vai anh và vuốt ve cổ anh."
+      }
+    },
+    {
+      "id": "position-custom-1787230294200",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787230294200",
+      "source": "custom",
+      "reason": "Rút gọn 214 → 112 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý. \"bú vú\" thành \"hôn ngực\".",
+      "before": {
+        "content": "Bạn nữ dùng gối tựa lưng hoặc dựa vào vật gì đó thoải mái và chắc chắn, trong khi bạn nam nằm ngang trên đùi bạn nữ. Trong khi anh ấy bú vú bạn nữ, bạn nữ dùng tay còn lại gần caube của anh ấy để kích thích anh ấy."
+      },
+      "after": {
+        "content": "Bạn nữ tựa lưng vào gối, bạn nam nằm ngang trên đùi cô. Anh hôn ngực cô, còn cô dùng tay chăm sóc caube của anh."
+      }
+    },
+    {
+      "id": "position-custom-1787312370490",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787312370490",
+      "source": "custom",
+      "reason": "Rút gọn 234 → 142 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ nằm xuống và bạn nam quỳ xuống giữa hai chân cô ấy. Chạm vào cobe và vùng xung quanh. Làm ẩm các ngón tay bằng dịch cobe hoặc nước bọt và đưa 1 hoặc 2 ngón vào cobe của cô ấy. Luân phiên chuyển động qua lại và chuyển động tròn."
+      },
+      "after": {
+        "content": "Bạn nữ nằm xuống, bạn nam quỳ giữa hai chân cô. Anh vuốt ve quanh cobe, làm ẩm ngón tay rồi đưa một, hai ngón vào, xen kẽ ra vào và xoay tròn."
+      }
+    },
+    {
+      "id": "position-custom-1787312516275",
+      "group": "position",
+      "action": "update",
+      "cardId": "custom-1787312516275",
+      "source": "custom",
+      "reason": "Rút gọn 223 → 137 ký tự: giữ ai ở đâu, làm gì; tên tư thế vẫn ở ô gợi ý.",
+      "before": {
+        "content": "Bạn nữ quỳ xuống. Bạn nam quỳ phía sau cô ấy. Điều đó giúp bạn nam dễ dàng tiếp cận cobe hơn. Bạn không nhìn vào mắt cô ấy nhưng lại có rất nhiều tiếp xúc da thịt. Chạm vào ngực, bụng và cổ cô ấy. Hãy tạo bất ngờ cho cô ấy!"
+      },
+      "after": {
+        "content": "Bạn nữ quỳ, bạn nam quỳ sát phía sau, dễ chạm tới cobe. Không nhìn mắt nhau nhưng da kề da: vuốt ve ngực, bụng và cổ cô. Hãy tạo bất ngờ!"
+      }
+    }
+  ]
+}

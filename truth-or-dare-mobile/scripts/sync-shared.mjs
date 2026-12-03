@@ -40,6 +40,7 @@ const SYNCED = [
   'data/rulesGuide.ts',
   'data/setupGuide.ts',
   'data/soundBank.ts',
+  'data/surpriseCopy.ts',
   'data/tableCopy.ts',
   'data/tableRules.ts',
   'data/welcomeGuide.ts',
@@ -69,6 +70,7 @@ const SYNCED = [
   'utils/positionStarMigration.ts',
   'utils/progression.ts',
   'utils/rewards.ts',
+  'utils/surprises.ts',
   'utils/unlockSync.ts',
   'utils/wardrobe.ts',
 ];
@@ -220,8 +222,8 @@ const APP_OWNED = {
   'components/GarmentSwapDialog.tsx': ['components/dialogs/GarmentSwapDialog.tsx'],
   ...Object.fromEntries([
     'CardBack.tsx', 'CardFeedbackMenu.tsx', 'CardSpark.tsx', 'ChooseType.tsx', 'EventTurn.tsx', 'FamilyPicker.tsx',
-    'FinalChoice.tsx', 'GameHeader.tsx', 'PaceCheck.tsx', 'PairChoice.tsx', 'PartnerCardsWriter.tsx', 'PauseDialog.tsx', 'PlayerPanel.tsx',
-    'PositionConsent.tsx', 'PositionEmpty.tsx', 'SpellTiles.tsx', 'TableActions.tsx', 'TableCard.tsx', 'TableDeck.tsx',
+    'FinalChoice.tsx', 'GameHeader.tsx', 'GiftBox.tsx', 'LuckyWheel.tsx', 'PaceCheck.tsx', 'PairChoice.tsx', 'PartnerCardsWriter.tsx', 'PauseDialog.tsx', 'PlayerPanel.tsx',
+    'PositionConsent.tsx', 'PositionEmpty.tsx', 'SpellTiles.tsx', 'StarBet.tsx', 'TableActions.tsx', 'TableCard.tsx', 'TableDeck.tsx',
     'TableGuide.tsx', 'TableToast.tsx', 'TurnStrip.tsx', 'tableStyles.ts', 'useActionGuard.ts',
     'useHoldToConfirm.ts', 'useUndoWindow.ts', 'useWakeLock.ts',
   ].map((name) => [`components/game/${name}`, [`components/game/${name}`]])),

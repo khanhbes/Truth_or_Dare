@@ -38,9 +38,9 @@ interface SummaryModalProps {
 }
 
 const ENDING_COPY: Record<GameEndReason, string> = {
-  have_sex: 'Hai bạn đã đi trọn hành trình. Lá cuối chỉ là gợi ý: làm hay không là tùy hai bạn.',
+  have_sex: 'Trọn hành trình! Lá cuối chỉ là gợi ý, tùy hai bạn.',
   pink_complete: 'Tim Hồng đã đầy. Dừng ở đây cũng là một cái kết đẹp.',
-  no_cards: 'Hai bạn đã đi hết những lá hợp với ván này. Ôm nhau một cái nhé.',
+  no_cards: 'Hết lá hợp với ván này. Ôm nhau một cái nhé.',
   manual: 'Cảm ơn hai bạn đã dành thời gian cho nhau.',
 };
 
@@ -130,6 +130,10 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   // Biến tấu: the blindfold and the dice reward one player, a kept rule both.
   const remixStars = ([0, 1] as const).map((playerIndex) => rewardEvents
     .filter((event) => event.kind === 'remix_stars' && event.playerIndex === playerIndex)
+    .reduce((sum, event) => sum + event.amount, 0));
+  // Quà & bất ngờ: golden cards, gifts, the wheel, chains and bets.
+  const surpriseStars = ([0, 1] as const).map((playerIndex) => rewardEvents
+    .filter((event) => event.kind === 'surprise_stars' && event.playerIndex === playerIndex)
     .reduce((sum, event) => sum + event.amount, 0));
 
   const renderOutfitSummary = (playerIndex: 0 | 1) => {
@@ -260,6 +264,9 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
             {remixStars.some((stars) => stars > 0) && (
               <p className="text-sm text-neutral-200">Sự kiện Biến tấu: {player1.name} <strong className="text-amber-200">+{remixStars[0]}★</strong> · {player2.name} <strong className="text-amber-200">+{remixStars[1]}★</strong>.</p>
             )}
+            {surpriseStars.some((stars) => stars > 0) && (
+              <p data-field="summary-surprises" className="text-sm text-neutral-200">Quà & bất ngờ: {player1.name} <strong className="text-amber-200">+{surpriseStars[0]}★</strong> · {player2.name} <strong className="text-amber-200">+{surpriseStars[1]}★</strong>.</p>
+            )}
             {markedCount > 0 && (
               <p data-field="summary-marked" className="text-sm text-neutral-200">Hai bạn đã đánh dấu {markedCount} lá trong ván này. Lá không hợp sẽ ít ra hơn ở các ván sau.</p>
             )}
@@ -378,7 +385,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
         <ConfirmDialog
           icon={<RotateCcw className="h-5 w-5" />}
           title="Bỏ ván đang chơi?"
-          description="Tim Hồng, sao và trang phục của ván này sẽ mất. Các lá đã mở trong Bộ sưu tập vẫn được giữ."
+          description="Tim Hồng, sao và trang phục của ván sẽ mất. Lá đã mở vẫn giữ."
           confirmLabel="Bỏ ván này"
           cancelLabel="Chơi tiếp"
           onCancel={() => setConfirmRestart(false)}

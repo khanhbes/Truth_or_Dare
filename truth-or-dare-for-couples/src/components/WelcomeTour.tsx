@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react';
 import { WELCOME_SLIDES, WELCOME_TEXT, type WelcomeSlide } from '../data/welcomeGuide';
-import { splitEmphasis } from '../data/rulesGuide';
 import { DURATION, EASE_OUT, dialogPanelMotion } from '../utils/motionTokens';
 import { fireHeartConfetti } from '../utils/confetti';
 import { soundEngine } from '../utils/audio';
@@ -12,29 +11,21 @@ import { WelcomeArt } from './welcome/WelcomeArt';
 import { useDialogFocus } from './useDialogFocus';
 import { BUTTON_PRIMARY, FOCUS_RING } from './game/tableStyles';
 
-const ACCENTS: Record<WelcomeSlide['accent'], { glow: string; ring: string; title: string; strong: string }> = {
-  rose: { glow: 'rgba(255,107,157,.30)', ring: 'border-rose-300/35', title: 'text-rose-100', strong: 'text-rose-200' },
-  amber: { glow: 'rgba(212,175,55,.28)', ring: 'border-amber-300/35', title: 'text-amber-100', strong: 'text-amber-200' },
-  violet: { glow: 'rgba(139,92,246,.30)', ring: 'border-violet-300/35', title: 'text-violet-100', strong: 'text-violet-200' },
-  wine: { glow: 'rgba(190,40,70,.34)', ring: 'border-rose-400/35', title: 'text-rose-100', strong: 'text-rose-200' },
-  pearl: { glow: 'rgba(255,240,230,.20)', ring: 'border-white/25', title: 'text-white', strong: 'text-amber-100' },
+const ACCENTS: Record<WelcomeSlide['accent'], { glow: string; ring: string; title: string }> = {
+  rose: { glow: 'rgba(255,107,157,.30)', ring: 'border-rose-300/35', title: 'text-rose-100' },
+  amber: { glow: 'rgba(212,175,55,.28)', ring: 'border-amber-300/35', title: 'text-amber-100' },
+  violet: { glow: 'rgba(139,92,246,.30)', ring: 'border-violet-300/35', title: 'text-violet-100' },
+  wine: { glow: 'rgba(190,40,70,.34)', ring: 'border-rose-400/35', title: 'text-rose-100' },
+  pearl: { glow: 'rgba(255,240,230,.20)', ring: 'border-white/25', title: 'text-white' },
 };
 
 /** A swipe longer than this turns the card; shorter ones are taps or slips. */
 const SWIPE_PX = 60;
 
-const Emphasis: React.FC<{ text: string; strongClass: string }> = ({ text, strongClass }) => (
-  <>
-    {splitEmphasis(text).map((part, index) =>
-      part.strong ? <strong key={index} className={`font-semibold ${strongClass}`}>{part.text}</strong> : <React.Fragment key={index}>{part.text}</React.Fragment>,
-    )}
-  </>
-);
-
 /**
  * Each time the game is opened (App.tsx: once per page load, on the first screen): five short
  * cards on what makes it fun, in the style of "Cách chơi & luật phạt" (a looping picture, a
- * numbered title, a line or two, the fun parts as chips). Any way out (Chơi thôi, Bỏ qua, Esc,
+ * numbered title, two or three keywords as chips, no sentences). Any way out (Chơi thôi, Bỏ qua, Esc,
  * Back, a tap beside the panel) closes it until the next load.
  */
 export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -120,10 +111,10 @@ export const WelcomeTour: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               </span>
               {slide.title}
             </h2>
-            <p id={textId} className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-neutral-100" aria-live="polite">
-              <Emphasis text={slide.text} strongClass={accent.strong} />
-            </p>
-            {slide.chips && <ChipRow chips={slide.chips} className="mt-3 justify-center" />}
+            {/* Only keywords under the title: the picture says the rest. */}
+            <div id={textId} aria-live="polite">
+              <ChipRow chips={slide.chips} className="welcome-tour__chips mt-4 justify-center" />
+            </div>
           </motion.div>
         </motion.div>
 

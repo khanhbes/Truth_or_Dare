@@ -58,9 +58,9 @@ export interface SummaryModalProps {
 }
 
 const ENDING_COPY: Record<GameEndReason, string> = {
-  have_sex: 'Hai bạn đã đi trọn hành trình. Lá cuối chỉ là gợi ý: làm hay không là tùy hai bạn.',
+  have_sex: 'Trọn hành trình! Lá cuối chỉ là gợi ý, tùy hai bạn.',
   pink_complete: 'Tim Hồng đã đầy. Dừng ở đây cũng là một cái kết đẹp.',
-  no_cards: 'Hai bạn đã đi hết những lá hợp với ván này. Ôm nhau một cái nhé.',
+  no_cards: 'Hết lá hợp với ván này. Ôm nhau một cái nhé.',
   manual: 'Cảm ơn hai bạn đã dành thời gian cho nhau.',
 };
 
@@ -155,6 +155,10 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   const remixStars = ([0, 1] as const).map((playerIndex) => rewardEvents
     .filter((event) => event.kind === 'remix_stars' && event.playerIndex === playerIndex)
     .reduce((sum, event) => sum + event.amount, 0));
+  // Quà & bất ngờ: golden cards, gifts, the wheel, chains and bets.
+  const surpriseStars = ([0, 1] as const).map((playerIndex) => rewardEvents
+    .filter((event) => event.kind === 'surprise_stars' && event.playerIndex === playerIndex)
+    .reduce((sum, event) => sum + event.amount, 0));
 
   const renderRewards = (playerIndex: 0 | 1) => {
     const reward = playerRewards?.[playerIndex];
@@ -231,6 +235,9 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
       )}
       {remixStars.some((stars) => stars > 0) && (
         <Text style={styles.fact}>Sự kiện Biến tấu: {player1.name} <Text style={styles.gold}>+{remixStars[0]}★</Text> · {player2.name} <Text style={styles.gold}>+{remixStars[1]}★</Text>.</Text>
+      )}
+      {surpriseStars.some((stars) => stars > 0) && (
+        <Text testID="summary-surprises" style={styles.fact}>Quà & bất ngờ: {player1.name} <Text style={styles.gold}>+{surpriseStars[0]}★</Text> · {player2.name} <Text style={styles.gold}>+{surpriseStars[1]}★</Text>.</Text>
       )}
       {markedCount > 0 && (
         <Text testID="summary-marked" style={styles.fact}>Hai bạn đã đánh dấu {markedCount} lá trong ván này. Lá không hợp sẽ ít ra hơn ở các ván sau.</Text>
@@ -367,7 +374,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
         <ConfirmDialog
           icon={<RotateCcw size={20} color="#fecdd3" />}
           title="Bỏ ván đang chơi?"
-          description="Tim Hồng, sao và trang phục của ván này sẽ mất. Các lá đã mở trong Bộ sưu tập vẫn được giữ."
+          description="Tim Hồng, sao và trang phục của ván sẽ mất. Lá đã mở vẫn giữ."
           confirmLabel="Bỏ ván này"
           cancelLabel="Chơi tiếp"
           onCancel={() => setConfirmRestart(false)}

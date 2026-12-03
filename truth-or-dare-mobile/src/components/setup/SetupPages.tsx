@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
-  AlertCircle, BarChart3, Check, ChevronDown, ChevronRight, Dices, EyeOff, Flame, Hand, HeartHandshake, Hourglass, Layers,
+  AlertCircle, BarChart3, Check, ChevronDown, ChevronRight, Dices, EyeOff, Flame, Gift, Hand, HeartHandshake, Hourglass, Layers,
   Lock, Minus, Pencil, PenLine, Plus, Shirt, Shuffle, SkipForward, Sparkles, Timer, Users, type LucideIcon,
 } from 'lucide-react-native';
 import type {
@@ -41,6 +41,7 @@ import {
   describePrivateGroup,
 } from '@/shared/data/gameOptions';
 import { DRAW_MODE_OPTIONS, DRAW_MODE_TITLE, GAME_LENGTH_TITLE, SETUP_LEVEL_HINTS, SETUP_TEXT, type SetupStepId } from '@/shared/data/setupGuide';
+import { SURPRISE_TEXT } from '@/shared/data/surpriseCopy';
 import { LEVEL_INFO } from '@/shared/data/cards';
 import { EXCLUDABLE_POSITION_FAMILIES, GARMENT_COLORS, GARMENT_LABELS, GARMENT_SLOT_ORDER, getGarmentStyles } from '@/shared/utils/wardrobe';
 import { AppModal } from '@/components/AppModal';
@@ -563,7 +564,10 @@ export const StylePage: React.FC<{
   onGameLength: (length: GameLength) => void;
   drawMode: GameSettings['drawMode'];
   onDrawMode: (mode: GameSettings['drawMode']) => void;
-}> = ({ playStyle, onPlayStyle, remix, onRemix, gameLength, onGameLength, drawMode, onDrawMode }) => (
+  /** Quà & bất ngờ (utils/surprises.ts), in either play style. */
+  surprises: boolean;
+  onSurprises: (on: boolean) => void;
+}> = ({ playStyle, onPlayStyle, remix, onRemix, gameLength, onGameLength, drawMode, onDrawMode, surprises, onSurprises }) => (
   <View style={styles.stackWide}>
     <View>
       <ChoiceGroup title={PLAY_STYLE_TITLE}>
@@ -601,6 +605,18 @@ export const StylePage: React.FC<{
           })}
         </View>
       )}
+      {/* In either play style: surprise and golden cards, gifts, the wheel, chains, bets. */}
+      <View testID="surprises-option" style={[styles.group, styles.surprisesGroup]}>
+        <SwitchRow
+          testID="toggle-surprises"
+          icon={<Gift size={18} color="#fda4af" />}
+          title={SURPRISE_TEXT.switchLabel}
+          description={SURPRISE_TEXT.switchHint}
+          checked={surprises}
+          onChange={onSurprises}
+          tone="#f43f5e"
+        />
+      </View>
     </View>
     <ChoiceGroup title={GAME_LENGTH_TITLE}>
       {GAME_LENGTH_OPTIONS.map((option) => (
@@ -1044,6 +1060,7 @@ const styles = StyleSheet.create({
   choiceLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 18, color: '#ffffff' },
   choiceText: { marginTop: 1, fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 16, color: COLORS.neutral300 },
   remixGroup: { marginTop: 8, borderColor: 'rgba(252, 211, 77, 0.2)', backgroundColor: 'rgba(252, 211, 77, 0.03)' },
+  surprisesGroup: { marginTop: 8, borderColor: 'rgba(253, 164, 175, 0.2)', backgroundColor: 'rgba(253, 164, 175, 0.03)' },
 
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   summaryChip: {

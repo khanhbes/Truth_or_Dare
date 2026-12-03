@@ -170,13 +170,29 @@ const planRemovalDraws = (count: number, clock: CardClock, random: () => number)
   if (count <= 0) return [];
   // Each planned removal adds its bonus, so the game is a little shorter than the bare clock.
   const drawsToFull = Math.max(1, Math.ceil(clockPosition(clock, Math.max(0, 100 - count * clock.removalBonus))));
+  return spreadRemovalDraws(count, FIRST_REMOVAL_CARDS[0] - 1 + (random() < 0.5 ? 0 : 1), drawsToFull, random, FIRST_REMOVAL_CARDS[0] - 1);
+};
+
+/**
+ * The rules of planRemovalDraws: `count` removals from the draw `first` on, the last one
+ * REMOVAL_END_MARGIN_CARDS before `drawsToFull` (less when the game has no room for it), a card
+ * without a removal between two of them, or runs (twos) spread out when there is no room. Short of
+ * room, the first one may move back to `earliest`.
+ */
+const spreadRemovalDraws = (
+  count: number,
+  start: number,
+  drawsToFull: number,
+  random: () => number,
+  earliest: number,
+): number[] => {
   const needed = 2 * count - 1;
   /** The draws from `from` to the last one the plan may use. */
   const room = (from: number, margin: number) => drawsToFull - margin - from;
-  let first = FIRST_REMOVAL_CARDS[0] - 1 + (random() < 0.5 ? 0 : 1);
+  let first = start;
   let margin = REMOVAL_END_MARGIN_CARDS;
   while (margin > 1 && room(first, margin) < needed) margin -= 1;
-  if (room(first, margin) < needed) first = FIRST_REMOVAL_CARDS[0] - 1;
+  if (room(first, margin) < needed) first = earliest;
   while (margin > 0 && room(first, margin) < count) margin -= 1;
   const slots = Math.max(count, room(first, margin));
 
@@ -498,6 +514,66 @@ export const updateDynamicClothingScheduler = (
     ...state,
     items: nextItems,
     lastTriggeredRound: round,
+  };
+};
+
+/**
+ * Draws to spare in the clothing plan, before a draw: the draws expected until Tim Hồng is full, less
+ * the draws the removals still to come need with a card without a removal after each (2n - 1). At 0
+ * or below, two removals already have to come close together, so nothing should hurry Tim Hồng
+ * (surprises.ts: no surprise card then).
+ */
+export const getClothingPlanSlack = (
+  state: DynamicClothingSchedulerState,
+  intimacyPercent: number,
+  clock: CardClock,
+): number => {
+  const pending = state.items.filter((item) => item.status !== 'completed').length;
+  if (pending === 0) return Number.POSITIVE_INFINITY;
+  return Math.floor(expectedDrawsLeft(clock, intimacyPercent, pending)) - (2 * pending - 1);
+};
+
+/**
+ * Quà & bất ngờ: a surprise card took Tim Hồng past the card clock, so the game will end
+ * sooner than planned. The removals still to come are spread again over the draws now expected to be
+ * left, by the rules of the first plan (planRemovalDraws): the next one keeps its place (never before
+ * the rest card), the others follow with a card without a removal between two of them while there is
+ * room, else in twos spread out, not piled up at the end. `round` is the turn that just ended.
+ * Games saved before 01/12/2026 (planned in percents) are left as they are.
+ */
+export const replanClothingSchedule = (
+  state: DynamicClothingSchedulerState,
+  intimacyPercent: number,
+  clock: CardClock,
+  round: number,
+  random: () => number = Math.random,
+): DynamicClothingSchedulerState => {
+  const pending = state.items
+    .filter((item) => item.status !== 'completed')
+    .sort((a, b) => (a.triggerRound ?? 0) - (b.triggerRound ?? 0));
+  if (pending.length === 0 || pending.some((item) => item.triggerRound === undefined)) return state;
+  // In draws from 0 (turn 1 is draw 0): the next draw is `round`, the one after it when a garment
+  // came off on this turn (the rest card).
+  const next = round + (state.lastRemovalRound === round ? 1 : 0);
+  const first = Math.max(next, (pending[0].triggerRound ?? 0) - 1);
+  const drawsToFull = round + Math.max(1, Math.ceil(expectedDrawsLeft(clock, intimacyPercent, pending.length)));
+  const draws = spreadRemovalDraws(pending.length, first, drawsToFull, random, first);
+  const now = clockPosition(clock, intimacyPercent);
+  const planned = new Map(pending.map((item, index) => [item.id, draws[index]]));
+  return {
+    ...state,
+    items: state.items
+      .map((item) => {
+        const draw = planned.get(item.id);
+        if (draw === undefined) return item;
+        const expected = clockPercent(clock, now + (draw - round));
+        return {
+          ...item,
+          triggerRound: draw + 1,
+          triggerIntimacyPercent: Math.max(intimacyPercent + 1, Math.min(99, Math.round(expected))),
+        };
+      })
+      .sort((a, b) => (a.triggerRound ?? 0) - (b.triggerRound ?? 0) || a.triggerIntimacyPercent - b.triggerIntimacyPercent),
   };
 };
 

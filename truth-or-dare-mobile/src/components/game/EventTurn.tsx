@@ -341,7 +341,7 @@ export const EventTurn: React.FC<EventTurnProps> = ({
       <EventSeal icon={intro.icon} />
       <View style={styles.eventLine}>
         <Heart size={14} color="#fda4af" fill="rgba(251,113,133,0.7)" />
-        <Text style={styles.kicker}>Lượt sự kiện · Tim Hồng {event.milestone}%</Text>
+        <Text style={styles.kicker}>Lượt sự kiện · Tim Hồng {event.at}%</Text>
       </View>
       <Text style={[styles.title, { fontSize: 26 }]} accessibilityRole="header">{intro.title}</Text>
       <Text style={tableText.body}>{eventIntroText(event.kind, player.name, partner.name)}</Text>

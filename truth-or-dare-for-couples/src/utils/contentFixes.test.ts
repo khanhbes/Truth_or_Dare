@@ -17,7 +17,16 @@ import {
   type ContentFixItem,
   type ContentFixPack,
 } from './contentFixes';
-import { auditDeck, buildPlayableDeck, countDuplicateProblems, findDuplicateCards, findThinTiers } from './deckAudit';
+import {
+  auditDeck,
+  buildPlayableDeck,
+  countDuplicateProblems,
+  findDuplicateCards,
+  findThinTiers,
+  isPositionCard,
+  MAX_CARD_CHARS,
+} from './deckAudit';
+import { deriveDifficultyStars } from './progression';
 
 const SYSTEM: readonly CardItem[] = [...INITIAL_CARDS, ...EXPANSION_CARDS];
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
@@ -29,6 +38,17 @@ const packs = readdirSync(new URL('../../data/content-fixes/', import.meta.url))
 
 const applyAll = (catalog: ContentFixCatalog, items: readonly ContentFixItem[]): ContentFixCatalog =>
   items.reduce((state, item) => applyContentFixStep(state, item, planContentFix(item, state, SYSTEM)), catalog);
+/** The packs in the order they were written: each one on the catalog the one before left. */
+const ordered = [...packs].sort((a, b) => a.id.localeCompare(b.id));
+const packById = (id: string): ContentFixPack => {
+  const pack = packs.find((candidate) => candidate.id === id);
+  assert.ok(pack, id);
+  return pack;
+};
+/** The seed with every pack before `id` applied (their optional items left out). */
+const catalogBefore = (id: string): ContentFixCatalog => ordered
+  .filter((pack) => pack.id < id)
+  .reduce((state, pack) => applyAll(state, pack.items.filter((item) => !item.optional)), seed());
 
 test('every content fix pack is well formed', () => {
   assert.ok(packs.length > 0);
@@ -59,14 +79,52 @@ test('the pack of 02/12 fits the catalog it was written for and gives cards the 
 });
 
 test('applying a pack twice changes nothing the second time', () => {
-  for (const pack of packs) {
-    const once = applyAll(seed(), pack.items);
+  let state = seed();
+  for (const pack of ordered) {
+    state = applyAll(state, pack.items);
     for (const item of pack.items) {
-      const step = planContentFix(item, once, SYSTEM);
-      assert.equal(step.kind, 'skip', `${item.id} would be applied again`);
-      assert.equal(getContentFixStatus(item, findCatalogCard(item.cardId, once, SYSTEM)), 'done', item.id);
+      const step = planContentFix(item, state, SYSTEM);
+      assert.equal(step.kind, 'skip', `${pack.id} ${item.id} would be applied again`);
+      assert.equal(getContentFixStatus(item, findCatalogCard(item.cardId, state, SYSTEM)), 'done', `${pack.id} ${item.id}`);
     }
   }
+});
+
+test('the pack of 03/12 fits the catalog the pack of 02/12 left, and gives cards the server accepts', () => {
+  const pack = packById('2026-12-03');
+  const catalog = catalogBefore(pack.id);
+  for (const item of pack.items) {
+    assert.equal(getContentFixStatus(item, findCatalogCard(item.cardId, catalog, SYSTEM)), 'ready', item.id);
+    const step = planContentFix(item, catalog, SYSTEM);
+    if (step.kind === 'save') assert.ok(isStoredCard(step.card), `${item.id} saves an invalid card`);
+  }
+});
+
+test('after the pack of 03/12 no card is too long or misspelt, the new cards have their stars, no tier is thin', () => {
+  const pack = packById('2026-12-03');
+  const before = buildPlayableDeck(catalogBefore(pack.id), SYSTEM);
+  const after = buildPlayableDeck(applyAll(catalogBefore(pack.id), pack.items), SYSTEM);
+  assert.equal(after.length, before.length);
+  for (const card of after) {
+    const limit = isPositionCard(card) ? MAX_CARD_CHARS.position : MAX_CARD_CHARS.standard;
+    assert.ok(card.content.length <= limit, `${card.id} has ${card.content.length} characters`);
+  }
+  const issues = auditDeck(after);
+  for (const kind of ['too-long', 'spelling', 'level-stars', 'lowercase-start', 'sentence-start', 'double-space', 'truth-end'] as const) {
+    assert.deepEqual(issues.filter((issue) => issue.kind === kind).map((issue) => issue.cardId), [], kind);
+  }
+  assert.ok(after.every((card) => !/m[aá]ts+-s+xa/iu.test(card.content)));
+  // The ten cards of 02/12, by how often each tier is drawn (GAMEPLAY_VA_LOGIC.md 8.2a).
+  const stars = (suffix: string) => {
+    const card = after.find((candidate) => candidate.id === `custom-fix-20261202-${suffix}`);
+    assert.ok(card, suffix);
+    return `${card.level} ${deriveDifficultyStars(card)}`;
+  };
+  assert.deepEqual(
+    ['t1', 't2', 't3', 't4', 't5', 't6', 'd1', 'd2', 'd3', 'd4'].map(stars),
+    ['passionate 5', 'passionate 5', 'passionate 4', 'passionate 5', 'passionate 5', 'intimate 3', 'passionate 4', 'passionate 4', 'passionate 5', 'intimate 3'],
+  );
+  assert.deepEqual(findThinTiers(after), []);
 });
 
 test('after the pack of 02/12 the deck has no duplicates, level and star mismatches or thin tiers', () => {

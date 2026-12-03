@@ -659,38 +659,54 @@
   text-align: center;
 }
 
-/* The picture box: 40% of the card's height and its full inner width, on every card. The
-   sizes are lengths of the card (cqw/cqh), kept as custom properties so the picture inside can be
-   placed with them; the choices of two and of the last card give the box their own size. */
+/* The picture box takes the room the words leave (utils/cardFace.ts, getCardArtRange): short
+   words get a large picture, long words a smaller one, never under --art-min of the card's height
+   and never over --art-max. It spans the card's inner width.
+   --art-box-w / --art-box-h are the box's measured size (CardArt sets them from a ResizeObserver);
+   the picture, the icon and the emblem are drawn from them. The values here only stand in until
+   the first measure. The choices of two and of the last card give the box a fixed size
+   (game-table.css, --art-fixed-w / --art-fixed-h). */
 .card-face,
 .table-card__side {
   --art-box-w: calc(100cqw - 44 * 100cqh / 480);
   --art-box-h: 40cqh;
+  --art-min: 30cqh;
+  --art-max: 60cqh;
 }
 
 /* Small cards on the table and in the detail view (phones) keep the same chips, line and
-   countdown, so the words get more room: a smaller picture box, the same on every card of that
-   height (utils/cardFace.ts, getCardArtShare). The collection grid keeps 40%. */
+   countdown, so the words may take more of the card. */
 @container (height < 25rem) {
   :is(.table-card__side, .card-face--detail) .card-art {
-    --art-box-h: 34cqh;
+    --art-min: 26cqh;
+    --art-max: 55cqh;
   }
 }
 
 @container (height < 21.25rem) {
   :is(.table-card__side, .card-face--detail) .card-art {
-    --art-box-h: 24cqh;
+    --art-min: 20cqh;
+    --art-max: 50cqh;
   }
 }
 
+/* The collection grid fades long words out, so its pictures keep a larger floor. */
+.card-face--grid .card-art {
+  --art-min: 34cqh;
+  --art-max: 58cqh;
+}
+
 /* Not a container and not a stacking context of its own: the pictures blend (screen) with the
-   card behind them. */
+   card behind them. With the words' bottom margin, the auto top margin keeps the picture and the
+   words together in the middle once the box is at its largest. */
 .card-art {
   position: relative;
   display: grid;
-  flex: none;
-  width: var(--art-box-w);
-  height: var(--art-box-h);
+  flex: 1 1 0;
+  width: calc(100cqw - 44 * 100cqh / 480);
+  min-height: var(--art-min);
+  max-height: var(--art-max);
+  margin-top: auto;
   place-items: center;
   overflow: hidden;
 }
@@ -725,16 +741,17 @@
   object-fit: contain;
 }
 
+/* A line icon: 75% of the box's height (CARD_ICON_SHARE), never wider than the box. */
 .card-art__icon {
-  width: calc(var(--art-box-h) * .58);
-  height: calc(var(--art-box-h) * .58);
+  width: min(calc(var(--art-box-h) * .75), calc(var(--art-box-w) * .9));
+  height: min(calc(var(--art-box-h) * .75), calc(var(--art-box-w) * .9));
   filter: drop-shadow(0 0 8px currentColor);
 }
 
-/* Position cards without a picture of their own. */
+/* Position cards without a picture of their own: 55% of the box (CARD_EMBLEM_SHARE). */
 .card-art__emblem {
   color: #e2c275;
-  font-size: calc(var(--art-box-h) * .42);
+  font-size: calc(var(--art-box-h) * .55);
   line-height: 1;
   text-shadow: 0 0 calc(var(--art-box-h) * .12) rgba(226, 194, 117, .45);
 }
@@ -744,20 +761,21 @@
   text-shadow: 0 0 calc(var(--art-box-h) * .12) rgba(232, 164, 140, .5);
 }
 
-/* The words take the rest of the card and stay centred in it; when they need more room they
-   grow and the card body scrolls (auto margins centre without ever cutting the top). */
+/* The words take the room they need, right under the picture; the picture box takes the rest.
+   When the box is at its smallest and the words still need more room, the card body scrolls
+   (auto margins centre without ever cutting the top). */
 .card-face__words {
   display: flex;
   width: 100%;
-  flex: 1 0 auto;
+  flex: none;
   flex-direction: column;
   align-items: center;
+  margin-bottom: auto;
   padding-top: calc(10 * 100cqh / 480);
 }
 
 .card-face__content {
   max-width: 34ch;
-  margin-top: auto;
   color: #fff;
   font-size: max(var(--card-text-min, 12px), calc(var(--card-text-px, 17) * var(--text-shrink, 1) * 100cqh / 480));
   font-weight: 500;
@@ -782,10 +800,6 @@
   overflow-wrap: break-word;
 }
 
-.card-face__words > :last-child {
-  margin-bottom: auto;
-}
-
 /* More words below: a small arrow over the faded edge. */
 .card-face__more {
   position: absolute;
@@ -808,12 +822,16 @@
   overflow: hidden;
 }
 
+/* Long words give way: the picture box first goes down to its floor, then the words box shrinks
+   and fades. The fade lies over an empty strip at the bottom of the box (padding), so words that
+   fit are never faded. */
 .card-face--grid .card-face__words {
   min-height: 0;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+  padding-bottom: 1.2em;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
 }
 
 /* Stars, who plays it and the countdown, under the words in the collection. */
@@ -1664,6 +1682,11 @@
 @media (prefers-reduced-motion: reduce) {
   .welcome-tour__panel { transition: none; }
 }
+
+/* The welcome speaks in keywords only, so its chips are bigger than those of the rules. */
+.welcome-tour__chips { gap: .5rem; }
+.welcome-tour__chips > li { padding: .375rem .875rem; font-size: .9375rem; }
+.welcome-tour__chips > li > svg { width: 1.125rem; height: 1.125rem; }
 
 /* ===== Hover: the pointer says "this can be pressed" =====
  * Tailwind v4 leaves buttons with the arrow cursor, and most buttons had no hover of their own.

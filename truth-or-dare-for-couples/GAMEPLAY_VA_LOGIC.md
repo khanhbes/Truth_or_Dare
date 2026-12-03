@@ -126,8 +126,19 @@ Trò chơi gồm 4 trạng thái hành trình:
 
 ### 3.2d. Riêng tư, hướng dẫn và âm thanh
 - **Ẩn nhanh** (chỉ khi bật **Nút Ẩn nhanh** ở Thiết lập, mặc định tắt; nút con mắt hoặc phím `H`, kể cả khi đang mở hộp thoại): cả màn hình thành một trang "Ghi chú" có ngày hôm nay và một ô chữ gõ được (`data/quickNotes.ts`, dùng chung với app). Lần mở đầu có sẵn vài dòng việc vặt, những lần sau hiện đúng chữ đã gõ. Chữ tự lưu sau khoảng 300 ms và khi đóng trang, chỉ nằm trên máy này (khóa `tod_couples_quick_notes`). Tên và biểu tượng tab đổi theo, âm thanh tắt ngay, đồng hồ dừng, lá úp lại (nội dung rời khỏi DOM). Nút "Xong" hoặc `H` (khi không đang gõ trong ô chữ) đưa ván trở lại. Rời tab giữa ván luôn úp lá và dừng đồng hồ; tên tab chỉ đổi khi đã bật Ẩn nhanh.
-- **Lời chào** (`WelcomeTour`, chữ ở `data/welcomeGuide.ts`, web và app đọc chung): mỗi lần mở trò chơi (web: mỗi lần tải trang; app: mỗi lần mở app), ở màn đầu, trước Thiết lập. Cùng phong cách "Cách chơi & luật phạt", nhấn vào điểm vui của trò chơi: 5 thẻ, mỗi thẻ một hình động chạy lặp, huy hiệu số vàng, tiêu đề, một hai câu có chữ đậm ở ý chính, có thẻ thêm chip.
-  - Các thẻ: Chào hai bạn! (rút Sự thật/Thử thách, Tim Hồng đầy thêm) · Nóng dần, cởi dần · Luôn có bất ngờ (chip Đoán ý nhau · Đổi vai · Nhân đôi, kèm Biến tấu) · Đích đến: Bộ Tư thế (chọn 1 trong 3 lá úp) · Hai bạn luôn cầm lái (chip Bỏ qua · Tạm dừng · Phòng tối).
+- **Lời chào** (`WelcomeTour`, chữ ở `data/welcomeGuide.ts`, web và app đọc chung): mỗi lần mở trò chơi (web: mỗi lần tải trang; app: mỗi lần mở app), ở màn đầu, trước Thiết lập. Cùng phong cách "Cách chơi & luật phạt", nhấn vào điểm vui của trò chơi: 5 thẻ, mỗi thẻ một hình động chạy lặp, huy hiệu số vàng, tiêu đề và 2–3 chip từ khoá. Từ 03/12 thẻ không còn câu nào (chủ dự án muốn lời chào ít chữ nhất có thể). Chip của lời chào to hơn chip thường: chữ 15px, icon 18px, ở cả web và app.
+  - Các thẻ và chip:
+    - Chào hai bạn! (Sự thật · Thử thách · Tim Hồng tăng)
+    - Nóng dần, cởi dần (Lá nóng dần · Cởi từng món · Theo lá bài)
+    - Luôn có bất ngờ (Lá bất ngờ · Hộp quà · Biến tấu). Hình vẫn chiếu ba sự kiện Đoán ý nhau · Đổi vai · Nhân đôi (`WELCOME_SCENE_EVENTS`).
+    - Đích đến: Bộ Tư thế (Tim Hồng đầy · Cả hai gật đầu · Chọn 1 trong 3)
+    - Hai bạn luôn cầm lái (Bỏ qua · Tạm dừng · Từ dừng)
+  - `welcomeGuide.test.ts` kiểm các điều sau:
+    - không thẻ nào có câu;
+    - mỗi thẻ có 2–3 chip;
+    - mỗi chip tối đa 16 ký tự và 4 từ;
+    - đủ các từ khoá chính, trong đó có Bỏ qua, Tạm dừng và Từ dừng.
+  - Bot đo ở 390×844: cả 5 thẻ nằm trong màn, chip xuống 2–3 hàng.
   - Hình dựng từ chính các mảnh của bàn chơi (lá bài, Tim Hồng, hai nhân vật chibi). Mỗi hình là một vòng 6–7 giây, khung cuối trùng khung đầu nên lặp không giật; chỉ hình của thẻ đang xem chạy. Nhân vật chỉ bỏ áo ngoài (hai lớp hình mờ chuyển), đồ lót luôn còn. Chỉ transform và opacity chuyển động, chữ trong hình từ 12px.
   - Không có nút dừng (chủ dự án chọn, 01/12): hình lặp liên tục. Ai cần hình đứng yên thì bật giảm chuyển động trong máy (WCAG 2.2.2).
   - Giảm chuyển động: mỗi hình đứng yên ở khoảnh khắc nói rõ nhất của vòng, đổi thẻ chỉ mờ chuyển.
@@ -325,11 +336,44 @@ Chủ dự án báo bốn điều khi chơi trên web: chữ giải thích trong
 Chủ dự án muốn mọi thẻ cùng kích thước trong Bộ sưu tập và lúc chơi, ảnh to như nhau và nhìn rõ. Trước đây cỡ ảnh nhân với nhiều hệ số (chỉnh tay 0,5–1,8, độ dài chữ, co khi chữ dài), nên trên cùng một màn ảnh rộng từ 44 đến 140px; Bộ sưu tập dùng cỡ riêng; app chữ 8–11px và lưới không có ảnh.
 - **Một khuôn chung** cho lá trên bàn, ô lưới và cửa sổ chi tiết của Bộ sưu tập, ô xem trước trong trình sửa lá. Web `components/CardFace.tsx`, app `src/components/CardFace.tsx`; số đo chung ở `utils/cardFace.ts` (đồng bộ sang app). Bỏ `cardDensity.ts` ở cả hai bên.
 - **Khung 11:15** ở mọi nơi. Mọi kích thước bên trong cho lá cao 480px và co theo chiều cao lá thật (web `100cqh / 480`, app `height / 480`).
-- **Ô ảnh** rộng hết lòng thẻ, cao 40% chiều cao lá. Lá trên bàn và cửa sổ chi tiết thấp dưới 400px dùng 34%, dưới 340px dùng 24% (`getCardArtShare`), để chữ còn chỗ. Ngưỡng 340px do chủ dự án chọn ngày 02/12 (trước là 320px), để điện thoại xoay ngang (lá 332px) ít phải cuộn chữ. Lưới Bộ sưu tập luôn 40%. Mọi lá cùng chiều cao có cùng ô ảnh; ô ảnh không co theo chữ.
+- **Ô ảnh co theo chữ** (03/12, chủ dự án chọn sau khi thấy lá chữ ngắn còn nhiều chỗ trống):
+  - Ô ảnh rộng hết lòng thẻ.
+  - Chữ lấy đúng chỗ nó cần, ô ảnh lấy phần còn lại, trong một khoảng theo chiều cao lá (`getCardArtRange`).
+  - Khi ô ảnh đã lớn nhất mà vẫn dư chỗ, chỗ dư chia đều trên ảnh và dưới chữ, nên ảnh và chữ luôn đứng sát nhau ở giữa thẻ.
+
+  | Lá | Ô ảnh nhỏ nhất | Ô ảnh lớn nhất |
+  |---|---|---|
+  | Trên bàn hoặc cửa sổ chi tiết, cao từ 400px | 30% | 60% |
+  | Cao 340–399px | 26% | 55% |
+  | Thấp dưới 340px | 20% | 50% |
+  | Lưới Bộ sưu tập | 34% | 58% |
+
+  - Web làm bằng CSS: `.card-art` co giãn trong thân lá (`flex: 1 1 0`, `min-height`/`max-height` theo bảng, ngưỡng bằng container query 25rem và 21,25rem). Ảnh, icon và huy hiệu vẽ theo cỡ đo thật của ô (`ResizeObserver` đặt `--art-box-w`/`--art-box-h`).
+  - App đo ô bằng `onLayout` rồi đặt ảnh bằng `placeCardArt`.
+  - Ngưỡng 340px do chủ dự án chọn ngày 02/12 (trước là 320px), để điện thoại xoay ngang (lá 332px) ít phải cuộn chữ.
+  - Trước 03/12, ô ảnh cố định ở 40% (34% dưới 400px, 24% dưới 340px). Lá chữ ngắn khi đó trống khoảng 75px giữa icon và chữ ở 1366×768.
+  - **Đo lại bằng bot sau khi đổi** (03/12, web build local, 20 lá trên bàn: 11 lá chữ ngắn, 7 lá vừa, 2 lá dài, có lá `g-d-11` trong ảnh chủ dự án gửi). Tỉ lệ ô ảnh tính theo chiều cao lá.
+
+    | Màn hình | Lá trên bàn | Ô ảnh, lá chữ ngắn | Ô ảnh, lá chữ dài | Lá phải cuộn chữ |
+    |---|---|---|---|---|
+    | 1920×1080 | 440×600 | 52–60% | 42% | 0/20 |
+    | 1366×768 | 400×545 | 51–60% | 41% | 0/20 |
+    | 768×1024 | 352×480 | 48–59% | 39% | 0/20 |
+    | 390×844 | 293×400 | 45–54% | 34% | 0/20 |
+    | 390×664 | 217×296 | 29–49% | 20% | 6/20 |
+    | 360×640 | 199×272 | 20–47% | 20% | 9/20 |
+    | 844×390 | 352×480, cao hơn cửa sổ (xem dưới) | 48–59% | 39% | 0/20 |
+
+    - Icon nét cao đúng 75% ô và huy hiệu đúng 55% ở mọi cỡ. Chữ nhỏ nhất 12px, không chữ nào tràn ra ngoài lá, không lỗi console.
+    - Ở 1366×768, lá `g-d-11` có ô ảnh 346×276 (51% lá) và icon cao khoảng 207px. Trước đó icon chỉ khoảng 70px, trong ô 135px.
+    - Lá chữ ngắn nhất còn dư tối đa khoảng 40px ở 1920×1080 và 31px ở 390×844, vì ô ảnh đã ở mức lớn nhất. Chỗ dư chia đều trên ảnh và dưới chữ.
+    - Khoảng 40–58px giữa ảnh và chữ chỉ có ở lá kèm cởi đồ: đó là chip "Cởi…" nằm giữa ảnh và chữ.
+    - Lá thấp dưới 340px: lá chữ vừa và dài vẫn phải cuộn như trước 03/12, với ô ảnh ở mức nhỏ nhất 20%.
+    - Web ở 844×390 (điện thoại xoay ngang): lá giữ cỡ 352×480 như máy tính bảng, cao hơn cửa sổ, nên phải cuộn trang mới thấy đáy lá và các nút. Lỗi này có từ trước 03/12: `game-table.css` không đặt chiều cao lá cho bề rộng 768–1023px. App không bị (lá 243×332 ở 844×390).
 - **Vẽ trong ô ảnh**:
   - Ảnh tải lên và hình minh hoạ cặp đôi: chỉ phần có nét vẽ được phóng lấp 94% ô theo chiều bị giới hạn, đặt giữa, không méo. Khung cắt của từng ảnh tính sẵn trong `data/cardArtBoxes.ts` (`scripts/build-card-art-boxes.ts`); file ảnh và dữ liệu cloud không đổi. Ảnh chưa có khung cắt vẽ nguyên file, chừa 3%.
   - Ảnh tải lên mới được cắt viền trong suốt ngay trong trình duyệt trước khi lưu (`cropToDrawing`), nên lấp ô như ảnh cũ.
-  - Icon nét cao 58% ô. Lá Tư thế chưa có ảnh hiện huy hiệu ✦ vàng, cao 42% ô (15 lá, danh sách trong mục 9.4).
+  - Icon nét cao **75%** ô (`CARD_ICON_SHARE`, trước 58%) và không rộng quá 90% ô. Lá Tư thế chưa có ảnh hiện huy hiệu ✦ vàng, cao **55%** ô (`CARD_EMBLEM_SHARE`, trước 42%; 15 lá, danh sách trong mục 9.4).
 - **Chữ** theo độ dài nội dung + gợi ý (`getCardTextStep`), cỡ trên lá 480px:
 
   | Độ dài | Cỡ chữ | Dãn dòng |
@@ -340,7 +384,7 @@ Chủ dự án muốn mọi thẻ cùng kích thước trong Bộ sưu tập và
   | > 260 | 13px | 1,38 |
 
   Gợi ý bằng 0,8 lần cỡ chữ chính, nghiêng. Không chữ nào dưới 12px, kể cả chip và dòng sao/người/giờ.
-- **Chữ không vừa**: lá trên bàn và cửa sổ chi tiết co chữ tối đa còn 70% (vẫn không dưới 12px), rồi cuộn trong thân lá, có mũi tên "còn nữa" ở đáy (web `useCardContentFit`, app `useCardWordsFit`). Lưới Bộ sưu tập không cuộn: chữ dài mờ dần ở đáy (web) hoặc kết thúc bằng "…" (app); mở chi tiết để đọc trọn.
+- **Chữ không vừa**: ô ảnh co về mức nhỏ nhất trước. Nếu vẫn chật, lá trên bàn và cửa sổ chi tiết co chữ tối đa còn 70% (vẫn không dưới 12px), rồi cuộn trong thân lá, có mũi tên "còn nữa" ở đáy (web `useCardContentFit`, app `useCardWordsFit`; app chỉ co chữ khi ô ảnh đã ở mức nhỏ nhất). Lưới Bộ sưu tập không cuộn: chữ dài mờ dần ở đáy (web, phần mờ nằm trên một dải trống nên chữ vừa thì không bị mờ) hoặc kết thúc bằng "…" (app); mở chi tiết để đọc trọn.
 - **Chỉnh tay cỡ ảnh/chữ** (`appearance` của lá) không còn dùng để hiển thị; dữ liệu trên cloud giữ nguyên. Phần "Bố cục hiển thị" trong trình sửa lá thành ô xem trước khuôn chung.
 - **Rút 2 chọn 1 và Chọn lá cuối** giữ bố cục riêng, nhưng ảnh vẽ cùng cách và cùng một ô trong màn đó: Rút 2 chọn 1 ô cao `clamp(3.25rem, 11svh, 5.5rem)`, rộng gấp 1,6; lá cuối ô cao 44% lá, rộng hết lá.
 - **App**: Bộ sưu tập chia cột theo bề rộng lưới (ô rộng ít nhất 170, khung 11:15, lá khoá cùng cỡ). Cửa sổ chi tiết lớn nhất cửa sổ cho phép, tối đa 352×480 như web, nút đóng ở góc lá. Nút tim là nút riêng nằm cạnh nút mở lá (không lồng trong nó). Chữ "Truth or Dare / Cặp đôi" ở mặt sau lá từ 12px như web (trước: 10px trên lá thấp).
@@ -354,6 +398,34 @@ Chủ dự án muốn mọi thẻ cùng kích thước trong Bộ sưu tập và
   - 844×390: lưới 218×297 (187×119), chi tiết 257×350 (221×119), lá trên bàn 243×332 (215×80, ô 24%).
   - Ở cả hai cỡ: mọi thẻ và mọi ô ảnh cùng kích thước, chữ nhỏ nhất 12px, không chữ nào bị cắt, không lỗi console.
   - Lá trên bàn ở 844×390 cao 332px. Với ô ảnh 34% (113px), 9/16 lá phải cuộn chữ, phần lớn là lá có dải "Kèm: cởi…" và đồng hồ (chỉ còn chừng 2,5 dòng). Với ngưỡng 340px (ô 24%, 80px): 0/16 lá phải cuộn.
+
+### 3.2k. Ít chữ hơn (03/12)
+Chủ dự án muốn lời chào chỉ còn vài từ khoá, và chữ ở trang chủ, Thiết lập và bàn chơi ngắn lại mà không mất ý. Chữ dùng chung nằm ở `data/welcomeGuide.ts`, `data/gameOptions.ts` và `data/setupGuide.ts` (app nhận qua đồng bộ). Chữ riêng của từng màn được sửa ở cả web và app.
+- **Lời chào:** chỉ còn tiêu đề và chip từ khoá (xem 3.2d).
+- **Thiết lập**, ví dụ:
+
+  | Chỗ | Trước | Sau |
+  |---|---|---|
+  | Đồng ý 18+ | Cả hai đều là người trưởng thành, tự nguyện tham gia và đã thống nhất giới hạn cũng như từ dừng. | Cả hai trên 18 tuổi, tự nguyện chơi, đã thống nhất giới hạn và từ dừng. |
+  | Từ dừng | Từ dừng: một từ hai bạn hẹn trước, nói ra là dừng ngay, không cần giải thích. Chưa có thì dùng "Đèn đỏ". | Từ dừng: nói ra là dừng ngay, khỏi giải thích. Chưa có thì dùng "Đèn đỏ". |
+  | Gửi số liệu ẩn danh | Sau mỗi ván chỉ gửi số đếm: ván dài bao lâu, lá nào được làm, bỏ qua hay đổi. Không có tên, tài khoản hay nội dung lá. | Chỉ gửi số đếm theo từng lá. Không tên, tài khoản hay nội dung lá. |
+  | Phạt khi bỏ lá | Hỏi cởi 1 món khi bỏ lá · Từ 20% Tim Hồng: chọn không phạt hoặc cởi 1 món | Phạt khi bỏ lá · Từ 20% Tim Hồng: không phạt hoặc cởi 1 món |
+  | Che lá | Lá bài úp cho tới khi bấm "Xem nội dung", người kia không đọc trộm được. | Lá úp tới khi bấm "Xem nội dung". |
+
+  Các dòng Ẩn nhanh, sao khi làm xong lá, mức độ và Bộ Tư thế, cùng bốn câu báo lỗi (tên trống, tên trùng, bỏ hết mức, chỉ còn Have Sex) cũng được rút gọn như vậy.
+- **Trang chủ:** "Vào bàn là thay ván đang lưu." và "Xóa ván khỏi máy. Lá đã mở vẫn giữ." (app chỉ có câu sau).
+- **Bàn chơi:**
+  - 7 thông báo ngắn lại, ví dụ "dùng 8★ đổi lá." và "Tim Hồng đầy. Rút tiếp để cởi nốt rồi mở Bộ Tư thế.".
+  - Hộp kết ván: "Trọn hành trình! Lá cuối chỉ là gợi ý, tùy hai bạn." và "Hết lá hợp với ván này. Ôm nhau một cái nhé.".
+  - Hộp thoát ván: "Tim Hồng, sao và trang phục của ván sẽ mất. Lá đã mở vẫn giữ.".
+- **Ý an toàn giữ nguyên:**
+  - Câu đồng ý vẫn nói đủ: trên 18 tuổi, tự nguyện, đã thống nhất giới hạn và từ dừng.
+  - Câu nhắc quyền từ chối không đổi.
+  - Dòng số liệu vẫn nói rõ những gì không bao giờ gửi đi.
+- **Test** (`setupGuide.test.ts`):
+  - tiêu đề tối đa 5 từ;
+  - dòng giải thích tối đa 10 từ;
+  - ba câu an toàn (đồng ý, từ dừng, số liệu) tối đa 16 từ, và mỗi câu còn đủ ý chính.
 
 ### 3.3. Quy ước nhận diện UI & Thang sao liên tục (`1★ – 10★`)
 - **Thanh Tim Hồng (`Standard`)**: Giữ duy nhất tông hồng pastel (`#f9a8d4 → #fecdd3`), chỉ thay đổi mức fill/glow/pulse theo %; phân tách rõ `💗 = Intimacy Progress` và `⭐ = Card Intensity`.
@@ -385,7 +457,7 @@ Mỗi lá Standard có độ khó `1★ – 5★` (nếu thiếu metadata: `gent
 - **Điểm cơ bản theo sao**: `1★ = +3%`, `2★ = +4%`, `3★ = +5%`, `4★ = +6%`, `5★ = +7%` (một hành trình chuẩn kéo dài khoảng **20–24 lá hoàn thành**; từng lá có thể override qua `progression.intimacyGain`).
 - **Thưởng cởi đồ từ lá bài (`cardRemovalBonus`)**:
   - Mặc định trong mã nguồn (`DEFAULT_PROGRESSION_CONFIG`): **`+3%`** (trước đây `+8%`, làm ván ngắn lại khoảng 5 lá).
-  - Cấu hình đang chạy lưu trên cloud (`seed-bundle.json` staging: `+2%`) — nên đặt **`3`** trong Admin để khớp mô phỏng.
+  - Cấu hình trên cloud (staging r402, đọc ngày 03/12) trùng hệ số mặc định trong code, kể cả `cardRemovalBonus` = `3`. Ghi chú cũ "cloud +2%" không còn đúng.
   - Lưu ý: cởi đồ do **luật phạt (`penalty`)** hoặc **chuẩn bị trước Tư thế (`preparation`)** **không** nhận bonus này.
 - **Nhịp ván (mô phỏng 600 ván với bộ bài staging 29/11/2026, 290 lá; giả định bỏ qua 8% lá, nhận 85% sự kiện, 45% câu "Đoán ý" trùng, tiêu sao vừa phải)**:
   - **69 phút** nếu hai người theo nhịp riêng (p10–p90: 65–73; bản 26/11 với bộ bài cũ: 66), **62 phút** nếu làm đúng giờ gợi ý của lá Tư thế. Phần khép ván (nghỉ, khoảnh khắc, lời nhắn) nằm ngoài các số này, khoảng 3–4 phút. Ván **Ngắn** và hỏi nhịp: xem 4.2c.
@@ -465,6 +537,107 @@ Ba lựa chọn của cặp đôi. Mặc định chơi đúng như cũ (Vừa, k
     - Nếu ép lá Sự thật ra cả khi đến hẹn cởi đồ thì "cởi hết trước 100%" rơi từ 92% xuống 69%.
     - Bản đang chạy chọn "lượt rảnh đầu tiên": số lá không kịp ra giảm từ 1,3 xuống 1,1, và lịch cởi đồ không bị ảnh hưởng.
   - Giả định thời gian (đặt trong script): Bịt mắt +10 giây, đọc to +15 giây, Xúc xắc 30 giây + số giây lắc ra, Luật 15 giây + 10 giây hỏi lại, viết một lá 45 giây, đưa máy 15 giây.
+
+### 4.2e. Quà & bất ngờ (03/12)
+Chủ dự án muốn các ván khác nhau một chút thay vì cứng nhắc, và vẫn giữ đúng luật quần áo.
+- Luật nằm ở `utils/surprises.ts`, chữ ở `data/surpriseCopy.ts`. Cả hai dùng chung với app.
+- Giao diện mới: web `components/game/GiftBox.tsx`, `LuckyWheel.tsx`, `StarBet.tsx`; app có các file cùng tên trong `src/components/game/`.
+- **Công tắc** "Quà & bất ngờ" ở trang Kiểu chơi của Thiết lập (`GameSettings.surprises`), mặc định bật, áp cho cả Cổ điển lẫn Biến tấu. Tắt thì ván chơi đúng như trước 03/12 (mốc 25/50/75, không có các phần dưới đây).
+- **Luật chung:**
+  - Không phần nào bắt cởi đồ ngoài lịch cởi đồ và luật phạt.
+  - Không phần nào đổi trần sao theo trang phục, trừ lá bất ngờ (+1★, và chỉ với lá không đụng tới đồ).
+  - Phần nào cũng bỏ qua được và không bị phạt.
+- **Tính khí của ván** (`TEMPERAMENT_RATES`): bốc lúc vào bàn, lưu trong ván, người chơi không thấy.
+
+  | Tính khí | Xác suất | Lá bất ngờ (ở lượt được phép) | Lá vàng (mỗi lượt rút) | Hộp quà (sau mỗi lượt) |
+  |---|---|---|---|---|
+  | Êm đềm | 25% | 28% | 5% | 6% |
+  | Bình thường | 50% | 50% | 6,7% | 8% |
+  | Bốc lửa | 25% | 72% | 8% | 11% |
+
+- **Mốc sự kiện xê dịch** (`EVENT_MARK_SPREAD` = 5):
+  - Mỗi ván bốc mốc của ba lượt sự kiện trong các khoảng 20–30%, 45–55% và 70–80% Tim Hồng, rồi lưu trong ván (`GameEventsState.marks`).
+  - Ván lưu từ trước, hoặc khi tắt công tắc, vẫn dùng mốc 25/50/75%.
+  - Luật "Nhân đôi không rơi vào mốc cuối" giữ nguyên.
+- **Lá bất ngờ** (chip "Bất ngờ!"):
+  - Là một lá cao hơn trần sao của trang phục 1★, chỉ chọn trong các lá không kèm cởi đồ và không đòi trang phục (`selectSurpriseJourneyCard`).
+  - Làm xong thì nhận sao của lá, cộng thêm **+2% Tim** (`SURPRISE_HEART_BONUS`, nhân theo độ dài ván như mọi điểm Tim; nguồn `surprise_bonus`).
+  - Chỉ ra khi đủ mọi điều kiện sau:
+    - từ lượt rút thứ 3 và khi Tim còn dưới 60%;
+    - tối đa 2 lá mỗi ván, hai lá cách nhau ít nhất 4 lượt;
+    - lượt đó không tới hẹn cởi đồ và không có "Tăng khó" đang chờ.
+  - **Chỉ khi lịch cởi đồ còn dư ít nhất 3 lượt** (`SURPRISE_MIN_SLACK`). Số lượt dư là số lượt còn lại dự kiến trừ số lượt cần cho các món còn lại (`getClothingPlanSlack`).
+    - Lý do: lá bất ngờ làm Tim nhanh hơn khoảng một lượt. Không có cổng này, tỉ lệ cởi hai món liền nhau từ lá bài tăng từ 16% lên 28%.
+    - Hệ quả: lá bất ngờ thường ra sớm (trung vị khoảng 8% Tim) và gần như không có ở ván Ngắn, vì ván Ngắn cần mọi lượt cho lịch cởi đồ.
+  - Sau lá bất ngờ, các món chưa tới hẹn được rải lại trên đồng hồ lá (`replanClothingSchedule`).
+- **Lá vàng** (viền vàng, chip "Lá vàng"):
+  - Khoảng 1 trong 15 lượt rút Tim Hồng, và không trùng với lá bất ngờ.
+  - Làm xong thì sao của lá được tính **gấp đôi** (`GOLDEN_STAR_MULTIPLIER`). Tim không đổi. Bỏ qua chỉ mất phần thưởng.
+  - Bản đầu nhân Tim ×1,5: ván ngắn đi và có ván phải cởi ba món liền ở cuối, nên đã bỏ.
+- **Hộp quà bất ngờ:**
+  - Hiện trước một lượt rút, ở cả pha Tim Hồng lẫn Bộ Tư thế. Tối đa 2 hộp mỗi ván, từ lượt 3, hai hộp cách nhau ít nhất 5 lượt.
+  - "Mở quà" bốc một món cho người tới lượt. "Bỏ qua" đóng hộp, và món quà mất.
+  - Quà ở pha Tim Hồng (trọng số trong ngoặc): +3★ (3), một lần đổi lá miễn phí (2), thêm một lần "Lá nhẹ hơn" (2, chỉ khi người đó đã dùng lần của mình), chọn 1 trong 2 lá cho đối phương ở lượt sau (2).
+  - Quà ở Bộ Tư thế: +3★ (3), đổi lá miễn phí (2), một lần Rút 2 chọn 1 miễn phí (2).
+  - Phiếu được giữ theo người (`GiftTokens`) và hiện trên thẻ phép với chữ "Miễn phí". Ở Bộ Tư thế, phiếu của người tới lượt được dùng trước, không có thì dùng phiếu của người kia.
+- **Vòng quay may mắn** (chỉ ở pha Tim Hồng):
+  - Một lần mỗi ván, trước lượt rút, khi Tim tới một điểm bốc sẵn trong khoảng 30–70%.
+  - 8 ô xen kẽ: 4 ô quà (hai ô +3★, Đổi lá, Chọn lá) cho người tới lượt, và 4 ô "Việc vui" cho một trong hai người.
+  - Quay khoảng 2 giây; khi giảm chuyển động thì ra kết quả ngay. Bỏ qua được.
+- **Phạt nhẹ:**
+  - Hộp phạt khi bỏ lá có thêm nút "Quay phạt nhẹ". Nút này bốc một trong 12 việc nhỏ: hôn má, khen một câu, bóp vai 15 giây, ôm 10 giây, nhảy một điệu…
+  - Việc "trả 2★ cho đối phương" chỉ có khi người đó có từ 2★ trở lên.
+  - Trong một ván, việc đã gặp không lặp lại khi còn việc khác.
+  - Các lựa chọn cũ của hộp phạt giữ nguyên.
+- **Chuỗi lửa** (chip 🔥N trên thanh đầu, từ 2):
+  - Đếm số lá làm liền không bỏ, chung cho cả hai người và ở cả hai bộ bài.
+  - Đủ 3 lá: +2★ mỗi người. Đủ 5 lá: người vừa làm được một lần đổi lá miễn phí.
+  - Mỗi chuỗi chỉ thưởng mỗi mốc một lần. Bỏ một lá thì chuỗi về 0.
+- **Đặt cược sao:**
+  - Áp cho lá Thử thách có hẹn giờ ở pha Tim Hồng, trước khi bấm Bắt đầu. Đối phương cược 1–3★ từ ví mình, hoặc không cược.
+  - Làm xong kịp giờ: người cược nhận lại gấp đôi. Không kịp hoặc bỏ qua: số sao cược về người chơi.
+  - Chỗ đặt trên web: dải cược nằm đè lên mép dưới lá, chỗ dòng "Thời gian · Chờ bắt đầu" (nút chính đã ghi số giây), và ẩn khi đồng hồ chạy.
+    - Bản đầu đặt dải cược ở ô thông báo trên đầu lá. Ô đó không nhận chạm (`pointer-events: none`), nên người chơi không bấm được, và dải còn che hàng chip của lá. Đã sửa ngày 03/12.
+  - Chỗ đặt trong app: dải cược nằm trên các nút, cạnh lá.
+- **Lưu ván:** `TableSnapshot.extras` giữ tính khí, số lượt, lá bất ngờ và lá vàng, hộp quà, vòng quay, chuỗi, phiếu và cược. Ván lưu trước 03/12 đếm lượt từ số lá đã dùng và không có vòng quay (`hydrateSurpriseState`).
+- **Tổng kết:** dòng "Quà & bất ngờ: Anh +N★ · Em +N★" (sao loại `surprise_stars`).
+- **Nhịp ván khi bật và tắt.** Mô phỏng 800 ván mỗi dòng trên bộ bài sau gói 03/12 (staging r402 cộng gói 03/12, 299 lá). Cột "2 lượt cởi liền" là tỉ lệ ván có hai lượt rút liền nhau cùng bắt cởi đồ, không tính cởi do bỏ lá.
+
+  | Kiểu chơi · độ dài | Bật: phút (p10–p90) | Tắt: phút (p10–p90) | Lá bất ngờ mỗi ván (tỉ lệ ván có) | 2 lượt cởi liền (bật / tắt) |
+  |---|---|---|---|---|
+  | Cổ điển · Vừa | 67,2 (63,2–71,3) | 67,2 (63,2–71,1) | 0,9 (75%) | 21% / 15% |
+  | Biến tấu · Vừa | 66,7 (62,3–70,9) | 66,5 (62,5–70,3) | 0,8 (69%) | 15% / 12% |
+  | Cổ điển · Ngắn | 41,0 (37,8–44,2) | 40,1 (37,0–43,3) | gần 0 (0,6%) | 99% / 99% |
+  | Biến tấu · Ngắn | 40,7 (37,5–44,1) | 39,5 (36,2–42,8) | 0 | 98% / 97% |
+
+  - Mọi dòng: 100% ván vào Bộ Tư thế, 0 ván kẹt, 0 lá lặp. Món đồ đầu vẫn ở lượt rút thứ 4–5 (trung bình 4,7) như khi tắt.
+  - Cởi hết trước 100% Tim: ván Vừa 99% (tắt: 99,4%), ván Ngắn 96–97% (tắt: 95–99%).
+  - Một ván Cổ điển · Vừa có trung bình 1 lá vàng, 1,4 hộp quà, 1 vòng quay và 0,3 lần phạt nhẹ, và hai người thêm khoảng 13★.
+  - Lá bất ngờ làm pha Tim Hồng ngắn đi khoảng 1 lượt rút (18,6 lượt so với 19,5 khi bật mà không có lá bất ngờ). Hộp quà, vòng quay và phạt nhẹ cộng lại thêm khoảng chừng ấy thời gian, nên độ dài ván gần như không đổi.
+  - Tính khí lệch nhau dưới 1 phút (Êm đềm 67,5 · Bình thường 67,3 · Bốc lửa 66,8 phút). Các ván khác nhau ở chỗ lá nào ra lúc nào và quà gì, không ở độ dài.
+  - Ván Ngắn có hai lượt cởi liền ở gần như mọi ván, cả khi tắt: ván Ngắn ít lượt rút mà vẫn đủ số món. Phần này không đổi điều đó.
+- **Chọn cổng lá bất ngờ** (mô phỏng 2000 ván mỗi dòng, Cổ điển · Vừa; cờ `--min-slack` và `--surprise-rate` của `simulate-journey.ts`):
+
+  | Cách chạy | Phút | Lá bất ngờ mỗi ván (tỉ lệ ván có) | 2 lượt cởi liền |
+  |---|---|---|---|
+  | Tắt "Quà & bất ngờ" | 67,2 | – | 15,1% |
+  | Bật, không có lá bất ngờ | 68,7 | 0 | 14,5% |
+  | Bật, cổng 3 lượt dư (bản chơi) | 67,4 | 0,9 (74%) | 19,3% |
+  | Cổng 4 lượt dư | 68,1 | 0,3 (31%) | 17,7% |
+  | Cổng 4 lượt dư, lá bất ngờ ×1,4 | 68,0 | 0,5 (41%) | 16,9% |
+  | Cổng 5 lượt dư, lá bất ngờ ×1,4 | 68,5 | 0,1 (12%) | 14,0% |
+
+  - Phần tăng thêm của "2 lượt cởi liền" là do lá bất ngờ: hộp quà, lá vàng, vòng quay và phạt nhẹ không đổi tỉ lệ này.
+  - Cổng chặt hơn bớt được ít ván cởi liền nhưng làm mất phần lớn lá bất ngờ. Chủ dự án chọn khoảng 1 lá bất ngờ mỗi ván, nên giữ cổng 3 lượt dư.
+- **Bot chơi trọn ván** (web build trong scratchpad, `vite preview`; bấm bằng sự kiện chuột thật):
+  - 390×844 Cổ điển: 29 lượt rút, có lá vàng, lá bất ngờ, 3 lần cược, 2 hộp quà ("+3★ cho Mai", "+3★ cho Hoàng"), phạt nhẹ, vòng quay, hỏi nhịp và chuỗi. Tổng kết "Quà & bất ngờ: Hoàng +21★ · Mai +10★". 0 lỗi, 0 lần kẹt.
+  - 1366×768 Biến tấu: 31 lượt rút, có lá bất ngờ, 3 lần cược, phạt nhẹ, vòng quay và hộp quà. 0 lỗi.
+  - Cả 3 lần cược ở mỗi cỡ: điểm bấm trúng nút cược, dải cược nằm trong màn hình và không che hàng chip của lá.
+- **Bot chơi trọn ván trên app** (Metro web, Cổ điển; bấm bằng sự kiện chuột thật):
+  - Công tắc "Quà & bất ngờ" mặc định bật.
+  - 844×390: 3 lần cược (dải cược hiện "Em cược 3★" trên các nút), 2 hộp quà (một hộp mở: "Anh chọn lá cho Em ở lượt sau", một hộp bấm "Bỏ qua"), vòng quay ra "+3★ cho Em", 3 lần phạt nhẹ, có lá vàng và lá bất ngờ, Chuỗi lửa tới 🔥7. Tổng kết "Quà & bất ngờ: Anh +17★ · Em +26★", ván vào Nhật ký, 0 lỗi.
+  - 1024×768, giảm chuyển động: 3 lần cược, hộp quà, vòng quay ra một việc vui, 3 lần phạt nhẹ, lá vàng, lá bất ngờ, Chuỗi lửa tới 🔥9. 0 lỗi.
+  - Tải lại trang giữa ván (lượt 8): bàn hiện lại đúng chỗ, và phần "Quà & bất ngờ" của ván (`table.extras`: tính khí, mốc vòng quay, số hộp quà, chuỗi, phiếu) giống hệt trước khi tải. Một lần chạy song song với bot khác thì Metro (bản dev) chậm hơn 60 giây mới hiện lại bàn, rồi ván vẫn chơi tiếp đúng trạng thái.
 
 ### 4.3. Trần sao & Phối trọng số theo Trang phục (`WardrobeDifficultyProfile`)
 Hệ thống lấy trạng thái trang phục của **người mặc NHIỀU đồ nhất** (`dressed` > `underwear_only` > `empty`) làm chuẩn để tránh việc một người bị phạt cởi đồ sớm kéo cả bàn chơi lên bài 4–5★ quá nhanh:
@@ -641,7 +814,7 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
 
 ## 7. Hệ Thống Ví Sao & Kỹ Năng Chiến Thuật (`rewards.ts`)
 
-- **Kiếm sao**: Ở giai đoạn Tim Hồng (`standard`), mỗi khi hoàn thành 1 thẻ, người rút nhận số sao bằng đúng bậc sao của thẻ đó (`1★` → `+1★`, ..., `5★` → `+5★`). Sự kiện "Đoán ý" cho thêm +2★ mỗi người cho mỗi câu trùng. Biến tấu: Bịt mắt +1★ và Xúc xắc +2★ cho người làm, giữ được Luật tạm thời +1★ mỗi người (`giftStarsTo`, `giftStars`).
+- **Kiếm sao**: Ở giai đoạn Tim Hồng (`standard`), mỗi khi hoàn thành 1 thẻ, người rút nhận số sao bằng đúng bậc sao của thẻ đó (`1★` → `+1★`, ..., `5★` → `+5★`). Sự kiện "Đoán ý" cho thêm +2★ mỗi người cho mỗi câu trùng. Biến tấu: Bịt mắt +1★ và Xúc xắc +2★ cho người làm, giữ được Luật tạm thời +1★ mỗi người (`giftStarsTo`, `giftStars`). Quà & bất ngờ (4.2e) thêm sao từ lá vàng, hộp quà, vòng quay, Chuỗi lửa và cược (loại `surprise_stars`).
 - **Tiêu sao**:
   1. **Đổi Bài (`reroll`) — Chi phí `8★`**:
      - Dùng khi đã rút lá bài nhưng không muốn làm (tối đa **1 lần/lượt**, `activeCardWasRerolled`).
@@ -651,6 +824,7 @@ $$\text{CardFactor}(c) = \text{HeatFactor} \times \text{Novelty} \times \text{Ta
      - Dịch chuyển toàn bộ trọng số sao của lượt đó lên bậc sao khả dụng cao hơn kế tiếp.
      - **Hoàn trả tự động**: Nếu Tim Hồng chạm 100% khi vẫn còn `pendingDifficultyBoosts` chưa tiêu thụ, hệ thống tự động hoàn lại `10★` cho chủ sở hữu (`refunded_difficulty_boost`).
      - Thẻ phép Tăng khó luôn hiện trước khi rút: thiếu sao thì mờ và ghi "Thiếu N★"; đã đặt thì ghi "Đã đặt cho lượt sau" (xem 3.2i).
+  - Phiếu "đổi lá miễn phí" và "Rút 2 chọn 1 miễn phí" từ hộp quà, vòng quay hay Chuỗi lửa (4.2e) được dùng trước ví: thẻ phép ghi "Miễn phí" thay cho giá.
   3. **Ở Bộ Tư thế, bằng ví chung** (`spendSharedStars`: trừ người tới lượt trước, thiếu thì trừ người kia):
      - **Đổi lá (`position_reroll`) — `8★`**: đổi lá Tư thế đang mở, mỗi lá một lần.
      - **Rút 2 chọn 1 (`position_pair`) — `12★`**: hai lá mở cùng lúc, ưu tiên hai nhóm khác nhau; giữ một lá, lá kia về bộ bài.
@@ -670,17 +844,20 @@ npm run build                # Build production vào dist/
 npm run cf:migrate:local     # Áp migration D1 local
 npm run dev:cloud            # Chạy đầy đủ Pages Functions tại http://localhost:8788
 npm run lint                 # Kiểm tra TypeScript (tsc --noEmit)
-npm test                     # Chạy toàn bộ 44 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText, cardFace, contentFixes)
+npm test                     # Chạy toàn bộ 45 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText, cardFace, contentFixes, surprises)
 npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗi runtime, kẹt ván, nút ra ngoài màn hình, nút bị che, lá xê dịch
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
 #   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi
                              # --live=FILE: bộ bài đang chạy (lưu từ GET /api/catalog) · --events=0 --lighter=0 --spend=0: không có các phần mới
 #   --style=remix [--partner-cards=0..3] [--rule-kept=0.7]: Biến tấu (sự kiện mới, lá tự viết mỗi người)
 #   --sessions=10 --couples=80 [--rotation=0]: mỗi cặp chơi 10 ván liền, có (hoặc không) xoay vòng
+#   --surprises=0: tắt Quà & bất ngờ (4.2e) · --forfeit=0.3: tỉ lệ lần bỏ lá được trả bằng phạt nhẹ
+#   chẩn đoán, bỏ riêng một phần: --surprise-cards=0 (lá bất ngờ) · --golden=0 (lá vàng) · --replan=0 (không rải lại lịch cởi đồ sau lá bất ngờ)
+#   chẩn đoán cổng lá bất ngờ: --min-slack=N (chỉ ra khi lịch cởi đồ dư N lượt; game dùng 3) · --surprise-rate=K (nhân xác suất lá bất ngờ)
 node scripts/smoke-game.mjs --style remix   # bot chọn Biến tấu, viết lá, chơi Xúc xắc và Luật
 # Nội dung thẻ (chỉ đọc; catalog = file lưu từ GET /api/catalog, mặc định data/catalog/seed-bundle.json):
 npx tsx scripts/find-duplicate-cards.ts [catalog.json]    # lá trùng và gần trùng; cặp nam/nữ đối xứng đánh dấu ⇄
-npx tsx scripts/audit-card-content.ts [catalog.json]      # bảng phân bố + lời khuyên: mức/sao lệch, hẹn giờ lệch chữ, lỗi chữ, thiếu điều kiện trang phục, bậc sao mỏng
+npx tsx scripts/audit-card-content.ts [catalog.json]      # bảng phân bố + lời khuyên: mức/sao lệch, hẹn giờ lệch chữ, lỗi chữ, chính tả, chữ dài, thiếu điều kiện trang phục, bậc sao mỏng
 npx tsx scripts/check-content-fixes.ts [catalog.json] [--list] [--all] [--out=sau.json]   # thử gói sửa trên bản sao, in trước/sau
 npx tsx scripts/build-card-art-boxes.ts [--check]         # khung cắt ảnh thẻ (mục 3.2j); --check chỉ báo ảnh thiếu khung
 ```
@@ -705,6 +882,31 @@ Nội dung lá nằm chủ yếu trên cloud (lá tự tạo, và bản sửa l�
 - **Gói 02/12** (102 mục, soạn trên catalog staging r300; các mục cần chủ dự án quyết đã được chọn ngày 02/12, không còn mục chờ): 20 trùng lặp, 9 sao & mức, 4 điều kiện trang phục, 8 hẹn giờ, 29 tư thế (15 Have Sex về 10★, 10 lá Oral một người 10★ về 9★ như khi chơi, Eraser sang 69, "Tư thế dier" thành "Tư thế Gối bụng"), 3 chính tả, 19 dọn chữ, 10 lá mới (6 Sự thật + 4 Thử thách 5★, Nồng nhiệt, cả hai).
   - Đo trên bản sao: gần trùng cần xem 2 → 1 (cặp "thích nhất / sợ nhất trong tình yêu", giữ cả hai), lệch mức/sao 5 → 0, hẹn giờ lệch chữ 3 → 0, nhắc chỗ kín mà thiếu điều kiện trang phục 3 → 0, lỗi chữ 37 → 0, bậc sao mỏng 1 → 0, Sự thật 5★ 4 → 10 lá. Còn một lá ghi thời gian mà không hẹn giờ (`custom-…485313`, "đoán sai bị cù 10 giây"), đúng ý vì đó là giờ phạt.
   - Mô phỏng 800 ván: nhịp không đổi; 10 ván liền mỗi cặp: lá thường chưa gặp ở ván 5–6 tăng ~5 điểm (86 → 92%, 77 → 82%).
+- **Gói 03/12** (57 mục, soạn trên catalog staging r402, tức sau gói 02/12; chủ dự án tự áp dụng trong Admin):
+  - **5 sao & mức** cho lá mới của gói 02/12. Sao đặt theo số lượt rút mỗi ván so với số lá của từng bậc:
+    - Sự thật "Ngoài phòng ngủ, nơi nào…": 4★.
+    - Sự thật "Nếu có trọn một đêm không ai làm phiền…": Thân mật 3★.
+    - Thử thách "Ngồi lên đùi…, hôn thật sâu": 4★.
+    - Thử thách "Thoa kem dưỡng rồi mát-xa…": 4★.
+    - Thử thách "viên đá lạnh dọc cổ và vai": Thân mật 3★.
+    - Bốn lá Sự thật còn lại và lá "Cầm tay đối phương đặt lên nơi…" giữ 5★. Sự thật 5★ vẫn đủ 8 lá.
+  - **1 chính tả**: `g-d-11` "Mát - xa" → "Mát-xa".
+  - **3 dọn chữ** (lá thường dài trên 120 ký tự) và **48 lá Tư thế rút gọn** (dưới 150 ký tự). Bản rút gọn giữ ai ở đâu, làm gì và các bước chính, giữ tên tư thế trong gợi ý, giữ cách gọi kín đáo. Mỗi mục ghi "Rút gọn X → Y ký tự".
+  - Vài lá đổi chi tiết cho an toàn hoặc kín đáo hơn, có ghi lý do trong mục:
+    - Downward Dog: tay đặt lên lưng thay vì cổ.
+    - Zeus: "khẽ đặt tay lên đầu".
+    - Anaconda: không điều khiển đầu người kia.
+    - Cradle: "hôn ngực".
+    - Jackhammer: bỏ chi tiết tay trên mặt.
+  - **Hai loại lời khuyên mới** trong `utils/deckAudit.ts`:
+    - "Chính tả cần sửa" (`SPELLING_FIXES`; hiện có luật "Mát - xa / Mát xa" → "Mát-xa").
+    - "Chữ dài" (`MAX_CARD_CHARS`: lá thường trên 120, lá Tư thế trên 150 ký tự).
+  - Đo trên bản sao r402: cả 57 mục ở trạng thái Chưa áp dụng; chính tả 1 → 0, chữ dài 51 → 0, không bậc sao nào mỏng; áp lần hai thì cả 57 mục thành "Đã có".
+  - `contentFixes.test.ts` kiểm các điều sau:
+    - áp nối tiếp gói 02/12 rồi gói 03/12 lên seed;
+    - gói 03/12 khớp catalog sau gói 02/12;
+    - sau gói không lá nào quá giới hạn, không còn lỗi chính tả hay lệch mức/sao;
+    - mức và sao của 10 lá mới đúng như trên.
 
 ### 8.2b. Tài khoản, đăng nhập và quyền Admin (`functions/_shared/`)
 - **Phiên đăng nhập** (`sessions.ts`): cookie `tod_couple_session` chứa token ngẫu nhiên 32 byte; D1 chỉ giữ `SHA-256("tod-session:" + token)` trong `couple_sessions` cùng loại máy dạng thô ("iPhone · Safari"), lúc tạo và lần dùng gần nhất. Hết hạn sau 180 ngày không dùng.

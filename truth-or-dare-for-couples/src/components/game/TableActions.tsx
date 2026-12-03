@@ -10,6 +10,7 @@ import {
 } from '../../utils/rewards';
 import { BUTTON_PRIMARY, BUTTON_PRIMARY_LUXURY, BUTTON_QUIET, BUTTON_SECONDARY, formatSeconds } from './tableStyles';
 import { useHoldToConfirm } from './useHoldToConfirm';
+import { SURPRISE_TEXT } from '../../data/surpriseCopy';
 
 interface IdleActions {
   state: 'idle';
@@ -19,6 +20,8 @@ interface IdleActions {
   boost: { targetName: string; pending: boolean; balance: number } | null;
   /** The shared wallet, for the paid draws of the Position deck; null hides them. */
   sharedBalance: number | null;
+  /** Quà & bất ngờ: a gift makes the next "Rút 2 chọn 1" free. */
+  freePair?: boolean;
   onDraw: () => void;
   onBoost: () => void;
   onPair: () => void;
@@ -32,7 +35,7 @@ interface AnswerActions {
   skipLabel: string;
   completeLabel: string;
   /** null: the card cannot be swapped (a card the couple wrote); `note` says why. */
-  reroll: { playerName: string; balance: number; used: boolean } | null;
+  reroll: { playerName: string; balance: number; used: boolean; free?: boolean } | null;
   note?: string;
   /** The free swap for an easier card, once per player and game. */
   lighter: boolean;
@@ -46,8 +49,8 @@ interface AnswerActions {
 interface PositionActions {
   state: 'position';
   completeLabel: string;
-  /** Paid by the shared wallet, once per card. */
-  reroll: { balance: number; used: boolean } | null;
+  /** Paid by the shared wallet, once per card; `free`: a gift pays it. */
+  reroll: { balance: number; used: boolean; free?: boolean } | null;
   onSkip: () => void;
   onComplete: () => void;
   onReroll: () => void;
@@ -69,7 +72,17 @@ const idleTiles = (props: IdleActions): SpellTile[] => {
     if (props.sharedBalance === null) return [];
     const wallet = `Ví chung ${props.sharedBalance}★`;
     return [
-      {
+      props.freePair ? {
+        action: 'pair',
+        icon: Layers2,
+        name: 'Rút 2 chọn 1',
+        cost: 0,
+        wallet: SURPRISE_TEXT.freeTile,
+        tone: 'lilac',
+        status: 'ready',
+        label: 'Rút 2 chọn 1: mở hai lá rồi giữ một, miễn phí nhờ quà',
+        onUse: props.onPair,
+      } : {
         action: 'pair',
         icon: Layers2,
         name: 'Rút 2 chọn 1',
@@ -130,7 +143,18 @@ const answerTiles = (props: AnswerActions): SpellTile[] => {
   }
   const { reroll } = props;
   if (reroll) {
-    tiles.push({
+    tiles.push(reroll.free ? {
+      action: 'reroll',
+      icon: Shuffle,
+      name: 'Đổi lá',
+      cost: 0,
+      wallet: SURPRISE_TEXT.freeTile,
+      tone: 'violet',
+      status: reroll.used ? 'done' : 'ready',
+      doneText: 'Đã đổi lượt này',
+      label: `Đổi lá khác, miễn phí nhờ quà của ${reroll.playerName}`,
+      onUse: props.onReroll,
+    } : {
       action: 'reroll',
       icon: Shuffle,
       name: 'Đổi lá',
@@ -266,11 +290,11 @@ export const TableActions: React.FC<TableActionsProps> = (props) => {
                 action: 'reroll',
                 icon: Shuffle,
                 name: 'Đổi lá',
-                cost: POSITION_REROLL_STAR_COST,
-                balance: props.reroll.balance,
-                wallet: `Ví chung ${props.reroll.balance}★`,
+                cost: props.reroll.free ? 0 : POSITION_REROLL_STAR_COST,
+                balance: props.reroll.free ? undefined : props.reroll.balance,
+                wallet: props.reroll.free ? SURPRISE_TEXT.freeTile : `Ví chung ${props.reroll.balance}★`,
                 tone: 'violet',
-                status: props.reroll.used ? 'done' : props.reroll.balance >= POSITION_REROLL_STAR_COST ? 'ready' : 'short',
+                status: props.reroll.used ? 'done' : props.reroll.free || props.reroll.balance >= POSITION_REROLL_STAR_COST ? 'ready' : 'short',
                 doneText: 'Đã đổi lượt này',
                 label: `Đổi lá Tư thế khác, tốn ${POSITION_REROLL_STAR_COST} sao của ví chung`,
                 onUse: props.onReroll,

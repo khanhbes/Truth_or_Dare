@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import { autoAssignIcon, getCardArtSource, getCardIcon } from '@/shared/components/CardIcons';
 import {
+  CARD_EMBLEM_SHARE,
   CARD_ICON_SHARE,
   MIN_CARD_TEXT_PX,
   getCardTextSize,
@@ -25,10 +26,9 @@ const isArt = (name: string) => getCardArtSource(name) !== undefined;
 const isIcon = (name: string) => Boolean(getCardIcon(name));
 
 /**
- * The picture box: the same size on every card of a size. A picture is drawn by its visible part
- * (its transparent margins measured beforehand, data/cardArtBoxes.ts), so every drawing fills the
- * box the same way; a line icon takes 58% of its height; a Position card without a picture shows
- * the gold ✦.
+ * A picture box of a given size. A picture is drawn by its visible part (its transparent margins
+ * measured beforehand, data/cardArtBoxes.ts), so every drawing fills the box the same way; a line
+ * icon takes 75% of its height; a Position card without a picture shows the gold ✦ at 55%.
  */
 export const CardArt: React.FC<{ card: CardItem; width: number; height: number; color?: string }> = ({ card, width, height, color }) => {
   const art = pickCardArt(card, autoAssignIcon, isArt, isIcon);
@@ -55,7 +55,7 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
     const icon = getCardIcon(art.name);
     drawing = icon ? React.createElement(icon, { size: Math.round(height * CARD_ICON_SHARE), color: color ?? getCardIconColor(card) }) : null;
   } else {
-    const size = Math.round(height * 0.42);
+    const size = Math.round(height * CARD_EMBLEM_SHARE);
     drawing = <Text style={[styles.emblem, { fontSize: size, lineHeight: Math.round(size * 1.2) }]}>✦</Text>;
   }
   return (
@@ -67,6 +67,30 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
       style={[styles.art, { width, height }]}
     >
       {drawing}
+    </View>
+  );
+};
+
+/**
+ * The picture box of a card face: it takes the room the words leave (utils/cardFace.ts,
+ * getCardArtRange), between `minHeight` and `maxHeight`, and draws the picture for the size it
+ * gets. Place it in a column before the words; with their `marginBottom: 'auto'` the picture and
+ * the words stay together in the middle once the box is at its largest.
+ */
+export const FlexCardArt: React.FC<{ card: CardItem; width: number; minHeight: number; maxHeight: number; color?: string }> = ({
+  card,
+  width,
+  minHeight,
+  maxHeight,
+  color,
+}) => {
+  const [height, setHeight] = useState(0);
+  return (
+    <View
+      onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
+      style={[styles.flexArt, { width, minHeight, maxHeight }]}
+    >
+      {height > 0 ? <CardArt card={card} width={width} height={height} color={color} /> : null}
     </View>
   );
 };
@@ -86,33 +110,32 @@ export const getCardWordSizes = (card: CardItem, cardHeight: number, shrink = 1)
 };
 
 /**
- * The card's words, under the picture box: they take the rest of the card and stay centred in
- * it. `clamp` (the Collection grid) keeps them to the room they have and ends with "…"; the hint
- * then shows only on short cards. Elsewhere words that do not fit make the card body scroll.
+ * The card's words, right under the picture box: they take the room they need and the picture box
+ * the rest. `clampTo` (the Collection grid) is the most room they may take: they then keep to it
+ * and end with "…", and the hint shows only on short cards. Elsewhere words that do not fit next
+ * to the smallest picture box make the card body scroll.
  */
-export const CardWords: React.FC<{ card: CardItem; cardHeight: number; clamp?: boolean; shrink?: number }> = ({
+export const CardWords: React.FC<{ card: CardItem; cardHeight: number; clampTo?: number; shrink?: number }> = ({
   card,
   cardHeight,
-  clamp = false,
+  clampTo,
   shrink = 1,
 }) => {
+  const clamp = clampTo !== undefined;
   const sizes = getCardWordSizes(card, cardHeight, shrink);
   const lineHeight = Math.round(sizes.text * sizes.lineHeight);
   const hintLineHeight = Math.round(sizes.hint * 1.4);
   const paddingTop = scaleCardPx(10, cardHeight, 4);
   const hintGap = scaleCardPx(8, cardHeight, 4);
-  const [room, setRoom] = useState(0);
-  const onLayout = clamp ? (event: LayoutChangeEvent) => setRoom(event.nativeEvent.layout.height) : undefined;
   const showHint = Boolean(card.hint) && (!clamp || sizes.step === 'short');
   const hintLines = showHint && clamp ? 2 : 0;
   // Whole lines only: the room left once the gap above and the hint have theirs.
   const hintRoom = hintLines ? hintGap + hintLines * hintLineHeight : 0;
-  const lines = clamp && room > 0 ? Math.max(1, Math.floor((room - paddingTop - hintRoom) / lineHeight)) : undefined;
+  const lines = clamp && clampTo > 0 ? Math.max(1, Math.floor((clampTo - paddingTop - hintRoom) / lineHeight)) : undefined;
   return (
     <View
       testID={`card-words-${sizes.step}`}
-      onLayout={onLayout}
-      style={[clamp ? styles.wordsClamped : styles.words, { paddingTop }]}
+      style={[styles.words, { paddingTop }, clamp && { maxHeight: Math.max(0, clampTo), overflow: 'hidden' }]}
     >
       <Text numberOfLines={lines} style={[styles.content, { fontSize: sizes.text, lineHeight }]}>{card.content}</Text>
       {showHint ? (
@@ -132,7 +155,8 @@ export const CardWords: React.FC<{ card: CardItem; cardHeight: number; clamp?: b
  * need more room than the card body has get a little smaller (down to MIN_TEXT_SHRINK, never under
  * 12); words that still do not fit scroll, and `hasMoreBelow` then shows the arrow (CardMore).
  * Spread `scrollProps` on the card body's ScrollView. `fitKey` changes whenever the content does
- * (card, reveal, notes, card height). The picture box never changes size.
+ * (card, reveal, notes, card height). The picture box gives way first (FlexCardArt, down to its
+ * floor); the words shrink only when it is at its floor.
  */
 export const useCardWordsFit = (fitKey: string, enabled = true) => {
   const [fit, setFit] = useState({ key: '', shrink: 1 });
@@ -197,8 +221,10 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(226,194,117,0.45)',
     textShadowRadius: 14,
   },
-  words: { width: '100%', flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  wordsClamped: { width: '100%', flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // Natural height, right under the picture; the auto margin pairs with the picture box's.
+  words: { width: '100%', flexGrow: 0, flexShrink: 0, alignItems: 'center', marginBottom: 'auto' },
+  // Grows into the room the words leave, between its floor and its ceiling.
+  flexArt: { flexGrow: 1, flexShrink: 1, flexBasis: 0, alignSelf: 'center', marginTop: 'auto' },
   content: { fontFamily: FONTS.bodyMedium, color: '#fff', textAlign: 'center' },
   hint: { fontFamily: FONTS.bodyRegular, fontStyle: 'italic', color: 'rgba(254,205,211,0.95)', textAlign: 'center' },
 });

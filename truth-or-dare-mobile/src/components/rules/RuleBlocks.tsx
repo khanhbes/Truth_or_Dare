@@ -11,12 +11,15 @@ import {
   CircleStop,
   Eye,
   EyeOff,
+  Dices,
   Feather,
   Flame,
+  Gift,
   HandHeart,
   Heart,
   HeartHandshake,
   Layers,
+  MessageCircle,
   Moon,
   Pause,
   RefreshCw,
@@ -65,6 +68,9 @@ export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   skip: SkipForward,
   cover: ScanEye,
   flame: Flame,
+  gift: Gift,
+  message: MessageCircle,
+  dice: Dices,
 };
 
 /** The web's Tailwind tones as plain colours: text, border, background, soft fill. */
@@ -118,17 +124,18 @@ const Grid: React.FC<{ columns: number; gap?: number; children: React.ReactNode[
 };
 
 /** Small labelled icons in a row: the events of the rules, the fun parts of the welcome. */
-export const ChipRow: React.FC<{ chips: readonly { icon: GuideIcon; label: string; tone: GuideTone }[]; style?: StyleProp<ViewStyle> }> = ({
-  chips, style,
+/** `large`: the welcome, which speaks in keywords only (web: .welcome-tour__chips). */
+export const ChipRow: React.FC<{ chips: readonly { icon: GuideIcon; label: string; tone: GuideTone }[]; style?: StyleProp<ViewStyle>; large?: boolean }> = ({
+  chips, style, large = false,
 }) => (
-  <View style={[styles.chips, style]}>
+  <View style={[styles.chips, large && styles.chipsLarge, style]}>
     {chips.map((chip) => {
       const Icon = GUIDE_ICONS[chip.icon];
       const tone = TONES[chip.tone];
       return (
-        <View key={chip.label} style={[styles.chip, { borderColor: tone.border, backgroundColor: tone.bg }]}>
-          <Icon size={14} color={tone.text} />
-          <Text style={styles.chipLabel}>{chip.label}</Text>
+        <View key={chip.label} style={[styles.chip, large && styles.chipLarge, { borderColor: tone.border, backgroundColor: tone.bg }]}>
+          <Icon size={large ? 18 : 14} color={tone.text} />
+          <Text style={[styles.chipLabel, large && styles.chipLabelLarge]}>{chip.label}</Text>
         </View>
       );
     })}
@@ -303,6 +310,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
   chipLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: '#ffffff' },
+  chipsLarge: { gap: 8 },
+  chipLarge: { gap: 7, paddingHorizontal: 13, paddingVertical: 6 },
+  chipLabelLarge: { fontSize: 15 },
   storyLine: {
     pointerEvents: 'none',
     position: 'absolute',

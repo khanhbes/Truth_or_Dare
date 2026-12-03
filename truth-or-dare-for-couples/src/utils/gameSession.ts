@@ -25,6 +25,7 @@ import {
 } from './dynamicClothingScheduler';
 import { hydrateGameEvents, type GameEventsState } from './gameEvents';
 import { hydratePartnerCards, type PartnerCardsState } from './partnerCards';
+import { hydrateSurpriseState, type SurpriseState } from './surprises';
 import { EMPTY_POSITION_SESSION_STATS } from './gameResolution';
 import { DEFAULT_PROGRESSION_CONFIG, getGainScale } from './progression';
 import { DEFAULT_PLAYER_1, DEFAULT_PLAYER_2, hydratePlayer } from './playerStorage';
@@ -80,6 +81,8 @@ export interface TableSnapshot {
   pace: GamePace | null;
   /** Biến tấu: the cards the players wrote for each other; null without them (and in older saves). */
   partnerCards?: PartnerCardsState | null;
+  /** Quà & bất ngờ: temperament, surprise and golden cards, gifts, wheel, chain, bet (utils/surprises.ts). */
+  extras?: SurpriseState;
 }
 
 export interface GameSessionState {
@@ -318,6 +321,8 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
       pair: activeCard || finalChoice ? null : hydratePair(table.pair),
       pace: table.pace === 'slower' || table.pace === 'steady' || table.pace === 'hotter' ? table.pace : null,
       partnerCards: hydratePartnerCards(table.partnerCards),
+      // A game saved before Quà & bất ngờ counts its draws from the cards it used, and gets no wheel.
+      extras: hydrateSurpriseState(table.extras, strings(table.usedCardIds).length),
     },
   };
 };

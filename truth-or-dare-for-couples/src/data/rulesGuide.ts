@@ -72,7 +72,7 @@ export type GuideTone = 'rose' | 'amber' | 'violet' | 'emerald' | 'sky' | 'blue'
 export type GuideIcon =
   | 'layers' | 'refresh' | 'zap' | 'heartHandshake' | 'repeat' | 'sparkles' | 'shirt' | 'handHeart' | 'pause'
   | 'stop' | 'feather' | 'undo' | 'eyeOff' | 'moon' | 'users' | 'swap' | 'eye' | 'target' | 'skip' | 'cover'
-  | 'flame';
+  | 'flame' | 'gift' | 'message' | 'dice';
 
 /**
  * The small animated pictures (web: components/rules/ruleIllustrations.tsx, app:

@@ -13,6 +13,7 @@ import {
   getTruthLockReason,
   injectClothingDirective,
   isClothingRestDraw,
+  replanClothingSchedule,
   retimeClothingSchedule,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
@@ -267,6 +268,71 @@ test('played on its clock, a standard game takes every garment off before Tim H�
       assert.ok(removedOn[index] - removedOn[index - 1] >= 2, `seed ${seed}: ${removedOn}`);
     }
   }
+});
+
+test('after a jump of Tim Hồng the removals to come are spread again on the draws left', () => {
+  const schedule = createDynamicClothingSchedule(dressed(), () => 0.5);
+  const [first] = schedule.items;
+  const round = first.triggerRound!;
+  const done = updateDynamicClothingScheduler(schedule, first.id, first.targetPlayerIndex, 'completed', 20, round);
+  // A surprise card took Tim Hồng to 40% on this turn, well past the clock.
+  const replanned = replanClothingSchedule(done, 40, STANDARD_CARD_CLOCK, round, () => 0.5);
+  assert.deepEqual(replanned.items.find((item) => item.id === first.id), done.items.find((item) => item.id === first.id));
+  const before = done.items.filter((item) => item.status === 'pending');
+  const after = replanned.items.filter((item) => item.status === 'pending');
+  assert.deepEqual(after.map((item) => item.id), before.map((item) => item.id), 'the same removals, for the same players, in order');
+  assert.ok(after[0].triggerRound! >= round + 2, 'never on the rest card');
+  const end = round + Math.ceil(expectedDrawsLeft(STANDARD_CARD_CLOCK, 40, after.length));
+  assert.ok(after.at(-1)!.triggerRound! <= end, 'all of them before Tim Hồng is expected to be full');
+  assert.ok(after.at(-1)!.triggerRound! < before.at(-1)!.triggerRound!, 'the game is shorter now');
+  for (let index = 1; index < after.length; index += 1) {
+    assert.ok(after[index].triggerRound! - after[index - 1].triggerRound! >= 1);
+  }
+  // Games saved before the cards were planned keep their percent triggers.
+  const legacy: DynamicClothingSchedulerState = { ...done, items: done.items.map(({ triggerRound: _round, ...item }) => item) };
+  assert.equal(replanClothingSchedule(legacy, 40, STANDARD_CARD_CLOCK, round), legacy);
+});
+
+test('with jumps of Tim Hồng and the plan made again, every garment still comes off, and fewer pile up', () => {
+  let piledWith = 0;
+  let piledWithout = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    for (const replan of [true, false]) {
+      const random = seeded(seed);
+      let outfits = dressed();
+      let state = createDynamicClothingSchedule(outfits, random);
+      let intimacy = 0;
+      const removedOn: number[] = [];
+      for (let round = 1; round <= 40 && intimacy < 100; round += 1) {
+        const due = getActiveClothingRemovalTarget(state, intimacy, outfits, STANDARD_CARD_CLOCK, round);
+        const gain = STANDARD_CARD_CLOCK.percents[Math.min(round, STANDARD_CARD_CLOCK.percents.length - 1)]
+          - STANDARD_CARD_CLOCK.percents[Math.min(round - 1, STANDARD_CARD_CLOCK.percents.length - 1)];
+        if (due) {
+          const target: PlayerIndex = due.targetIndex;
+          outfits = target === 0
+            ? [removeGarment(outfits[0], getRemovableGarments(outfits[0])[0]), outfits[1]]
+            : [outfits[0], removeGarment(outfits[1], getRemovableGarments(outfits[1])[0])];
+          state = updateDynamicClothingScheduler(state, due.itemId, target, 'completed', intimacy, round);
+          removedOn.push(round);
+        }
+        // Three surprise or golden cards, each about one card ahead of the clock.
+        const jump = round === 3 || round === 8 || round === 13 ? 6 : 0;
+        intimacy = Math.min(100, intimacy + gain + jump + (due ? STANDARD_CARD_CLOCK.removalBonus : 0));
+        if (jump > 0 && replan) state = replanClothingSchedule(state, intimacy, STANDARD_CARD_CLOCK, round, random);
+      }
+      assert.equal(getPresentGarmentSlots(outfits[0]).length + getPresentGarmentSlots(outfits[1]).length, 0, `seed ${seed}, replan ${replan}: ${removedOn}`);
+      assert.ok(removedOn[0] >= 4 && removedOn[0] <= 5, `seed ${seed}: ${removedOn}`);
+      const piled = removedOn.filter((draw, index) => index > 0 && draw === removedOn[index - 1] + 1).length;
+      if (replan) piledWith += piled;
+      else piledWithout += piled;
+      if (replan) {
+        for (let index = 2; index < removedOn.length; index += 1) {
+          assert.ok(removedOn[index] - removedOn[index - 2] > 2, `seed ${seed}: never three in a row: ${removedOn}`);
+        }
+      }
+    }
+  }
+  assert.ok(piledWith < piledWithout, `back-to-back removals: ${piledWith} with the new plan, ${piledWithout} without`);
 });
 
 test('injectClothingDirective sets a valid removal target and leaves the card text untouched', () => {

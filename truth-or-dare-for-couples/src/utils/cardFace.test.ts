@@ -4,8 +4,10 @@ import test from 'node:test';
 import { CARD_ART_BOXES, CARD_IMAGE_BOXES } from '../data/cardArtBoxes';
 import {
   CARD_ART_FILL,
+  CARD_EMBLEM_SHARE,
+  CARD_ICON_SHARE,
   CARD_TEXT_PX,
-  getCardArtShare,
+  getCardArtRange,
   getCardTextSize,
   getCardTextStep,
   pickCardArt,
@@ -37,14 +39,24 @@ test('sizes scale with the card and never go under the floor', () => {
   assert.equal(scaleCardPx(13, 272, 12), 12);
 });
 
-test('small cards on the table give the words more room, the same for every card of a height', () => {
-  assert.equal(getCardArtShare(600), 0.4);
-  assert.equal(getCardArtShare(400), 0.4);
-  assert.equal(getCardArtShare(399), 0.34);
-  assert.equal(getCardArtShare(340), 0.34);
+test('the picture box takes the room the words leave, between a floor and a ceiling by card height', () => {
+  assert.deepEqual(getCardArtRange(600), { min: 0.3, max: 0.6 });
+  assert.deepEqual(getCardArtRange(400), { min: 0.3, max: 0.6 });
+  assert.deepEqual(getCardArtRange(399), { min: 0.26, max: 0.55 });
+  assert.deepEqual(getCardArtRange(340), { min: 0.26, max: 0.55 });
   // A phone on its side (the app at 844×390): 332px.
-  assert.equal(getCardArtShare(332), 0.24);
-  assert.equal(getCardArtShare(272), 0.24);
+  assert.deepEqual(getCardArtRange(332), { min: 0.2, max: 0.5 });
+  // The collection grid fades long words out, so its pictures keep a larger floor at any height.
+  assert.deepEqual(getCardArtRange(233, 'grid'), { min: 0.34, max: 0.58 });
+  for (const height of [272, 332, 380, 480, 600]) {
+    const range = getCardArtRange(height);
+    assert.ok(range.min < range.max);
+  }
+});
+
+test('line icons and the Position emblem are drawn large in their box', () => {
+  assert.equal(CARD_ICON_SHARE, 0.75);
+  assert.equal(CARD_EMBLEM_SHARE, 0.55);
 });
 
 test('a picture fills the box on its limiting side, centred, uncropped', () => {

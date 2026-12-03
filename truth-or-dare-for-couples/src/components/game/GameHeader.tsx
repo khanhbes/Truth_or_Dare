@@ -30,6 +30,7 @@ import {
 } from '../../utils/progression';
 import { DURATION, EASE_OUT } from '../../utils/motionTokens';
 import { FOCUS_RING } from './tableStyles';
+import { SURPRISE_TEXT, fillSurpriseText } from '../../data/surpriseCopy';
 import { toggleDarkRoom, useDarkRoom } from '../../utils/darkRoom';
 import {
   describeProgressHint,
@@ -62,6 +63,8 @@ interface GameHeaderProps {
   blindfoldNext?: boolean;
   /** Biến tấu: the table rule in force, shown in place of the hint under Tim Hồng. */
   tableRule?: { text: string; turnsLeft: number } | null;
+  /** Quà & bất ngờ: cards done in a row (Chuỗi lửa); shown from two on. */
+  streak?: number;
   locked: boolean;
   isMuted: boolean;
   isMusicOn: boolean;
@@ -140,6 +143,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   doubleNext,
   blindfoldNext = false,
   tableRule = null,
+  streak = 0,
   locked,
   isMuted,
   isMusicOn,
@@ -227,6 +231,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           <p className="game-header__name truncate font-serif-romantic text-lg font-bold leading-tight text-white">{player.name}</p>
           <p className="text-xs text-neutral-300">
             Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}
+            {/* Chuỗi lửa (utils/surprises.ts): cards done in a row, from two on. */}
+            {streak >= 2 && (
+              <span data-field="streak" className="game-header__streak" title={fillSurpriseText(SURPRISE_TEXT.streakLabel, { n: streak })}>
+                {' · '}{fillSurpriseText(SURPRISE_TEXT.streakChip, { n: streak })}
+              </span>
+            )}
           </p>
         </div>
       </div>

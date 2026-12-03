@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { ChevronDown, EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react';
+import { ChevronDown, Crown, EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Sparkles, Timer as TimerIcon } from 'lucide-react';
 import type { CardItem } from '../../types';
 import type { CardFeedbackKind } from '../../utils/cardFeedback';
 import { LEVEL_INFO } from '../../data/cards';
@@ -38,6 +38,8 @@ interface TableCardProps {
   clothingNote: string | null;
   /** Biến tấu: "Bịt mắt · Em đọc to", or whose own card this is. */
   eventNote?: { kind: 'blindfold' | 'partner'; text: string } | null;
+  /** Quà & bất ngờ: a surprise or a golden card (utils/surprises.ts), with the line saying what it gives. */
+  bonus?: { kind: 'surprise' | 'golden'; text: string } | null;
   revealHint: string;
   timer: TableCardTimer | null;
   reduceMotion: boolean;
@@ -90,6 +92,7 @@ export const TableCard: React.FC<TableCardProps> = ({
   turnLine,
   clothingNote,
   eventNote = null,
+  bonus = null,
   revealHint,
   timer,
   reduceMotion,
@@ -106,7 +109,7 @@ export const TableCard: React.FC<TableCardProps> = ({
   const stars = isPosition ? derivePositionDifficultyStars(card) : deriveDifficultyStars(card);
   const badgeSize = { fontSize: cardUnit(12, 12) };
   // The picture box keeps its size on every card; long words shrink a little, then scroll.
-  const { ref: scrollRef, hasMoreBelow } = useCardContentFit<HTMLDivElement>(`${card.id}|${revealed}|${flipped}|${clothingNote ?? ''}|${eventNote?.text ?? ''}`);
+  const { ref: scrollRef, hasMoreBelow } = useCardContentFit<HTMLDivElement>(`${card.id}|${revealed}|${flipped}|${clothingNote ?? ''}|${eventNote?.text ?? ''}|${bonus?.kind ?? ''}`);
   const timeUp = timer?.seconds === 0;
   const showTimer = timer !== null && revealed && !isFinal;
   // The last ten seconds glow and beat; the last five turn red (cardTimer.getTimerPhase).
@@ -141,6 +144,7 @@ export const TableCard: React.FC<TableCardProps> = ({
         </div>
 
         <div
+          data-bonus={bonus?.kind}
           className={`table-card__side table-card-face game-card ${isMythic ? 'card-position-rare' : isPosition ? 'card-position' : `card-${card.level}`} ${!isPosition && card.level !== 'gentle' ? 'card-wave-pattern' : ''}`}
         >
           {flipped && !reduceMotion && <span key={`sheen-${card.id}-${revealed}`} className="card-sheen" aria-hidden="true" />}
@@ -226,6 +230,12 @@ export const TableCard: React.FC<TableCardProps> = ({
                 ) : (
                   <>
                     <CardArt card={card} mythic={isMythic} />
+                    {bonus && (
+                      <p role="note" data-field="bonus-note" data-kind={bonus.kind} style={badgeSize} className="table-card__bonus mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-bold">
+                        {bonus.kind === 'golden' ? <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        {bonus.text}
+                      </p>
+                    )}
                     {eventNote && (
                       <p role="note" data-field="event-note" style={badgeSize} className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-200/45 bg-amber-300/15 px-3 py-1.5 font-bold text-amber-50">
                         {eventNote.kind === 'blindfold' ? <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" /> : <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />}

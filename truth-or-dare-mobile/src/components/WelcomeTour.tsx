@@ -1,8 +1,8 @@
 /**
  * The welcome cards, each time the app starts (web: components/WelcomeTour.tsx, each page load):
  * five short cards on what makes the game fun, in the style of "Cách chơi & luật phạt".
- * Landscape: the looping picture on the left; the numbered title, a line or two, the fun parts as
- * chips, the dots and the buttons on the right. The words come from
+ * Landscape: the looping picture on the left; the numbered title, two or three keywords as chips
+ * (no sentences), the dots and the buttons on the right. The words come from
  * shared/data/welcomeGuide.ts, like the web.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,7 +10,6 @@ import { PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } 
 import Animated, { FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from 'react-native-reanimated';
 import { ArrowLeft, ArrowRight, Heart, X } from 'lucide-react-native';
 import { WELCOME_SLIDES, WELCOME_TEXT, type WelcomeSlide } from '@/shared/data/welcomeGuide';
-import { splitEmphasis } from '@/shared/data/rulesGuide';
 import { fireHeartConfetti } from '@/utils/confetti';
 import { soundEngine } from '@/utils/audio';
 import { AppModal } from '@/components/AppModal';
@@ -19,12 +18,12 @@ import { TableButton } from '@/components/game/TableButton';
 import { WelcomeArt } from '@/components/welcome/WelcomeArt';
 import { COLORS, FONTS } from '@/theme';
 
-const ACCENTS: Record<WelcomeSlide['accent'], { border: string; glow: string; title: string; strong: string }> = {
-  rose: { border: 'rgba(253,164,175,0.35)', glow: 'rgba(255,107,157,0.16)', title: '#ffe4e6', strong: '#fecdd3' },
-  amber: { border: 'rgba(252,211,77,0.35)', glow: 'rgba(212,175,55,0.14)', title: '#fef3c7', strong: '#fde68a' },
-  violet: { border: 'rgba(196,181,253,0.35)', glow: 'rgba(139,92,246,0.16)', title: '#ede9fe', strong: '#ddd6fe' },
-  wine: { border: 'rgba(251,113,133,0.35)', glow: 'rgba(190,40,70,0.18)', title: '#ffe4e6', strong: '#fecdd3' },
-  pearl: { border: 'rgba(255,255,255,0.25)', glow: 'rgba(255,240,230,0.10)', title: '#ffffff', strong: '#fef3c7' },
+const ACCENTS: Record<WelcomeSlide['accent'], { border: string; glow: string; title: string }> = {
+  rose: { border: 'rgba(253,164,175,0.35)', glow: 'rgba(255,107,157,0.16)', title: '#ffe4e6' },
+  amber: { border: 'rgba(252,211,77,0.35)', glow: 'rgba(212,175,55,0.14)', title: '#fef3c7' },
+  violet: { border: 'rgba(196,181,253,0.35)', glow: 'rgba(139,92,246,0.16)', title: '#ede9fe' },
+  wine: { border: 'rgba(251,113,133,0.35)', glow: 'rgba(190,40,70,0.18)', title: '#ffe4e6' },
+  pearl: { border: 'rgba(255,255,255,0.25)', glow: 'rgba(255,240,230,0.10)', title: '#ffffff' },
 };
 
 /** A swipe longer than this turns the card. */
@@ -117,12 +116,10 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({ visible, onClose }) =>
                 </View>
                 <Text style={[styles.title, { color: accent.title }]} accessibilityRole="header">{slide.title}</Text>
               </View>
-              <Text style={styles.body} accessibilityLiveRegion="polite">
-                {splitEmphasis(slide.text).map((part, at) => (part.strong
-                  ? <Text key={at} style={{ fontFamily: FONTS.bodyBold, color: accent.strong }}>{part.text}</Text>
-                  : part.text))}
-              </Text>
-              {slide.chips ? <ChipRow chips={slide.chips} style={styles.chips} /> : null}
+              {/* Only keywords under the title: the picture says the rest. */}
+              <View accessibilityLiveRegion="polite">
+                <ChipRow chips={slide.chips} style={styles.chips} large />
+              </View>
             </Animated.View>
 
             <View style={styles.dots}>
@@ -206,8 +203,7 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: '#171717' },
   title: { flexShrink: 1, fontFamily: FONTS.serifBold, fontSize: 22, lineHeight: 28 },
-  body: { marginTop: 6, fontFamily: FONTS.bodyRegular, fontSize: 14.5, lineHeight: 21, color: '#f5f5f5' },
-  chips: { marginTop: 10 },
+  chips: { marginTop: 12 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 10 },
   dotHit: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)' },

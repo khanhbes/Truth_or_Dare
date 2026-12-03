@@ -1,11 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, Feather, Shirt, ShieldCheck, SkipForward, ThumbsDown, X } from 'lucide-react';
+import { ArrowLeft, Dices, Feather, Shirt, ShieldCheck, SkipForward, ThumbsDown, X } from 'lucide-react';
 import { CardType } from '../types';
 import { CARD_FEEDBACK_TEXT } from '../utils/cardFeedback';
 import { dialogPanelMotion } from '../utils/motionTokens';
 import { useDialogFocus } from './useDialogFocus';
 import { PENALTY_OFF_TEXT, RIGHT_TO_REFUSE_TEXT, penaltyNoGarmentText, penaltyQuestionText } from '../data/tableCopy';
+import { SURPRISE_TEXT } from '../data/surpriseCopy';
 
 interface PenaltyPromptProps {
   playerName: string;
@@ -25,6 +26,12 @@ interface PenaltyPromptProps {
   onChooseGarment: () => void;
   onChooseLighter: () => void;
   onContinueWithoutPenalty: () => void;
+  /**
+   * Quà & bất ngờ: "Quay phạt nhẹ" picks a small playful forfeit and returns its words; the turn
+   * ends with `onForfeitDone`. Omitted, the choice is not offered.
+   */
+  onSpinForfeit?: () => string;
+  onForfeitDone?: () => void;
 }
 
 // Saying no must be as easy as saying yes: all options share one style and size.
@@ -44,12 +51,17 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   onChooseGarment,
   onChooseLighter,
   onContinueWithoutPenalty,
+  onSpinForfeit,
+  onForfeitDone,
 }) => {
   const firstOptionRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: onReturn, initialFocusRef: firstOptionRef });
   const shouldReduceMotion = useReducedMotion();
+  const [forfeit, setForfeit] = useState<string | null>(null);
 
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
+  const canSpinForfeit = Boolean(onSpinForfeit && onForfeitDone);
+  const optionCount = 1 + (canChooseGarment ? 1 : 0) + (canChooseLighter ? 1 : 0) + (canSpinForfeit ? 1 : 0);
   const reason = penaltyQuestionText(cardType, playerName);
   const note = !penaltyEnabled
     ? PENALTY_OFF_TEXT
@@ -99,7 +111,20 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
           {reason}
         </p>
 
-        <div className={`mt-5 grid gap-2.5 ${canChooseGarment && canChooseLighter ? 'grid-cols-2 sm:grid-cols-3' : canChooseGarment || canChooseLighter ? 'grid-cols-2' : ''}`}>
+        {forfeit !== null ? (
+          <div className="mt-5 rounded-2xl border border-amber-200/40 bg-amber-200/10 px-4 py-4">
+            <p role="status" data-field="forfeit" className="text-base font-semibold text-amber-50">{forfeit}</p>
+            <button
+              type="button"
+              data-action="forfeit-done"
+              onClick={() => onForfeitDone?.()}
+              className={`${OPTION_BUTTON} mt-3 min-h-[3rem]`}
+            >
+              <span className="text-sm font-bold">{SURPRISE_TEXT.forfeitDone}</span>
+            </button>
+          </div>
+        ) : (
+        <div className={`mt-5 grid gap-2.5 ${optionCount === 4 ? 'grid-cols-2' : optionCount === 3 ? 'grid-cols-2 sm:grid-cols-3' : optionCount === 2 ? 'grid-cols-2' : ''}`}>
           <button
             ref={firstOptionRef}
             type="button"
@@ -128,14 +153,27 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
               type="button"
               data-action="penalty-lighter"
               onClick={() => onChooseLighter()}
-              className={`${OPTION_BUTTON} ${canChooseGarment ? 'max-sm:col-span-2' : ''}`}
+              className={`${OPTION_BUTTON} ${canChooseGarment && optionCount === 3 ? 'max-sm:col-span-2' : ''}`}
             >
               <Feather className="h-5 w-5 text-emerald-200" aria-hidden="true" />
               <span className="text-sm font-bold">Lá nhẹ hơn</span>
               <span className="text-xs text-neutral-300">Đổi miễn phí, 1 lần mỗi ván</span>
             </button>
           )}
+          {canSpinForfeit && (
+            <button
+              type="button"
+              data-action="penalty-forfeit"
+              onClick={() => setForfeit(onSpinForfeit?.() ?? null)}
+              className={`${OPTION_BUTTON} ${optionCount === 3 ? 'max-sm:col-span-2' : ''}`}
+            >
+              <Dices className="h-5 w-5 text-violet-200" aria-hidden="true" />
+              <span className="text-sm font-bold">{SURPRISE_TEXT.forfeitButton}</span>
+              <span className="text-xs text-neutral-300">{SURPRISE_TEXT.forfeitHint}</span>
+            </button>
+          )}
         </div>
+        )}
 
         {note && <p className="mt-3 text-xs leading-relaxed text-neutral-300">{note}</p>}
 

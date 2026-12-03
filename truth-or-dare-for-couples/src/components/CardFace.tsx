@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import type { CardItem } from '../types';
 import { MIN_CARD_TEXT_PX, getCardTextSize, pickCardArt, type CardArtBox } from '../utils/cardFace';
 import { autoAssignIcon, getCardArtSource, getCardIcon } from './CardIcons';
@@ -21,10 +21,35 @@ const isArt = (name: string) => Boolean(getCardArtSource(name));
 const isIcon = (name: string) => Boolean(getCardIcon(name));
 
 /**
- * The picture box: the same size on every card. A picture is drawn by its visible part (its
- * transparent margins measured beforehand), so every drawing fills the box the same way.
+ * The box's measured size, as --art-box-w / --art-box-h on the box itself: the box takes the room
+ * the words leave (index.css, .card-art), and the picture, the icon and the emblem are drawn from
+ * its real size. A ResizeObserver reports after layout and before paint, so nothing is measured by
+ * hand (a grid of hundreds of cards would pay for it) and the first frame already has the size.
+ */
+const useMeasuredArtBox = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || typeof ResizeObserver !== 'function') return undefined;
+    const observer = new ResizeObserver((entries) => {
+      const size = entries[entries.length - 1]?.contentRect;
+      if (!size || size.width <= 0 || size.height <= 0) return;
+      box.style.setProperty('--art-box-w', `${size.width}px`);
+      box.style.setProperty('--art-box-h', `${size.height}px`);
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+};
+
+/**
+ * The picture box. A picture is drawn by its visible part (its transparent margins measured
+ * beforehand), so every drawing fills the box the same way; the box itself grows with the room the
+ * words leave on the card.
  */
 export const CardArt: React.FC<{ card: CardItem; mythic?: boolean }> = ({ card, mythic = false }) => {
+  const boxRef = useMeasuredArtBox();
   const art = pickCardArt(card, autoAssignIcon, isArt, isIcon);
   let drawing: React.ReactNode;
   if (art.kind === 'image' || art.kind === 'art') {
@@ -41,7 +66,7 @@ export const CardArt: React.FC<{ card: CardItem; mythic?: boolean }> = ({ card, 
     drawing = <span className="card-art__emblem">✦</span>;
   }
   return (
-    <div data-card-art={art.kind} aria-hidden="true" className={`card-art${mythic ? ' mythic-icon-aura' : ''}`}>
+    <div ref={boxRef} data-card-art={art.kind} aria-hidden="true" className={`card-art${mythic ? ' mythic-icon-aura' : ''}`}>
       {drawing}
     </div>
   );

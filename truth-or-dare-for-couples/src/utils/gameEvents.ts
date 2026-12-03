@@ -59,14 +59,28 @@ export interface GameEventsState {
   blindfoldNext: boolean;
   /** Biến tấu: the table rule in force; at 0 turns left the couple is asked if they kept it. */
   activeRule: ActiveTableRule | null;
+  /**
+   * Quà & bất ngờ: the Tim Hồng % at which each event comes in this game, drawn around its
+   * milestone (EVENT_MARK_SPREAD). Missing (games saved before, or the switch off): the milestones.
+   */
+  marks?: [number, number, number];
 }
 
 export interface DueGameEvent {
   /** 0–2, the place in the plan. */
   index: number;
   kind: GameEventKind;
+  /** The milestone the event belongs to: its questions, dice and rules follow it. */
   milestone: typeof EVENT_MILESTONES[number];
+  /** The Tim Hồng % it came at in this game. */
+  at: number;
 }
+
+/** Quà & bất ngờ: each event comes up to this many points either side of its milestone. */
+export const EVENT_MARK_SPREAD = 5;
+
+/** The Tim Hồng % of each event in this game. */
+export const getEventMarks = (state: Pick<GameEventsState, 'marks'>): readonly number[] => state.marks ?? EVENT_MILESTONES;
 
 const shuffled = <T>(items: readonly T[], random: () => number): T[] => {
   const result = [...items];
@@ -98,26 +112,40 @@ const planEvents = (random: () => number, set: EventSet): GameEventsState['plan'
   return keepDoubleEarly(shuffled<GameEventKind>([...fresh, classic], random) as GameEventsState['plan'], random);
 };
 
-/** A game that is already further along starts with the milestones it has passed behind it. */
+/**
+ * A game that is already further along starts with the milestones it has passed behind it.
+ * `shiftMarks` (Quà & bất ngờ) draws each event's Tim Hồng % within EVENT_MARK_SPREAD of its
+ * milestone, after the plan, so the plan itself comes from the same draws as without it.
+ */
 export const createGameEvents = (
   intimacyPercent = 0,
   random: () => number = Math.random,
   set: EventSet = 'classic',
-): GameEventsState => ({
-  plan: planEvents(random, set),
-  done: EVENT_MILESTONES.filter((milestone) => intimacyPercent >= milestone).length,
-  doubleNext: false,
-  askedIds: [],
-  blindfoldNext: false,
-  activeRule: null,
-});
+  shiftMarks = false,
+): GameEventsState => {
+  const plan = planEvents(random, set);
+  const marks = shiftMarks
+    ? EVENT_MILESTONES.map((milestone) =>
+      milestone - EVENT_MARK_SPREAD + Math.min(2 * EVENT_MARK_SPREAD, Math.floor(random() * (2 * EVENT_MARK_SPREAD + 1)))) as [number, number, number]
+    : undefined;
+  return {
+    plan,
+    done: (marks ?? EVENT_MILESTONES).filter((mark) => intimacyPercent >= mark).length,
+    doubleNext: false,
+    askedIds: [],
+    blindfoldNext: false,
+    activeRule: null,
+    ...(marks ? { marks } : {}),
+  };
+};
 
-/** The event to offer now, or null. Passing two milestones at once offers only the later one. */
+/** The event to offer now, or null. Passing two marks at once offers only the later one. */
 export const getDueEvent = (state: GameEventsState, intimacyPercent: number): DueGameEvent | null => {
   if (intimacyPercent >= 100) return null;
-  for (let index = EVENT_MILESTONES.length - 1; index >= state.done; index -= 1) {
-    if (intimacyPercent >= EVENT_MILESTONES[index]) {
-      return { index, kind: state.plan[index], milestone: EVENT_MILESTONES[index] };
+  const marks = getEventMarks(state);
+  for (let index = marks.length - 1; index >= state.done; index -= 1) {
+    if (intimacyPercent >= marks[index]) {
+      return { index, kind: state.plan[index], milestone: EVENT_MILESTONES[index], at: marks[index] };
     }
   }
   return null;
@@ -207,5 +235,14 @@ export const hydrateGameEvents = (value: unknown, intimacyPercent: number): Game
     askedIds: Array.isArray(saved.askedIds) ? saved.askedIds.filter((id): id is string => typeof id === 'string') : [],
     blindfoldNext: saved.blindfoldNext === true,
     activeRule: hydrateRule(saved.activeRule),
+    ...(hydrateMarks(saved.marks) ? { marks: hydrateMarks(saved.marks) as [number, number, number] } : {}),
   };
+};
+
+/** Three rising marks between 1 and 99, or nothing (the milestones). */
+const hydrateMarks = (value: unknown): [number, number, number] | null => {
+  if (!Array.isArray(value) || value.length !== 3) return null;
+  if (!value.every((mark) => typeof mark === 'number' && Number.isFinite(mark) && mark > 0 && mark < 100)) return null;
+  const [first, second, third] = value as number[];
+  return first < second && second < third ? [first, second, third] : null;
 };

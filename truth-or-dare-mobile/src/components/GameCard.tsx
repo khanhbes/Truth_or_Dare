@@ -1,18 +1,18 @@
 /**
  * GameCard: a card of the Collection, in its grid or its detail view. It is the card face of the
  * table (components/CardFace.tsx, utils/cardFace.ts) drawn at another size, as on the web
- * (components/GameCard.tsx): the 11:15 frame, one picture box on every card, the words in four
- * sizes by their length and never under 12, then stars, who plays it and the countdown.
+ * (components/GameCard.tsx): the 11:15 frame, the words in four sizes by their length and never
+ * under 12, the picture box taking the room they leave, then stars, who plays it and the countdown.
  *
- * In the grid the picture box is 40% of the card's height and long words end with "…"; the
- * detail view uses the table's box for its height and its words scroll.
+ * In the grid long words end with "…" and the picture keeps a larger floor; the detail view uses
+ * the table's floor and ceiling for its height and its words scroll.
  */
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Heart } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import { LEVEL_INFO } from '@/shared/data/cards';
-import { CARD_ART_SHARE, getCardArtShare } from '@/shared/utils/cardFace';
+import { getCardArtRange } from '@/shared/utils/cardFace';
 import {
   deriveDifficultyStars,
   derivePositionDifficultyStars,
@@ -20,7 +20,7 @@ import {
   getCardTurnAudience,
 } from '@/shared/utils/progression';
 import { COLORS, FONTS } from '@/theme';
-import { CardArt, CardMore, CardWords, useCardWordsFit } from './CardFace';
+import { CardMore, CardWords, FlexCardArt, useCardWordsFit } from './CardFace';
 
 /** Height of a card for its width: the 11:15 frame of every card. */
 export const getCardHeightForWidth = (width: number) => Math.round((width * 15) / 11);
@@ -96,11 +96,15 @@ const GameCardInner: React.FC<GameCardProps> = ({
   const borderWidth = 2;
   const padX = unit(22);
   const artWidth = Math.max(0, width - padX * 2 - borderWidth * 2);
-  const artHeight = Math.round(height * (grid ? CARD_ART_SHARE : getCardArtShare(height)));
+  const artRange = getCardArtRange(height, grid ? 'grid' : 'card');
+  const artMin = Math.round(height * artRange.min);
+  const artMax = Math.round(height * artRange.max);
 
   const { shrink, scrollProps, hasMoreBelow } = useCardWordsFit(`${card.id}|${showContent}|${Math.round(height)}`, !grid);
+  // Grid: the words may take what is left above the picture box's floor, then end with "…".
+  const [mainHeight, setMainHeight] = useState(0);
 
-  const art = <CardArt card={card} width={artWidth} height={artHeight} />;
+  const art = <FlexCardArt card={card} width={artWidth} minHeight={artMin} maxHeight={artMax} />;
   // Chips of a set height, so the heart (a button of its own, beside the card's button, never
   // inside it) can sit exactly where the chips row puts it.
   const chipLine = Math.round(small * 1.3);
@@ -153,9 +157,14 @@ const GameCardInner: React.FC<GameCardProps> = ({
         </View>
 
         {grid ? (
-          <View style={[styles.main, { paddingTop: unit(10) }]}>
+          <View
+            onLayout={(event) => setMainHeight(Math.round(event.nativeEvent.layout.height))}
+            style={[styles.main, { paddingTop: unit(10) }]}
+          >
             {art}
-            {showContent && <CardWords card={card} cardHeight={height} clamp />}
+            {showContent && mainHeight > 0 && (
+              <CardWords card={card} cardHeight={height} clampTo={Math.max(0, mainHeight - unit(10) - artMin)} />
+            )}
           </View>
         ) : (
           <View style={styles.scrollArea}>

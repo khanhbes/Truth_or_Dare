@@ -12,6 +12,7 @@
  *     [--sessions=10 --couples=200 [--rotation=0]]   (multi-session novelty and Xoay vòng mode)
  *     [--style=classic|remix] [--partner-cards=0..3] [--rule-kept=0.7]
  *     [--length=standard|short] [--pace=slower|steady|hotter] [--keep-underwear] [--exclude=oral,blowjob,handjob,other]
+ *     [--surprises=0] [--forfeit=0.3] [--surprise-cards=0] [--golden=0] [--replan=0] [--min-slack=3] [--surprise-rate=1]
  *
  * --length, --pace, --keep-underwear and --exclude are the couple's Setup choices and their answer at
  * the 50% check-in (the pace applies from there on).
@@ -24,6 +25,12 @@
  * Writing happens before the first draw and is reported apart (minutes.writing).
  * --sessions plays games in a row per couple with the play history (Xoay vòng); --rotation=0 turns it off
  * to compare.
+ *
+ * Quà & bất ngờ (utils/surprises.ts) is on unless --surprises=0: the temperament, surprise and golden
+ * cards, shifted event marks, gift boxes, the wheel, light forfeits (--forfeit = how often a skip is
+ * paid with one), chains and bets. --surprise-cards=0, --golden=0 and --replan=0 leave out one part
+ * to see what it does. --min-slack=N and --surprise-rate=K try another gate for surprise cards (N draws
+ * to spare in the clothing plan) and K times their chance, without changing the game.
  *
  * Play style (all are assumptions): skip/posskip = cards refused; penalty = a refusal paid with a
  * garment; events = events accepted; match = an answer both picked; lighter = a refusal turned
@@ -65,14 +72,17 @@ import {
   selectLighterJourneyCard,
   selectLuxuryPositionCard,
   selectPositionPair,
+  selectSurpriseJourneyCard,
 } from '../src/utils/progression';
 import {
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
+  getClothingPlanSlack,
   buildCardClock,
   injectClothingDirective,
   isClothingRestDraw,
+  replanClothingSchedule,
   retimeClothingSchedule,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
@@ -107,6 +117,27 @@ import {
   type PartnerCardsState,
 } from '../src/utils/partnerCards';
 import { createPlayHistory, recordGamePlayed, type PlayHistory } from '../src/utils/playHistory';
+import {
+  GIFT_STARS,
+  STREAK_STARS,
+  SURPRISE_HEART_BONUS,
+  SURPRISE_MIN_SLACK,
+  createSurpriseState,
+  endSurpriseTurn,
+  finishGiftBox,
+  finishWheel,
+  goldenExtraStars,
+  isWheelDue,
+  maySurpriseDraw,
+  pickGift,
+  recordSurpriseDraw,
+  rollGoldenCard,
+  rollSurpriseDraw,
+  spinWheel,
+  type BonusCardKind,
+  type GameTemperament,
+  type SurpriseState,
+} from '../src/utils/surprises';
 import {
   FINAL_FLIP_THREE_STAR_COST,
   FINAL_FLIP_TWO_STAR_COST,
@@ -152,6 +183,19 @@ const playStyle: 'classic' | 'remix' = arg('style', 'classic') === 'remix' ? 're
 const partnerCardsEach = playStyle === 'remix' ? Math.max(0, Math.min(PARTNER_CARD_LIMIT, Number(arg('partner-cards', '0')) || 0)) : 0;
 const ruleKeptRate = Number(arg('rule-kept', '0.7'));
 const rotationOn = arg('rotation', '1') !== '0';
+/** Quà & bất ngờ (utils/surprises.ts): on unless --surprises=0. */
+const surprisesOn = arg('surprises', '1') !== '0';
+/** A skipped card: how often the couple spins a light forfeit instead of the other choices. */
+const forfeitRate = Number(arg('forfeit', '0.3'));
+/** Diagnosis: --surprise-cards=0 or --golden=0 leave out the surprise or the golden cards. */
+const surpriseCardsOn = arg('surprise-cards', '1') !== '0';
+const goldenOn = arg('golden', '1') !== '0';
+/** Diagnosis: --replan=0 keeps the first clothing plan after a surprise card. */
+const replanOn = arg('replan', '1') !== '0';
+/** Diagnosis: --min-slack=N lets a surprise card come only with N draws to spare (the game uses SURPRISE_MIN_SLACK). */
+const minSlack = Number(arg('min-slack', String(SURPRISE_MIN_SLACK)));
+/** Diagnosis: --surprise-rate=K multiplies the chance of a surprise card on a draw that may have one. */
+const surpriseRate = Math.max(0.01, Number(arg('surprise-rate', '1')));
 
 const root = path.resolve(import.meta.dirname, '..');
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -226,6 +270,11 @@ const RULE_CHECK_SECONDS = 10;
 /** Writing one card for the partner, and handing the phone over. */
 const WRITE_CARD_SECONDS = 45;
 const HANDOVER_SECONDS = 15;
+/** Quà & bất ngờ (assumptions): opening a gift box, the wheel, a light forfeit, a bet. */
+const GIFT_SECONDS = 15;
+const WHEEL_SECONDS = 30;
+const FORFEIT_SECONDS = 20;
+const BET_SECONDS = 5;
 
 const standardSeconds = (card: CardItem, removal: boolean) =>
   (card.type === 'truth' ? TRUTH_SECONDS : DARE_OVERHEAD + (resolveCardTimerSeconds(card) ?? DARE_WITHOUT_TIMER))
@@ -279,6 +328,23 @@ interface SessionResult {
   /** Cards met in the game right before (Xoay vòng). */
   standardFromLastGame: number;
   positionFromLastGame: number;
+  /** Quà & bất ngờ. */
+  surprise: {
+    temperament: GameTemperament | null;
+    cards: number;
+    /** Draws on which a surprise card was due by chance, found or not (no card fits: a plain draw). */
+    rolls: number;
+    /** Draws that could have been a surprise card (maySurpriseDraw). */
+    eligible: number;
+    /** Tim Hồng % at which each surprise card was drawn. */
+    at: number[];
+    golden: number;
+    gifts: number;
+    wheels: number;
+    forfeits: number;
+    bestStreak: number;
+    stars: number;
+  };
 }
 
 const HEATS: readonly PartnerCardHeat[] = ['gentle', 'intimate', 'passionate'];
@@ -305,8 +371,10 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
   let journey = createClothingJourney();
   let director = createCardDirectorState([...unlocked]);
   let rewards: [PlayerRewardState, PlayerRewardState] = createRewardStates();
-  // Classic keeps exactly the same random draws as before Biến tấu existed.
-  let events = playStyle === 'remix' ? createGameEvents(0, random, 'remix') : createGameEvents(0, random);
+  // Classic keeps exactly the same random draws as before Biến tấu existed; with the surprises on,
+  // each event comes at a Tim Hồng % drawn around its milestone.
+  let events = playStyle === 'remix' ? createGameEvents(0, random, 'remix', surprisesOn) : createGameEvents(0, random, 'classic', surprisesOn);
+  let extras: SurpriseState | null = surprisesOn ? createSurpriseState(random) : null;
   let partner: PartnerCardsState | null = partnerCardsEach > 0 ? writePartnerCards(partnerCardsEach) : null;
   const metIds = new Set<string>();
   const fromLastGame = (id: string) => history !== null && history.gamesPlayed > 0 && history.lastPlayed[id] === history.gamesPlayed;
@@ -328,6 +396,44 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     remix: { blindfold: 0, dice: 0, rulesKept: 0, rulesLost: 0, partnerPlayed: 0, partnerSkipped: 0, stars: 0 },
     writingSeconds: partnerCardsEach > 0 ? 2 * (partnerCardsEach * WRITE_CARD_SECONDS + HANDOVER_SECONDS) : 0,
     cardIds: [], standardFromLastGame: 0, positionFromLastGame: 0, partnerMissed: {},
+    surprise: { temperament: extras?.temperament ?? null, cards: 0, rolls: 0, eligible: 0, at: [], golden: 0, gifts: 0, wheels: 0, forfeits: 0, bestStreak: 0, stars: 0 },
+  };
+  /** A gift box or a wheel gift: stars count, tokens are left to the couple (they only save stars). */
+  const takeGift = (stars: number, player: PlayerIndex) => {
+    if (stars <= 0) return;
+    rewards = giftStarsTo(rewards, player, stars);
+    result.surprise.stars += stars;
+  };
+  /** A turn ended in either deck: the chain grows or breaks, and a gift box may come next. */
+  const endExtras = (completed: boolean, player: PlayerIndex) => {
+    if (!extras) return;
+    const end = endSurpriseTurn(extras, completed, random);
+    extras = end.state;
+    result.surprise.bestStreak = Math.max(result.surprise.bestStreak, extras.bestStreak);
+    if (end.streakReward === 'stars') {
+      rewards = giftStars(rewards, STREAK_STARS);
+      result.surprise.stars += STREAK_STARS * 2;
+    }
+    void player;
+  };
+  /** Before a draw: a waiting gift box is opened, the wheel spun once it is due. */
+  const openExtras = (phase: 'standard' | 'position', addSeconds: (seconds: number) => void) => {
+    if (!extras) return;
+    if (extras.giftDue) {
+      const gift = pickGift(phase, random, { lighterUsed: lighterUsed[actor] });
+      if (gift === 'stars') takeGift(GIFT_STARS, actor);
+      if (gift === 'lighter') lighterUsed[actor] = false;
+      extras = finishGiftBox(extras);
+      result.surprise.gifts += 1;
+      addSeconds(GIFT_SECONDS);
+    }
+    if (phase === 'standard' && isWheelDue(extras, intimacy)) {
+      const spin = spinWheel(actor, random);
+      if (spin.slice.kind === 'gift' && spin.slice.gift === 'stars') takeGift(GIFT_STARS, spin.player);
+      extras = finishWheel(extras);
+      result.surprise.wheels += 1;
+      addSeconds(WHEEL_SECONDS);
+    }
   };
   const markRemoval = (source: keyof SessionResult['removals']) => {
     result.removals[source] += 1;
@@ -436,6 +542,8 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       due = getActiveClothingRemovalTarget(scheduler, intimacy, outfits, clock, turnNumber);
       force = shouldForceClothingDare(due);
     }
+    // Quà & bất ngờ: a waiting gift box, then the wheel once it is due.
+    if (!drawn) openExtras('standard', (seconds) => { result.standardSeconds += seconds; });
     // Biến tấu: a card the partner wrote may take this draw.
     let written = false;
     if (!drawn && partner) {
@@ -446,14 +554,37 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         written = true;
       }
     }
+    // Lá bất ngờ: one star over the cap, a card that takes nothing off; then maybe a golden card.
+    let bonus: BonusCardKind | null = null;
+    const surpriseContext = {
+      intimacyPercent: intimacy,
+      clothingDue: due !== null,
+      // --min-slack=N tries another gate: the game's gate is slack >= SURPRISE_MIN_SLACK.
+      clothingSlack: getClothingPlanSlack(scheduler, intimacy, clock) - (minSlack - SURPRISE_MIN_SLACK),
+      boostPending: false,
+    };
+    if (!drawn && extras && surpriseCardsOn && maySurpriseDraw(extras, surpriseContext)) result.surprise.eligible += 1;
+    // --surprise-rate=K tries K times the temperament's chance (a smaller roll is the same as a larger chance).
+    if (!drawn && extras && surpriseCardsOn && rollSurpriseDraw(extras, surpriseContext, () => random() / surpriseRate)) {
+      result.surprise.rolls += 1;
+      const surprise = selectSurpriseJourneyCard({ ...options, preferredType: null });
+      if (surprise?.card) {
+        drawn = { card: surprise.card, used: surprise.nextUsedCardIds };
+        bonus = 'surprise';
+        result.surprise.cards += 1;
+        result.surprise.at.push(intimacy);
+      }
+    }
     if (!drawn) {
       let selection = force ? selectJourneyCard({ ...options, preferredType: 'dare' }) : null;
       if (!selection?.card) selection = selectJourneyCard({ ...options, preferredType: null });
       if (!selection.card) { result.stuck = true; return result; }
       drawn = { card: selection.card, used: selection.nextUsedCardIds };
+      if (extras && goldenOn && rollGoldenCard(extras, selection.card, random)) bonus = 'golden';
     }
     let card = drawn.card;
     used = drawn.used;
+    if (extras) extras = recordSurpriseDraw(extras, card, bonus);
     if (!written) {
       if (!unlocked.has(card.id)) result.standardNew += 1;
       if (seen.has(card.id)) result.repeats += 1;
@@ -487,6 +618,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         result.remix.partnerSkipped += 1;
         result.standardSeconds += SKIP_SECONDS;
         if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber, clock);
+        endExtras(false, actor);
         if (intimacy >= 100 && bothEmpty()) break;
         endStandardTurn();
         continue;
@@ -543,7 +675,20 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       }
       const multiplier = events.doubleNext ? DOUBLE_MULTIPLIER : 1;
       if (events.doubleNext) events = { ...events, doubleNext: false };
-      const gain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier, getGainScale(gameLength, pace));
+      const scale = getGainScale(gameLength, pace);
+      const plain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier, scale);
+      // Lá bất ngờ adds its bonus on top; a golden card pays its stars twice.
+      const gain = bonus === 'surprise'
+        ? { ...plain, nextPercent: Math.min(100, plain.nextPercent + Math.round(SURPRISE_HEART_BONUS * scale)) }
+        : plain;
+      if (bonus === 'golden') {
+        const goldenStars = goldenExtraStars(deriveDifficultyStars(card));
+        rewards = giftStarsTo(rewards, actor, goldenStars);
+        result.surprise.golden += 1;
+        result.surprise.stars += goldenStars;
+      }
+      // Đặt cược on some timed Dares: a few seconds, stars only change hands.
+      if (extras && card.type === 'dare' && resolveCardTimerSeconds(card) && random() < 0.3) result.standardSeconds += BET_SECONDS;
       if (!written) unlocked.add(card.id);
       if (events.blindfoldNext) {
         rewards = giftStarsTo(rewards, actor, BLINDFOLD_STAR_REWARD);
@@ -563,16 +708,25 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       }
       if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'completed', gain.nextPercent, turnNumber);
       intimacy = gain.nextPercent;
+      // Tim Hồng ran ahead of the card clock: the removals to come are spread again on what is left.
+      if (bonus === 'surprise' && replanOn) scheduler = replanClothingSchedule(scheduler, intimacy, clock, turnNumber, random);
       result.standardSeconds += standardSeconds(card, includeBonus);
+      endExtras(true, actor);
       if (intimacy >= 100 && bothEmpty()) break;
       endStandardTurn();
     } else {
       result.standardSeconds += SKIP_SECONDS;
-      if (intimacy >= 20 && getRemovableGarments(outfits[actor]).length > 0 && random() < penaltyRate) {
+      // Quà & bất ngờ: now and then the couple spins a light forfeit instead of the other choices.
+      const forfeit = extras !== null && random() < forfeitRate;
+      if (forfeit) {
+        result.surprise.forfeits += 1;
+        result.standardSeconds += FORFEIT_SECONDS;
+      } else if (intimacy >= 20 && getRemovableGarments(outfits[actor]).length > 0 && random() < penaltyRate) {
         removeOne(actor, 'penalty');
         scheduler = consumeScheduledRemoval(scheduler, actor, turnNumber);
         result.standardSeconds += PENALTY_SECONDS;
       }
+      endExtras(false, actor);
       const active = getActiveOpportunity(journey, intimacy);
       journey = active ? resolveClothingOpportunity(journey, active.index, 'skipped') : { ...journey, pityCounter: Math.min(5, journey.pityCounter + 1) };
       if (trigger) scheduler = updateDynamicClothingScheduler(scheduler, trigger.itemId, trigger.targetIndex, 'skipped', intimacy, turnNumber, clock);
@@ -613,6 +767,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       cards, actorIndex: actor, outfits, usedCardIds: positionUsed, luxuryPercent: luxury,
       config: luxuryConfig, accountUnlockedCardIds: unlocked, playHistory: history,
     };
+    openExtras('position', addPositionSeconds);
     let drawn: { card: CardItem; used: string[] } | null = null;
     if (luxury < 100 && random() < 0.4 * spendRate && getSharedStarBalance(rewards) >= POSITION_PAIR_STAR_COST) {
       const pair = selectPositionPair(options);
@@ -661,10 +816,12 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     result.families[family] = (result.families[family] ?? 0) + 1;
     if (random() < positionSkipRate) {
       addPositionSeconds(SKIP_SECONDS);
+      endExtras(false, actor);
       advance();
       continue;
     }
     unlocked.add(card.id);
+    endExtras(true, actor);
     luxury = calculateCompletedPositionLuxury(luxury, card, luxuryConfig, getGainScale(gameLength, pace, 'position')).nextPercent;
     result.positionSeconds.free += POSITION_OVERHEAD + (normalizeCardTimerSeconds(card.timerSeconds) ?? POSITION_FREE_SECONDS);
     result.positionSeconds.hint += POSITION_OVERHEAD + (resolveCardTimerSeconds(card) ?? POSITION_FREE_SECONDS);
@@ -820,6 +977,26 @@ if (sessions > 0) {
       played: mean((outcome) => outcome.eventsPlayed),
       lighterCardsUsed: mean((outcome) => outcome.lighterUsed),
     },
+    ...(surprisesOn ? {
+      /** Quà & bất ngờ, per game: how often each thing came, and the game length by temperament. */
+      surprises: {
+        surpriseCards: mean((outcome) => outcome.surprise.cards),
+        surpriseRolls: mean((outcome) => outcome.surprise.rolls),
+        surpriseEligibleDraws: mean((outcome) => outcome.surprise.eligible),
+        gamesWithSurpriseCard: `${round((reached.filter((outcome) => outcome.surprise.cards > 0).length / Math.max(1, reached.length)) * 100)}%`,
+        surpriseAt: stat(reached.flatMap((outcome) => outcome.surprise.at)),
+        goldenCards: mean((outcome) => outcome.surprise.golden),
+        giftBoxes: mean((outcome) => outcome.surprise.gifts),
+        wheels: mean((outcome) => outcome.surprise.wheels),
+        forfeits: mean((outcome) => outcome.surprise.forfeits),
+        bestStreak: stat(reached.map((outcome) => outcome.surprise.bestStreak)),
+        stars: mean((outcome) => outcome.surprise.stars),
+        minutesByTemperament: Object.fromEntries((['calm', 'normal', 'fiery'] as const).map((temperament) => {
+          const games = reached.filter((outcome) => outcome.surprise.temperament === temperament);
+          return [temperament, { games: games.length, ownPace: stat(games.map((outcome) => (outcome.standardSeconds + outcome.positionSeconds.free) / 60)) }];
+        })),
+      },
+    } : {}),
     ...(playStyle === 'remix' ? {
       remix: {
         blindfold: mean((outcome) => outcome.remix.blindfold),

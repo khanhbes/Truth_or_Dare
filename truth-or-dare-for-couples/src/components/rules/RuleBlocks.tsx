@@ -5,12 +5,15 @@ import {
   CircleStop,
   Eye,
   EyeOff,
+  Dices,
   Feather,
   Flame,
+  Gift,
   HandHeart,
   Heart,
   HeartHandshake,
   Layers,
+  MessageCircle,
   Moon,
   Pause,
   RefreshCw,
@@ -59,6 +62,9 @@ export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
   skip: SkipForward,
   cover: ScanEye,
   flame: Flame,
+  gift: Gift,
+  message: MessageCircle,
+  dice: Dices,
 };
 
 /* Full class names, so Tailwind finds them. */

@@ -250,7 +250,7 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ ván này
                 </button>
               </div>
-              <p className="mt-2 text-xs text-neutral-300">Ván mới sẽ thay ván đang lưu khi hai bạn vào bàn.</p>
+              <p className="mt-2 text-xs text-neutral-300">Vào bàn là thay ván đang lưu.</p>
             </section>
           ) : replay ? (
             <section aria-label={REPLAY_TEXT.title} data-action="replay-card" className="w-full max-w-sm rounded-3xl border border-amber-200/30 bg-[#170d12]/90 p-5 text-left">
@@ -316,7 +316,7 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
             <ConfirmDialog
               icon={<Trash2 className="h-5 w-5" />}
               title="Bỏ ván đang lưu?"
-              description="Ván này sẽ bị xóa khỏi máy. Lá đã mở vẫn được giữ."
+              description="Xóa ván khỏi máy. Lá đã mở vẫn giữ."
               confirmLabel="Bỏ ván"
               cancelLabel="Giữ lại"
               onCancel={() => setConfirmDiscard(false)}

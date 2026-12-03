@@ -4,10 +4,20 @@ import { DRAW_MODE_OPTIONS, SETUP_LEVEL_HINTS, SETUP_STEPS, SETUP_TEXT, setupSte
 import {
   GAME_LENGTH_OPTIONS,
   HAVE_SEX_LOCKED_TEXT,
+  CONSENT_TEXT,
   KEEP_UNDERWEAR_TEXT,
+  KEEP_UNDERWEAR_TITLE,
+  LIMITS_HINT,
   NO_LIMITS_TEXT,
   PENALTY_CLOTHING_TEXT,
+  PENALTY_CLOTHING_TITLE,
+  PLAY_METRICS_TEXT,
+  PLAY_METRICS_TITLE,
   PLAY_STYLE_OPTIONS,
+  PRIVACY_DEFAULT_TEXT,
+  PRIVACY_DEFAULT_TITLE,
+  QUICK_HIDE_TEXT,
+  QUICK_HIDE_TITLE,
   REMIX_OPTION_TEXT,
   SETUP_TERMS_TEXT,
   STOP_WORD_TEXT,
@@ -50,4 +60,24 @@ test('the owner\'s Setup decisions still hold with fewer words', () => {
   // The penalty still waits for a warm game, and Have Sex can always end the game.
   assert.ok(PENALTY_CLOTHING_TEXT.includes('20%'));
   assert.ok(HAVE_SEX_LOCKED_TEXT.includes('lúc nào cũng được'));
+});
+
+test('few words: titles of three to five, helper lines of ten at most, the safety lines short too', () => {
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+  for (const title of [PENALTY_CLOTHING_TITLE, KEEP_UNDERWEAR_TITLE, QUICK_HIDE_TITLE, PLAY_METRICS_TITLE, PRIVACY_DEFAULT_TITLE]) {
+    assert.ok(words(title) <= 5, `title "${title}"`);
+  }
+  const helpers = [
+    PRIVACY_DEFAULT_TEXT, QUICK_HIDE_TEXT, KEEP_UNDERWEAR_TEXT, LIMITS_HINT, PENALTY_CLOTHING_TEXT,
+    ...SETUP_STEPS.map((step) => step.lead ?? ''),
+    SETUP_TEXT.keepOneLevel, SETUP_TEXT.onlyHaveSex, SETUP_TEXT.nameEmpty, SETUP_TEXT.nameSame,
+  ];
+  for (const text of helpers) assert.ok(words(text) <= 10, `"${text}" (${words(text)} words)`);
+  // Consent, the stop word and what is sent stay whole, only shorter.
+  for (const text of [CONSENT_TEXT, STOP_WORD_TEXT, PLAY_METRICS_TEXT]) assert.ok(words(text) <= 16, `"${text}" (${words(text)} words)`);
+  assert.match(CONSENT_TEXT, /18/);
+  assert.match(CONSENT_TEXT, /tự nguyện/);
+  assert.match(CONSENT_TEXT, /từ dừng/);
+  assert.match(STOP_WORD_TEXT, /dừng ngay/);
+  assert.match(PLAY_METRICS_TEXT, /Không tên, tài khoản hay nội dung lá/);
 });

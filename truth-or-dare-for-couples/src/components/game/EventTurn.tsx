@@ -321,7 +321,7 @@ export const EventTurn: React.FC<EventTurnProps> = ({
     <EventPanel key="intro" labelledBy="event-title" reduceMotion={reduceMotion}>
       <span className="table-panel__seal" aria-hidden="true"><Icon className="h-6 w-6" /></span>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-amber-200">
-        <Heart className="h-4 w-4 fill-rose-400/70 text-rose-300" aria-hidden="true" /> Lượt sự kiện · Tim Hồng {event.milestone}%
+        <Heart className="h-4 w-4 fill-rose-400/70 text-rose-300" aria-hidden="true" /> Lượt sự kiện · Tim Hồng {event.at}%
       </p>
       <h2 ref={titleRef} tabIndex={-1} id="event-title" className="mt-1 font-serif-romantic text-3xl font-bold text-white focus:outline-none">{intro.title}</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-200">{eventIntroText(event.kind, player.name, partner.name)}</p>

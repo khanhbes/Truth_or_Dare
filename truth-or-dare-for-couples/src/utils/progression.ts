@@ -412,14 +412,15 @@ export const calculateCompletedCardIntimacy = (
   card: CardItem,
   config: ProgressionConfig,
   includeCardRemovalBonus: boolean,
-  /** 2 for the card after a "Nhân đôi" event turn. */
+  /** 2 for the card after a "Nhân đôi" event turn, 1.5 for a golden card (surprises.ts), 3 for both. */
   multiplier = 1,
   /** Game length and pace (getGainScale). */
   scale = 1,
 ): IntimacyGainResult => {
   const current = Math.max(0, Math.min(100, currentPercent));
-  const base = scaleGain(getCardIntimacyGain(card, config), scale) * multiplier;
-  const removal = (includeCardRemovalBonus ? scaleGain(config.cardRemovalBonus, scale) : 0) * multiplier;
+  // Whole points: a golden card's 1.5 rounds (5 → 8), the doubles stay as they were.
+  const base = Math.round(scaleGain(getCardIntimacyGain(card, config), scale) * multiplier);
+  const removal = Math.round((includeCardRemovalBonus ? scaleGain(config.cardRemovalBonus, scale) : 0) * multiplier);
   const nextPercent = Math.min(100, current + base + removal);
   const totalApplied = nextPercent - current;
   const baseApplied = Math.min(base, totalApplied);
@@ -990,6 +991,57 @@ export const selectLighterJourneyCard = (
     didResetPool: false,
     probabilities: analysis.probabilities,
     errorCode: chosen ? undefined : 'no_cards',
+  };
+};
+
+/**
+ * Lá bất ngờ (surprises.ts): a card one star above what the clothes and Tim Hồng allow now. Only
+ * cards that take nothing off and ask for no outfit qualify, so the clothing schedule and the
+ * outfit conditions hold; a pass-turn card never does. Within that tier the director chooses as for
+ * any draw. Null when no such card is left: the draw goes on as usual.
+ */
+export const selectSurpriseJourneyCard = (options: SelectJourneyCardOptions): JourneyCardSelectionResult | null => {
+  const random = options.random ?? Math.random;
+  const cap = getIntimacyStarCap(options.intimacyPercent, options.outfits);
+  if (cap >= 5) return null;
+  const star = (cap + 1) as DifficultyStars;
+  const enabledLevels = new Set(options.levels);
+  const excluded = new Set(options.excludedCardIds ?? []);
+  const used = new Set(options.usedCardIds);
+  const avoided = new Set(options.avoidedCardIds ?? []);
+  const tier = options.cards.filter((card) =>
+    !excluded.has(card.id)
+    && !used.has(card.id)
+    && enabledLevels.has(card.level)
+    && getCardDeck(card) !== 'position'
+    && deriveDifficultyStars(card) === star
+    && !card.clothingEffect
+    && card.gameplayEffect?.kind !== 'pass_turn'
+    && !(card.progression?.actorStages?.length)
+    && !(card.progression?.partnerStages?.length)
+    && (!options.preferredType || card.type === options.preferredType)
+    && isStandardJourneyCardEligible(card, options.actorIndex, options.outfits)
+    && isClothingIntensityAllowed(card, options.intimacyPercent));
+  if (tier.length === 0) return null;
+  const directorWeights = options.directorState
+    ? getDirectorWeights(tier, options.directorState, options.actorIndex, options.outfits, options.accountUnlockedCardIds, options.playHistory)
+    : null;
+  const chosen = chooseDirectedCard(
+    tier,
+    new Map(tier.map((item) => [
+      item.id,
+      Math.max(0.001, directorWeights?.get(item.id) ?? 1) * (avoided.has(item.id) ? AVOIDED_CARD_WEIGHT : 1) * getRotationFactor(options.playHistory, item.id),
+    ] as const)),
+    random,
+  );
+  if (!chosen) return null;
+  const analysis = getJourneyDrawAnalysis(options);
+  return {
+    card: chosen,
+    nextUsedCardIds: [...options.usedCardIds, chosen.id],
+    availableTypes: analysis.availableTypes,
+    didResetPool: false,
+    probabilities: analysis.probabilities,
   };
 };
 

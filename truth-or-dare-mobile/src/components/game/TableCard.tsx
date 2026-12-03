@@ -2,18 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
-import { EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Timer as TimerIcon } from 'lucide-react-native';
+import { Crown, EyeOff, Heart, PenLine, Pause, Play, RotateCcw, Shirt, Sparkles, Timer as TimerIcon } from 'lucide-react-native';
 import type { CardItem } from '@/shared/types';
 import type { CardFeedbackKind } from '@/shared/utils/cardFeedback';
 import { LEVEL_INFO } from '@/shared/data/cards';
-import { getCardArtShare } from '@/shared/utils/cardFace';
+import { getCardArtRange } from '@/shared/utils/cardFace';
 import { TIMER_EXTENSIONS, getTimerPhase } from '@/shared/utils/cardTimer';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '@/shared/utils/progression';
 import { DURATION } from '@/shared/utils/motionTokens';
 import { COLORS, FONTS } from '@/theme';
 import { CardBack } from './CardBack';
 import { CardFeedbackMenu } from './CardFeedbackMenu';
-import { CardArt, CardMore, CardWords, useCardWordsFit } from '../CardFace';
+import { CardMore, CardWords, FlexCardArt, useCardWordsFit } from '../CardFace';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
 import { formatSeconds, getPositionFamilyLabel, useSmallPrint } from './tableStyles';
 
@@ -42,6 +42,8 @@ export interface TableCardProps {
   clothingNote: string | null;
   /** Biến tấu: "Bịt mắt · Em đọc to", or whose own card this is. */
   eventNote?: { kind: 'blindfold' | 'partner'; text: string } | null;
+  /** Quà & bất ngờ: a surprise or a golden card (utils/surprises.ts), with the line saying what it gives. */
+  bonus?: { kind: 'surprise' | 'golden'; text: string } | null;
   revealHint: string;
   timer: TableCardTimer | null;
   reduceMotion: boolean;
@@ -114,6 +116,7 @@ export const TableCard: React.FC<TableCardProps> = ({
   turnLine,
   clothingNote,
   eventNote = null,
+  bonus = null,
   revealHint,
   timer,
   reduceMotion,
@@ -140,14 +143,14 @@ export const TableCard: React.FC<TableCardProps> = ({
   // tighter badges, then the mood as its icon alone (its name is still read out).
   const compactBadges = width < 296;
   const levelIconOnly = width < 248;
-  // One picture box for every card of this height (utils/cardFace.ts), the whole inner width.
+  // The picture box spans the inner width and takes the room the words leave (utils/cardFace.ts).
   const padding = unit(18, 10);
   const artWidth = Math.max(0, width - padding * 2 - 4);
-  const artHeight = Math.round(height * getCardArtShare(height));
+  const artRange = getCardArtRange(height);
 
   // Words that need more room than the card has get a little smaller (never under 12), as on the
   // web (useCardContentFit); words that still do not fit scroll, with an arrow at the bottom.
-  const fitKey = `${card.id}|${revealed}|${clothingNote ?? ''}|${eventNote?.text ?? ''}|${Math.round(height)}`;
+  const fitKey = `${card.id}|${revealed}|${clothingNote ?? ''}|${eventNote?.text ?? ''}|${bonus?.kind ?? ''}|${Math.round(height)}`;
   const { shrink: textShrink, scrollProps, hasMoreBelow } = useCardWordsFit(fitKey, revealed);
 
   const timeUp = timer?.seconds === 0;
@@ -238,7 +241,7 @@ export const TableCard: React.FC<TableCardProps> = ({
         <CardBack kind={isPosition ? 'position' : 'standard'} height={height} />
       </Animated.View>
 
-      <Animated.View style={[styles.face, { backgroundColor: face.bg, borderColor: face.border }, faceStyle]}>
+      <Animated.View style={[styles.face, { backgroundColor: face.bg, borderColor: face.border }, bonus && BONUS_FRAME[bonus.kind], faceStyle]}>
         {showTimer && timer.started && glowing && (
           <RingBeat second={timer.seconds} urgent={urgent} width={width} height={height} inset={ringInset} reduceMotion={reduceMotion} />
         )}
@@ -341,8 +344,14 @@ export const TableCard: React.FC<TableCardProps> = ({
                 </View>
               ) : (
                 <View style={styles.content}>
-                  {/* Same place and size on every card; the words take the rest. */}
-                  <CardArt card={card} width={artWidth} height={artHeight} />
+                  {/* The words take the room they need; the picture box the rest, between its floor and ceiling. */}
+                  <FlexCardArt card={card} width={artWidth} minHeight={Math.round(height * artRange.min)} maxHeight={Math.round(height * artRange.max)} />
+                  {bonus && (
+                    <View testID="bonus-note" style={[styles.note, BONUS_NOTE[bonus.kind], { marginTop: unit(8, 6) }]} accessibilityRole="text">
+                      {bonus.kind === 'golden' ? <Crown size={15} color="#fff3cc" /> : <Sparkles size={15} color="#f3e6ff" />}
+                      <Text style={[styles.noteText, { fontSize: badgeSize, color: bonus.kind === 'golden' ? '#fff3cc' : '#f3e6ff' }]}>{bonus.text}</Text>
+                    </View>
+                  )}
                   {eventNote && (
                     <View testID="event-note" style={[styles.note, styles.eventNote, { marginTop: unit(8, 6) }]} accessibilityRole="text">
                       {eventNote.kind === 'blindfold' ? <EyeOff size={15} color="#fffbeb" /> : <PenLine size={15} color="#fffbeb" />}
@@ -420,6 +429,16 @@ export const TableCard: React.FC<TableCardProps> = ({
     </Animated.View>
   );
 };
+
+/** Quà & bất ngờ: the frame of a golden or a surprise card, and its note (the web's data-bonus). */
+const BONUS_FRAME = {
+  golden: { borderColor: '#f4c95d', shadowColor: '#f4c95d', shadowOpacity: 0.45, shadowRadius: 13, shadowOffset: { width: 0, height: 0 } },
+  surprise: { borderColor: '#d9a6ff', shadowColor: '#d9a6ff', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+} as const;
+const BONUS_NOTE = {
+  golden: { borderColor: 'rgba(244,201,93,0.6)', backgroundColor: 'rgba(244,201,93,0.16)' },
+  surprise: { borderColor: 'rgba(217,166,255,0.55)', backgroundColor: 'rgba(176,120,255,0.18)' },
+} as const;
 
 const styles = StyleSheet.create({
   face: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 2, overflow: 'hidden' },

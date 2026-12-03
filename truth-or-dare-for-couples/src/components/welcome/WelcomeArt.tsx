@@ -2,6 +2,7 @@ import React from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
   Check,
+  CircleStop,
   Dices,
   EyeOff,
   Heart,
@@ -17,7 +18,7 @@ import { OutfitFigure } from '../OutfitFigure';
 import { GUIDE_ICONS } from '../rules/RuleBlocks';
 import { Face, Meter, MiniBack } from '../rules/ruleIllustrations';
 import { DEFAULT_OUTFITS, createOutfitState, removeGarment } from '../../utils/wardrobe';
-import { WELCOME_SCENE_TEXT, WELCOME_SLIDES, type WelcomeScene } from '../../data/welcomeGuide';
+import { WELCOME_SCENE_EVENTS, WELCOME_SCENE_TEXT, type WelcomeScene } from '../../data/welcomeGuide';
 import './welcome.css';
 
 /**
@@ -31,8 +32,8 @@ import './welcome.css';
 const DRESSED = [createOutfitState(DEFAULT_OUTFITS[0], 0), createOutfitState(DEFAULT_OUTFITS[1], 1)] as const;
 const LESS = [removeGarment(DRESSED[0], 'shirt'), removeGarment(DRESSED[1], 'shirt')] as const;
 
-/** The events of the surprise picture, as the card names them. */
-const EVENTS = WELCOME_SLIDES.find((slide) => slide.scene === 'surprise')?.chips ?? [];
+/** The events of the surprise picture. */
+const EVENTS = WELCOME_SCENE_EVENTS;
 
 /**
  * One of the two. With `undressClass`, the figure without its shirt waits underneath and the
@@ -151,7 +152,7 @@ const ScenePicture: React.FC<{ scene: WelcomeScene }> = ({ scene }) => {
           <span className="wc-dark wa" />
           <Moon className="wc-moon wa" />
           <span className="wc-buttons">
-            {[SkipForward, Pause, Moon].map((Icon, index) => (
+            {[SkipForward, Pause, CircleStop].map((Icon, index) => (
               <span key={index} className="wc-btn">
                 <span className={`wc-btn__lit wc-btn__lit--${index + 1} wa`} />
                 <Icon />

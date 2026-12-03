@@ -62,6 +62,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   ]);
   const [penaltyClothingEnabled, setPenaltyClothingEnabled] = useState(initialSettings.penaltyClothingEnabled);
   const [quickHide, setQuickHide] = useState(initialSettings.quickHide === true);
+  // Quà & bất ngờ: on unless the couple turned it off.
+  const [surprises, setSurprises] = useState(initialSettings.surprises !== false);
   // A choice for this device, kept at once: not part of the game's settings.
   const [sendMetrics, setSendMetrics] = useState(() => !isPlayMetricsOff(deviceStorage()));
   const changeSendMetrics = (on: boolean) => {
@@ -196,6 +198,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       quickHide,
       playStyle,
       remix,
+      surprises,
     };
     onStartGame(p1, p2, settings);
   };
@@ -297,6 +300,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             onGameLength={setGameLength}
             drawMode={drawMode}
             onDrawMode={setDrawMode}
+            surprises={surprises}
+            onSurprises={setSurprises}
           />
         );
       case 'ready':

@@ -260,7 +260,7 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({
             <ConfirmDialog
               icon={<Trash2 size={20} color="#fecdd3" />}
               title="Bỏ ván đang lưu?"
-              description="Ván này sẽ bị xóa khỏi máy. Lá đã mở vẫn được giữ."
+              description="Xóa ván khỏi máy. Lá đã mở vẫn giữ."
               confirmLabel="Bỏ ván"
               cancelLabel="Giữ lại"
               onCancel={() => setConfirmDiscard(false)}

@@ -33,6 +33,9 @@ import { DualGarmentRemovalDialog } from './DualGarmentRemovalDialog';
 import { CardSpark } from './game/CardSpark';
 import { ChooseType } from './game/ChooseType';
 import { EventTurn, RuleCheck } from './game/EventTurn';
+import { GiftBox } from './game/GiftBox';
+import { LuckyWheel } from './game/LuckyWheel';
+import { StarBet } from './game/StarBet';
 import { PartnerCardsWriter } from './game/PartnerCardsWriter';
 import {
   addPartnerCard,
@@ -79,7 +82,49 @@ import {
   removeGarmentsFromBoth,
   swapGarments,
   usesRemix,
+  usesSurprises,
 } from '../utils/wardrobe';
+import {
+  FORFEIT_PAY_STARS,
+  FORFEIT_PAY_STARS_INDEX,
+  FORFEIT_SLICE_TEXT,
+  GIFT_SLICE_TEXT,
+  GIFT_TEXT,
+  LIGHT_FORFEITS,
+  SURPRISE_TEXT,
+  fillSurpriseText,
+} from '../data/surpriseCopy';
+import {
+  GIFT_STARS,
+  STREAK_STARS,
+  SURPRISE_HEART_BONUS,
+  WHEEL_SLICES,
+  addGiftToken,
+  canOfferBet,
+  createSurpriseState,
+  endSurpriseTurn,
+  findTokenHolder,
+  finishGiftBox,
+  finishWheel,
+  getBonusKind,
+  goldenExtraStars,
+  isWheelDue,
+  pickForfeitIndex,
+  pickGift,
+  placeBet,
+  recordSurpriseDraw,
+  rollGoldenCard,
+  returnStars,
+  rollSurpriseDraw,
+  settleBet,
+  spendGiftToken,
+  spinWheel,
+  takeStars,
+  type BonusCardKind,
+  type GiftKind,
+  type StarBet as SurpriseBet,
+  type SurpriseState,
+} from '../utils/surprises';
 import type { MatchQuestion } from '../data/eventQuestions';
 import type { DiceRoll } from '../data/eventDice';
 import { PACE_NOTICE } from '../data/gameOptions';
@@ -128,9 +173,11 @@ import {
   consumeScheduledRemoval,
   createDynamicClothingSchedule,
   getActiveClothingRemovalTarget,
+  getClothingPlanSlack,
   injectClothingDirective,
   getTruthLockReason,
   isClothingRestDraw,
+  replanClothingSchedule,
   retimeClothingSchedule,
   shouldForceClothingDare,
   shouldInjectClothingDirective,
@@ -174,6 +221,7 @@ import {
   selectJourneyCard,
   selectJourneyPair,
   selectLighterJourneyCard,
+  selectSurpriseJourneyCard,
   POSITION_DIFFICULTY_STARS,
   selectLuxuryPositionCard,
   selectPositionPair,
@@ -284,6 +332,8 @@ interface TurnCheckpoint {
   cardDirector: TableSnapshot['cardDirector'];
   events: GameEventsState;
   lighterUsed: [boolean, boolean];
+  /** Quà & bất ngờ: chain, tokens, gift box, bet. */
+  extras: SurpriseState;
   probabilities: ProbabilitySnapshot | null;
   timer: { seconds: number | null; total: number; started: boolean };
 }
@@ -410,8 +460,14 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [showDualRemovalDialog, setShowDualRemovalDialog] = useState(false);
   const [finalChoice, setFinalChoice] = useState<FinalChoiceState | null>(initialSnapshot?.finalChoice ?? null);
   // Biến tấu with "Sự kiện mới" plans the blindfold, dice and rule turns; Cổ điển the classic three.
+  // Quà & bất ngờ (utils/surprises.ts): on unless turned off in Setup, in either play style.
+  const surprisesOn = usesSurprises(settings);
+  const [extras, setExtras] = useState<SurpriseState>(() => initialSnapshot?.extras ?? createSurpriseState(Math.random));
+  /** Light forfeits met in this game, so they come fresh while some are left. */
+  const forfeitsUsedRef = useRef<number[]>([]);
+  // With the surprises, each event comes at a Tim Hồng % drawn around its milestone.
   const [gameEvents, setGameEvents] = useState<GameEventsState>(() => initialSnapshot?.events
-    ?? createGameEvents(intimacyPercent, Math.random, usesRemix(settings, 'newEvents') ? 'remix' : 'classic'));
+    ?? createGameEvents(intimacyPercent, Math.random, usesRemix(settings, 'newEvents') ? 'remix' : 'classic', surprisesOn));
   /** Questions of the "Đoán ý" turn that is being played. */
   const [matchQuestions, setMatchQuestions] = useState<MatchQuestion[] | null>(null);
   const [diceRoll, setDiceRoll] = useState<DiceRoll | null>(null);
@@ -601,11 +657,12 @@ export const GameTable: React.FC<GameTableProps> = ({
       pair,
       pace,
       partnerCards,
+      extras,
     });
   }, [
     onSnapshot, navigationLocked, usedCardIds, clothingJourney, dynamicClothingScheduler,
     cardDirectorState, drawState, activeCard, activeCardWasRerolled, finalChoice,
-    gameEvents, lighterUsed, pair, pace, partnerCards,
+    gameEvents, lighterUsed, pair, pace, partnerCards, extras,
   ]);
 
   // Illustrations are not stored with a saved game; they return once the catalog has loaded.
@@ -915,6 +972,19 @@ export const GameTable: React.FC<GameTableProps> = ({
       dealPartnerCard(written);
       return;
     }
+    // Quà & bất ngờ: the partner won "Chọn lá cho đối phương" and picks this card from two.
+    const chooser: PlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
+    if (surprisesOn && extras.tokens[chooser].pickForPartner > 0 && !activeDifficultyBoost) {
+      const chosen = (forceClothingDare ? selectJourneyPair({ ...journeySelectionOptions, preferredType: 'dare' }) : null)
+        ?? selectJourneyPair(journeySelectionOptions);
+      if (chosen) {
+        setExtras((current) => spendGiftToken(current, chooser, 'pickForPartner') ?? current);
+        setDrawProbabilitySnapshot({ deck: 'standard', probabilities: chosen.probabilities });
+        setPair({ source: 'event', options: [chosen.options[0], chosen.options[1]] });
+        setPairOpen(false);
+        return;
+      }
+    }
     if (availableDrawTypes.length === 0) {
       setDrawError('Không còn lá phù hợp với cấp độ và trang phục hiện tại.');
       return;
@@ -927,13 +997,24 @@ export const GameTable: React.FC<GameTableProps> = ({
   };
 
   const executeDrawCard = (preferredType: CardType | null) => {
+    // Lá bất ngờ: now and then before 60%, a card one star over the cap that takes nothing off
+    // and asks for no outfit; never when a garment is due or the garments have no room to spare.
+    const surprise = surprisesOn && rollSurpriseDraw(extras, {
+      intimacyPercent,
+      clothingDue: dueClothingTrigger !== null,
+      clothingSlack: getClothingPlanSlack(dynamicClothingScheduler, intimacyPercent, cardClock),
+      boostPending: activeDifficultyBoost !== null,
+    })
+      ? selectSurpriseJourneyCard({ ...journeySelectionOptions, preferredType })
+      : null;
     // A due removal is attached to a Dare (never to a Truth), so the random draw is a Dare.
-    const dareFirst = forceClothingDare && !preferredType
+    const dareFirst = !surprise && forceClothingDare && !preferredType
       ? selectJourneyCard({ ...journeySelectionOptions, preferredType: 'dare' })
       : null;
-    const selection = dareFirst?.card
-      ? dareFirst
-      : selectJourneyCard({ ...journeySelectionOptions, preferredType });
+    const selection = surprise
+      ?? (dareFirst?.card
+        ? dareFirst
+        : selectJourneyCard({ ...journeySelectionOptions, preferredType }));
 
     if (!selection.card) {
       setDrawError(selection.errorCode === 'no_progress_gain'
@@ -948,16 +1029,23 @@ export const GameTable: React.FC<GameTableProps> = ({
       return;
     }
 
+    // Lá vàng: now and then a drawn card pays more.
+    const bonus: BonusCardKind | null = surprise
+      ? 'surprise'
+      : surprisesOn && rollGoldenCard(extras, selection.card) ? 'golden' : null;
     const card = beginStandardTurn({
       card: selection.card,
       used: selection.nextUsedCardIds,
       probabilities: selection.probabilities,
-    });
+    }, bonus);
     dealStandardCard(card, false);
   };
 
-  /** Settles everything about a drawn card before it is seen: a due removal, a queued boost, the odds. */
-  const beginStandardTurn = (drawn: DrawnCard): CardItem => {
+  /**
+   * Settles everything about a drawn card before it is seen: a due removal, a queued boost, the
+   * odds, and whether it is a surprise or a golden card.
+   */
+  const beginStandardTurn = (drawn: DrawnCard, bonus: BonusCardKind | null = null): CardItem => {
     let { card } = drawn;
     if (dueClothingTrigger && shouldInjectClothingDirective(card)) {
       currentTriggerRef.current = dueClothingTrigger;
@@ -966,6 +1054,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       currentTriggerRef.current = null;
     }
     const played = card;
+    if (surprisesOn) setExtras((current) => recordSurpriseDraw(current, played, bonus));
     closeUndo();
     completionCommittedRef.current = false;
     setCardDirectorState((current) => recordDirectedCard(current, played));
@@ -1056,13 +1145,17 @@ export const GameTable: React.FC<GameTableProps> = ({
     setDrawError(null);
     soundEngine.play('spend');
     const targetName = targetPlayerIndex === 0 ? player1.name : player2.name;
-    setLiveMessage(`${currentPlayer.name} đã dùng ${DIFFICULTY_BOOST_STAR_COST} sao. Lượt rút kế tiếp của ${targetName} sẽ khó hơn một bậc.`);
+    setLiveMessage(`${currentPlayer.name} dùng ${DIFFICULTY_BOOST_STAR_COST}★: lượt sau của ${targetName} khó hơn một bậc.`);
     offerSpendUndo(checkpoint, `−${DIFFICULTY_BOOST_STAR_COST}★ · Lượt kế của ${targetName} khó hơn`);
   };
 
   const handleReroll = () => {
     if (!activeCard || getCardDeck(activeCard) !== 'standard' || drawState !== 'drawn' || activeCardWasRerolled) return;
-    const nextRewards = spendReward(playerRewards, performingPlayerIndex, 'reroll');
+    // Quà & bất ngờ: a "Đổi lá miễn phí" gift pays the swap.
+    const freeSwap = surprisesOn && extras.tokens[performingPlayerIndex].reroll > 0;
+    const nextRewards = freeSwap
+      ? [playerRewards[0], playerRewards[1]] as [PlayerRewardState, PlayerRewardState]
+      : spendReward(playerRewards, performingPlayerIndex, 'reroll');
     if (!nextRewards) {
       setDrawError(`Cần ${REROLL_STAR_COST}★ để đổi lá bài.`);
       return;
@@ -1079,6 +1172,13 @@ export const GameTable: React.FC<GameTableProps> = ({
     }
 
     const checkpoint = captureTurn('spend');
+    if (freeSwap) {
+      setExtras((current) => spendGiftToken(current, performingPlayerIndex, 'reroll') ?? current);
+      setLiveMessage(`${performingPlayer.name} đổi lá miễn phí nhờ quà.`);
+      replaceStandardCard({ card: selection.card, used: selection.nextUsedCardIds, probabilities: selection.probabilities }, true);
+      offerSpendUndo(checkpoint, 'Đã đổi lá miễn phí');
+      return;
+    }
     onPlayerRewardsChange(nextRewards);
     setCardDirectorState((current) => recordDirectorStarsSpent(current, REROLL_STAR_COST));
     onAddRewardEvent({
@@ -1089,7 +1189,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       round: currentRound,
       timestamp: Date.now(),
     });
-    setLiveMessage(`${performingPlayer.name} đã dùng ${REROLL_STAR_COST} sao để đổi bài. Lá cũ không được mở khóa.`);
+    setLiveMessage(`${performingPlayer.name} dùng ${REROLL_STAR_COST}★ đổi lá.`);
     replaceStandardCard({ card: selection.card, used: selection.nextUsedCardIds, probabilities: selection.probabilities }, true);
     offerSpendUndo(checkpoint, `−${REROLL_STAR_COST}★ · Đã đổi lá`);
   };
@@ -1118,6 +1218,11 @@ export const GameTable: React.FC<GameTableProps> = ({
   /** Another card takes the place of the open one. */
   const replaceStandardCard = (next: DrawnCard, rerolled: boolean) => {
     if (!activeCard) return;
+    // A bet on the card swapped away is called off: its stake goes back to the bettor.
+    if (extras.bet && extras.bet.cardId === activeCard.id) {
+      onPlayerRewardsChange(returnStars(playerRewards, extras.bet.bettor, extras.bet.stars));
+      setExtras((current) => ({ ...current, bet: null }));
+    }
     if (currentTriggerRef.current) {
       // Swapping a clothing card does not force the replacement to be one; the milestone returns a bit later.
       const trigger = currentTriggerRef.current;
@@ -1158,6 +1263,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     cardDirector: cardDirectorState,
     events: gameEvents,
     lighterUsed,
+    extras,
     probabilities: drawProbabilitySnapshot,
     timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
   });
@@ -1183,6 +1289,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       cardDirector: cardDirectorState,
       events: gameEvents,
       lighterUsed,
+      extras,
       probabilities: drawProbabilitySnapshot,
       timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
     }, () => { if (unlockCardId) onUnlockCard(unlockCardId); });
@@ -1209,6 +1316,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     setGameEvents(turn.events);
     setMatchQuestions(null);
     setLighterUsed(turn.lighterUsed);
+    setExtras(turn.extras);
     setDrawProbabilitySnapshot(turn.probabilities);
     setActiveCard(turn.card);
     setActiveCardWasRerolled(turn.wasRerolled);
@@ -1263,6 +1371,54 @@ export const GameTable: React.FC<GameTableProps> = ({
     onJourneyPhaseChange('position_consent');
   };
 
+  /** Pays a settled bet: the stake back and the win to the bettor, or the stake to the player. */
+  const settleBetStars = (
+    rewards: [PlayerRewardState, PlayerRewardState],
+    bet: SurpriseBet,
+    outcome: { bettorGets: number; playerGets: number },
+    player: PlayerIndex,
+    now: number,
+  ): [PlayerRewardState, PlayerRewardState] => {
+    let next = rewards;
+    if (outcome.bettorGets > 0) {
+      const won = outcome.bettorGets - bet.stars;
+      next = giftStarsTo(returnStars(next, bet.bettor, bet.stars), bet.bettor, won);
+      onAddRewardEvent({ kind: 'surprise_stars', playerIndex: bet.bettor, amount: won, round: currentRound, timestamp: now });
+    }
+    if (outcome.playerGets > 0) {
+      next = giftStarsTo(next, player, outcome.playerGets);
+      onAddRewardEvent({ kind: 'surprise_stars', playerIndex: player, amount: outcome.playerGets, round: currentRound, timestamp: now });
+    }
+    return next;
+  };
+
+  /**
+   * Quà & bất ngờ at the end of a turn, in either deck: Chuỗi lửa grows or breaks, and chance
+   * decides on a gift box before the next draw. Returns the wallets and the words for the toast.
+   */
+  const endExtrasTurn = (
+    completed: boolean,
+    rewards: [PlayerRewardState, PlayerRewardState],
+    performer: PlayerIndex,
+    now: number,
+  ): { rewards: [PlayerRewardState, PlayerRewardState]; notes: string[] } => {
+    if (!surprisesOn) return { rewards, notes: [] };
+    const end = endSurpriseTurn(extras, completed, Math.random);
+    let nextRewards = rewards;
+    let nextExtras = end.state;
+    const notes: string[] = [];
+    if (end.streakReward === 'stars') {
+      nextRewards = giftStars(nextRewards, STREAK_STARS);
+      ([0, 1] as const).forEach((playerIndex) => onAddRewardEvent({ kind: 'surprise_stars', playerIndex, amount: STREAK_STARS, round: currentRound, timestamp: now }));
+      notes.push(fillSurpriseText(SURPRISE_TEXT.streakSuffix, { n: extras.streak + 1, m: STREAK_STARS }));
+    } else if (end.streakReward === 'reroll') {
+      nextExtras = addGiftToken(nextExtras, performer, 'reroll');
+      notes.push(fillSurpriseText(SURPRISE_TEXT.streakRerollSuffix, { n: extras.streak + 1 }));
+    }
+    setExtras(nextExtras);
+    return { rewards: nextRewards, notes };
+  };
+
   const finalizeCompletedTurn = (
     includeCardRemovalBonus = false,
     outfitsAfter: readonly [OutfitState, OutfitState] = outfitStates,
@@ -1272,6 +1428,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     const newlyUnlocked = !isPartnerCardId(activeCard.id) && !unlockedCardIds.includes(activeCard.id);
     offerUndo(newlyUnlocked ? activeCard.id : null);
     recordResolution(activeCard, 'completed');
+    // Quà & bất ngờ: a golden card pays its stars twice; a surprise card adds its Tim Hồng bonus.
+    const bonusKind = surprisesOn ? getBonusKind(extras, activeCard) : null;
     const multiplier = gameEvents.doubleNext ? DOUBLE_MULTIPLIER : 1;
     const gain = calculateCompletedCardIntimacy(
       intimacyPercent,
@@ -1282,18 +1440,31 @@ export const GameTable: React.FC<GameTableProps> = ({
       standardGainScale,
     );
     if (gameEvents.doubleNext) setGameEvents((current) => ({ ...current, doubleNext: false }));
-    const nextIntimacy = gain.nextPercent;
+    const surpriseBonus = bonusKind === 'surprise'
+      ? Math.max(0, Math.min(100 - gain.nextPercent, Math.round(SURPRISE_HEART_BONUS * standardGainScale)))
+      : 0;
+    const nextIntimacy = gain.nextPercent + surpriseBonus;
     // Every garment must come off through the cards themselves: the Position
     // deck opens only once Tim Hồng is full AND both outfits are empty.
     const opensPositionDeck = nextIntimacy >= 100 && outfitsAfter.every((outfit) => getOutfitStage(outfit) === 'empty');
     const firstGarmentOff = !firstRemoval.some(Boolean) && countGarments(outfitsAfter) < countGarments(outfitStates);
     // The hearts of the Position deck follow at once; two bursts would only blur each other.
     celebrate(!opensPositionDeck && (firstGarmentOff || crossesMilestone(intimacyPercent, nextIntimacy)));
-    const appliedTotal = gain.totalApplied;
+    const appliedTotal = gain.totalApplied + surpriseBonus;
     const appliedBase = gain.baseApplied;
     const appliedRemoval = gain.removalApplied;
     const now = Date.now();
     const events: IntimacyEvent[] = [];
+    if (surpriseBonus > 0) {
+      events.push({
+        cardId: activeCard.id,
+        amount: surpriseBonus,
+        source: 'surprise_bonus',
+        track: 'standard',
+        round: currentRound,
+        timestamp: now,
+      });
+    }
     if (appliedBase > 0) {
       events.push({
         cardId: activeCard.id,
@@ -1330,6 +1501,30 @@ export const GameTable: React.FC<GameTableProps> = ({
       // "Bịt mắt": the card was done with eyes closed.
       nextRewardStates = giftStarsTo(nextRewardStates, performingPlayerIndex, BLINDFOLD_STAR_REWARD);
       onAddRewardEvent({ kind: 'remix_stars', playerIndex: performingPlayerIndex, amount: BLINDFOLD_STAR_REWARD, round: currentRound, timestamp: now });
+    }
+    // Quà & bất ngờ: what the card done brings beyond its stars, said after the usual toast.
+    const extrasNotes: string[] = [];
+    if (bonusKind === 'golden') {
+      const goldenStars = goldenExtraStars(earnedStars);
+      nextRewardStates = giftStarsTo(nextRewardStates, performingPlayerIndex, goldenStars);
+      onAddRewardEvent({ kind: 'surprise_stars', playerIndex: performingPlayerIndex, amount: goldenStars, cardId: activeCard.id, round: currentRound, timestamp: now });
+      extrasNotes.push(fillSurpriseText(SURPRISE_TEXT.goldenSuffix, { n: goldenStars }));
+    } else if (surpriseBonus > 0) {
+      extrasNotes.push(fillSurpriseText(SURPRISE_TEXT.surpriseSuffix, { n: surpriseBonus }));
+    }
+    if (surprisesOn) {
+      // Đặt cược: done in time (the countdown did not run out), the bettor gets twice the stake.
+      const bet = extras.bet?.cardId === activeCard.id ? extras.bet : null;
+      if (bet) {
+        const outcome = settleBet(bet, !(hasTimerStarted && timerSeconds === 0));
+        nextRewardStates = settleBetStars(nextRewardStates, bet, outcome, performingPlayerIndex, now);
+        extrasNotes.push(outcome.bettorGets > 0
+          ? fillSurpriseText(SURPRISE_TEXT.betWonSuffix, { q: bet.bettor === 0 ? player1.name : player2.name, n: outcome.bettorGets - bet.stars })
+          : fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { p: performingPlayer.name, n: outcome.playerGets }));
+      }
+      const ended = endExtrasTurn(true, nextRewardStates, performingPlayerIndex, now);
+      nextRewardStates = ended.rewards;
+      extrasNotes.push(...ended.notes);
     }
     if (nextIntimacy >= 100 && pendingDifficultyBoosts.length > 0) {
       for (const pending of pendingDifficultyBoosts) {
@@ -1368,9 +1563,14 @@ export const GameTable: React.FC<GameTableProps> = ({
       );
       currentTriggerRef.current = null;
     }
+    // A surprise card took Tim Hồng past the plan: the removals to come are spread again
+    // on the draws left, so they do not pile up at the end.
+    if (bonusKind === 'surprise') {
+      setDynamicClothingScheduler((current) => replanClothingSchedule(current, nextIntimacy, cardClock, currentRound));
+    }
     setNotice({
       tone: 'gain',
-      text: completedToastText(appliedTotal, multiplier > 1, earnedStars, performingPlayer.name),
+      text: [completedToastText(appliedTotal, gameEvents.doubleNext, earnedStars, performingPlayer.name), ...extrasNotes].join(' · '),
       unlocked: newlyUnlocked,
     });
     if (performingPlayerIndex === 0) {
@@ -1390,7 +1590,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     }
     advanceNextTurn(exitTowards(performingPlayerIndex));
     if (nextIntimacy >= 100) {
-      setLiveMessage('Tim Hồng đã đầy. Tiếp tục rút bài để cả hai cởi nốt trang phục rồi mở Bộ Tư thế.');
+      setLiveMessage('Tim Hồng đầy. Rút tiếp để cởi nốt rồi mở Bộ Tư thế.');
     }
   };
 
@@ -1418,9 +1618,13 @@ export const GameTable: React.FC<GameTableProps> = ({
         timestamp: Date.now(),
       }]);
     }
+    // Quà & bất ngờ: the chain goes on in the Position deck, and a gift box may come.
+    const walletsBefore: [PlayerRewardState, PlayerRewardState] = [playerRewards[0], playerRewards[1]];
+    const ended = endExtrasTurn(true, walletsBefore, currentPlayerIndex, Date.now());
+    if (ended.rewards !== walletsBefore) onPlayerRewardsChange(ended.rewards);
     setNotice({
       tone: 'gain',
-      text: `+${gain.totalApplied}% Luxury · lá ${derivePositionDifficultyStars(activeCard)}★`,
+      text: [`+${gain.totalApplied}% Luxury · lá ${derivePositionDifficultyStars(activeCard)}★`, ...ended.notes].join(' · '),
       unlocked: newlyUnlocked,
     });
     advanceNextTurn(exitTowards(currentPlayerIndex));
@@ -1440,7 +1644,21 @@ export const GameTable: React.FC<GameTableProps> = ({
     offerUndo(null);
     if (activeCard) recordResolution(activeCard, 'skipped');
     soundEngine.play('skip');
-    setNotice({ tone: 'calm', text: 'Đã bỏ qua lá này' });
+    // Quà & bất ngờ: a skip breaks the chain; a bet on this card goes to the player.
+    const skipNotes: string[] = [];
+    if (surprisesOn) {
+      const now = Date.now();
+      let rewards: [PlayerRewardState, PlayerRewardState] = [playerRewards[0], playerRewards[1]];
+      const bet = activeCard && extras.bet?.cardId === activeCard.id ? extras.bet : null;
+      if (bet) {
+        const outcome = settleBet(bet, false);
+        rewards = settleBetStars(rewards, bet, outcome, performingPlayerIndex, now);
+        skipNotes.push(fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { p: performingPlayer.name, n: outcome.playerGets }));
+      }
+      rewards = endExtrasTurn(false, rewards, performingPlayerIndex, now).rewards;
+      if (bet) onPlayerRewardsChange(rewards);
+    }
+    setNotice({ tone: 'calm', text: ['Đã bỏ qua lá này', ...skipNotes].join(' · ') });
     setClothingJourney((current) => {
       const opportunity = activeCard ? getActiveOpportunity(current, intimacyPercent) : null;
       return opportunity
@@ -1603,7 +1821,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       setLiveMessage('Trang phục đã thay đổi. Hãy chọn lại hai món có thể bỏ.');
       return;
     }
-    const announcement = `${player1.name} và ${player2.name} mỗi người đã bỏ một món. Trang phục được cập nhật cùng lúc.`;
+    const announcement = `${player1.name} và ${player2.name} mỗi người bỏ một món.`;
     setShowDualRemovalDialog(false);
     playRemovalScene([0, 1], result.outfits, announcement, () => {
       const now = Date.now();
@@ -1829,13 +2047,16 @@ export const GameTable: React.FC<GameTableProps> = ({
       warn('Không còn đủ hai lá phù hợp cho lượt này. Sao được giữ nguyên.');
       return;
     }
-    if (!payShared(POSITION_PAIR_STAR_COST, 'position_pair')) return;
+    // Quà & bất ngờ: a "Rút 2 chọn 1 miễn phí" gift of either player pays it.
+    const freeHolder = surprisesOn ? findTokenHolder(extras, currentPlayerIndex, 'pair') : null;
+    if (freeHolder !== null) setExtras((current) => spendGiftToken(current, freeHolder, 'pair') ?? current);
+    else if (!payShared(POSITION_PAIR_STAR_COST, 'position_pair')) return;
     closeUndo();
     setNotice(null);
     setDrawProbabilitySnapshot({ deck: 'position', probabilities: chosen.probabilities });
     setPair({ source: 'stars', options: [chosen.options[0], chosen.options[1]] });
     setPairOpen(true);
-    setLiveMessage(`Ví chung đã dùng ${POSITION_PAIR_STAR_COST} sao. Chọn 1 trong 2 lá.`);
+    setLiveMessage(freeHolder !== null ? 'Rút 2 chọn 1 miễn phí nhờ quà. Chọn 1 trong 2 lá.' : `Ví chung đã dùng ${POSITION_PAIR_STAR_COST} sao. Chọn 1 trong 2 lá.`);
   };
 
   const handleOpenFamilies = () => {
@@ -1874,13 +2095,16 @@ export const GameTable: React.FC<GameTableProps> = ({
       return;
     }
     const checkpoint = captureTurn('spend');
-    if (!payShared(POSITION_REROLL_STAR_COST, 'position_reroll', activeCard.id)) return;
+    // Quà & bất ngờ: a "Đổi lá miễn phí" gift of either player pays it.
+    const freeHolder = surprisesOn ? findTokenHolder(extras, currentPlayerIndex, 'reroll') : null;
+    if (freeHolder !== null) setExtras((current) => spendGiftToken(current, freeHolder, 'reroll') ?? current);
+    else if (!payShared(POSITION_REROLL_STAR_COST, 'position_reroll', activeCard.id)) return;
     recordResolution(activeCard, 'rerolled');
     soundEngine.play('reroll');
     setCardExit('rerolled');
-    setLiveMessage(`Ví chung đã dùng ${POSITION_REROLL_STAR_COST} sao để đổi lá.`);
+    setLiveMessage(freeHolder !== null ? 'Đã đổi lá miễn phí nhờ quà.' : `Ví chung đã dùng ${POSITION_REROLL_STAR_COST} sao để đổi lá.`);
     dealPositionCard(selection.card, selection.nextUsedCardIds, selection.probabilities, true);
-    offerSpendUndo(checkpoint, `−${POSITION_REROLL_STAR_COST}★ ví chung · Đã đổi lá`);
+    offerSpendUndo(checkpoint, freeHolder !== null ? 'Đã đổi lá miễn phí' : `−${POSITION_REROLL_STAR_COST}★ ví chung · Đã đổi lá`);
   };
 
   const handlePairChoose = (index: 0 | 1) => {
@@ -1914,6 +2138,104 @@ export const GameTable: React.FC<GameTableProps> = ({
     ? partnerCards?.cards.find((card) => card.id === activeCard.id) ?? null
     : null;
   const activeRule = journeyPhase === 'standard' && gameEvents.activeRule ? findTableRule(gameEvents.activeRule.id) : null;
+
+  // Quà & bất ngờ: a gift box (either deck) or the lucky wheel (Tim Hồng) waits before a draw,
+  // after the event turns, the pace check and the rule check.
+  const surpriseSlotFree = surprisesOn && drawState === 'idle' && !activeCard && !pair && !finalChoice
+    && !dueEvent && !paceCheckDue && !ruleCheckDue && !partnerWriting;
+  const dueGift = surpriseSlotFree && (journeyPhase === 'standard' || journeyPhase === 'position') && extras.giftDue;
+  const dueWheel = surpriseSlotFree && !dueGift && journeyPhase === 'standard' && isWheelDue(extras, intimacyPercent);
+
+  /** Gives a gift to a player; returns how it is announced. */
+  const giveGift = (gift: GiftKind, player: PlayerIndex): string => {
+    const name = player === 0 ? player1.name : player2.name;
+    const other = player === 0 ? player2.name : player1.name;
+    if (gift === 'stars') {
+      onPlayerRewardsChange(giftStarsTo(playerRewards, player, GIFT_STARS));
+      onAddRewardEvent({ kind: 'surprise_stars', playerIndex: player, amount: GIFT_STARS, round: currentRound, timestamp: Date.now() });
+    } else if (gift === 'lighter') {
+      setLighterUsed((used) => (player === 0 ? [false, used[1]] : [used[0], false]));
+    } else {
+      setExtras((current) => addGiftToken(current, player, gift));
+    }
+    return fillSurpriseText(GIFT_TEXT[gift], { p: name, q: other, n: GIFT_STARS });
+  };
+
+  const handleGiftOpen = (): string => {
+    soundEngine.play('milestone');
+    soundEngine.haptic([16, 40, 24]);
+    const gift = pickGift(journeyPhase === 'position' ? 'position' : 'standard', Math.random, { lighterUsed: lighterUsed[currentPlayerIndex] });
+    const text = giveGift(gift, currentPlayerIndex);
+    setLiveMessage(text);
+    return text;
+  };
+
+  const handleGiftClose = () => {
+    closeUndo();
+    setExtras((current) => finishGiftBox(current));
+  };
+
+  /** Spins the wheel: a gift for the player whose turn it is, or a playful forfeit for one of the two. */
+  const handleWheelSpin = (): { index: number; text: string } => {
+    soundEngine.playTick();
+    const spin = spinWheel(currentPlayerIndex, Math.random);
+    if (spin.slice.kind === 'gift') {
+      const text = giveGift(spin.slice.gift, spin.player);
+      setLiveMessage(text);
+      return { index: spin.index, text };
+    }
+    const text = forfeitText(spin.player);
+    setLiveMessage(text);
+    return { index: spin.index, text };
+  };
+
+  const handleWheelClose = () => {
+    closeUndo();
+    setExtras((current) => finishWheel(current));
+  };
+
+  /**
+   * A light forfeit for a player, fresh while some are left. The one that pays stars is picked only
+   * when the player has them, and pays at once.
+   */
+  const forfeitText = (player: PlayerIndex): string => {
+    const name = player === 0 ? player1.name : player2.name;
+    const other = player === 0 ? player2.name : player1.name;
+    const canPay = playerRewards[player].starBalance >= FORFEIT_PAY_STARS;
+    const used = canPay ? forfeitsUsedRef.current : [...forfeitsUsedRef.current, FORFEIT_PAY_STARS_INDEX];
+    const index = pickForfeitIndex(LIGHT_FORFEITS.length, used, Math.random);
+    forfeitsUsedRef.current = [...forfeitsUsedRef.current, index];
+    if (index === FORFEIT_PAY_STARS_INDEX) {
+      const taken = takeStars(playerRewards, player, FORFEIT_PAY_STARS);
+      if (taken) {
+        const partnerIndex: PlayerIndex = player === 0 ? 1 : 0;
+        onPlayerRewardsChange(giftStarsTo(taken, partnerIndex, FORFEIT_PAY_STARS));
+        const now = Date.now();
+        onAddRewardEvent({ kind: 'surprise_stars', playerIndex: partnerIndex, amount: FORFEIT_PAY_STARS, round: currentRound, timestamp: now });
+      }
+    }
+    return fillSurpriseText(LIGHT_FORFEITS[index], { p: name, q: other });
+  };
+
+  /** The wheel's slices, in the order of WHEEL_SLICES. */
+  const wheelLabels = WHEEL_SLICES.map((slice) => (slice.kind === 'gift' ? GIFT_SLICE_TEXT[slice.gift] : FORFEIT_SLICE_TEXT));
+
+  // Đặt cược: before a timed Dare starts, the partner may bet their own stars that it gets done in time.
+  const bettorIndex: PlayerIndex = performingPlayerIndex === 0 ? 1 : 0;
+  const betOnCard = surprisesOn && activeCard && extras.bet?.cardId === activeCard.id ? extras.bet : null;
+  const betOffer = surprisesOn && drawState === 'drawn' && isRevealed && !scene && !completionCommittedRef.current
+    && !activePartnerCard
+    && (betOnCard !== null || canOfferBet(activeCard, { timerStarted: hasTimerStarted, bettorBalance: playerRewards[bettorIndex].starBalance }));
+  const handleBet = (stars: number) => {
+    if (!activeCard || betOnCard || hasTimerStarted) return;
+    const taken = takeStars(playerRewards, bettorIndex, stars);
+    if (!taken) return;
+    soundEngine.play('spend');
+    onPlayerRewardsChange(taken);
+    onAddRewardEvent({ kind: 'bet_stake', playerIndex: bettorIndex, amount: -stars, cardId: activeCard.id, round: currentRound, timestamp: Date.now() });
+    setExtras((current) => placeBet(current, { cardId: activeCard.id, bettor: bettorIndex, stars }));
+    setLiveMessage(fillSurpriseText(SURPRISE_TEXT.betPlaced, { q: bettorIndex === 0 ? player1.name : player2.name, n: stars }));
+  };
 
   const handlePaceChoose = (choice: GamePace) => {
     if (!paceCheckDue || scene) return;
@@ -2080,7 +2402,7 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const handleEnterPositionJourney = () => {
     if (outfitStates.some((outfit) => getOutfitStage(outfit) === 'dressed')) {
-      setLiveMessage('Cả hai cần ít nhất đạt trạng thái chỉ còn đồ lót trước khi vào Bộ Tư thế.');
+      setLiveMessage('Cả hai cần chỉ còn đồ lót mới vào Bộ Tư thế.');
       return;
     }
     closeUndo();
@@ -2104,6 +2426,8 @@ export const GameTable: React.FC<GameTableProps> = ({
     offerUndo(null);
     recordResolution(activeCard, 'skipped');
     soundEngine.play('skip');
+    // Quà & bất ngờ: a pass breaks the chain (no stars change hands here).
+    endExtrasTurn(false, [playerRewards[0], playerRewards[1]], currentPlayerIndex, Date.now());
     setNotice({ tone: 'calm', text: 'Đã bỏ qua lá này' });
     advanceNextTurn('skipped');
   };
@@ -2179,7 +2503,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             : pair
               ? 'pair'
               : !activeCard
-                ? partnerWriting ? 'partner-writing' : ruleCheckDue ? 'rule-check' : dueEvent ? 'event' : paceCheckDue ? 'pace' : 'idle'
+                ? partnerWriting ? 'partner-writing' : ruleCheckDue ? 'rule-check' : dueEvent ? 'event' : paceCheckDue ? 'pace' : dueGift ? 'gift' : dueWheel ? 'wheel' : 'idle'
                 : !isRevealed
                   ? 'hidden'
                   : isFinalPositionCard
@@ -2269,6 +2593,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               ? { targetName: partner.name, pending: boostPending, balance: playerRewards[currentPlayerIndex].starBalance }
               : null}
             sharedBalance={canBuyPositionDraw ? sharedStarBalance : null}
+            freePair={surprisesOn && findTokenHolder(extras, currentPlayerIndex, 'pair') !== null}
             onDraw={guarded(handleDraw)}
             onBoost={guarded(handleQueueDifficultyBoost)}
             onPair={guarded(handlePositionPair)}
@@ -2298,6 +2623,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               playerName: performingPlayer.name,
               balance: playerRewards[performingPlayerIndex].starBalance,
               used: activeCardWasRerolled,
+              free: surprisesOn && extras.tokens[performingPlayerIndex].reroll > 0,
             }}
             note={activePartnerCard ? PARTNER_CARD_NOTE : undefined}
             lighter={canChooseLighter && !activePartnerCard}
@@ -2313,7 +2639,9 @@ export const GameTable: React.FC<GameTableProps> = ({
           <TableActions
             state="position"
             completeLabel={completionActionLabel}
-            reroll={journeyPhase === 'position' ? { balance: sharedStarBalance, used: activeCardWasRerolled } : null}
+            reroll={journeyPhase === 'position'
+              ? { balance: sharedStarBalance, used: activeCardWasRerolled, free: surprisesOn && findTokenHolder(extras, currentPlayerIndex, 'reroll') !== null }
+              : null}
             onSkip={guarded(() => handlePositionAdvance(false))}
             onComplete={guarded(() => handlePositionAdvance(true))}
             onReroll={guarded(handlePositionReroll)}
@@ -2360,6 +2688,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         tableRule={activeRule && gameEvents.activeRule && gameEvents.activeRule.turnsLeft > 0
           ? { text: activeRule.text, turnsLeft: gameEvents.activeRule.turnsLeft }
           : null}
+        streak={surprisesOn ? extras.streak : 0}
         locked={navigationLocked}
         isMuted={isMuted}
         isMusicOn={isMusicOn}
@@ -2494,6 +2823,27 @@ export const GameTable: React.FC<GameTableProps> = ({
             <div className="table-span">
               <RuleCheck rule={activeRule} reduceMotion={reduceMotion} onAnswer={(kept) => guarded(() => handleRuleAnswer(kept))()} />
             </div>
+          ) : tableState === 'gift' ? (
+            <div className="table-span">
+              <GiftBox
+                key={`gift-${extras.giftBoxes}`}
+                playerName={currentPlayer.name}
+                reduceMotion={reduceMotion}
+                onOpen={handleGiftOpen}
+                onDone={guarded(handleGiftClose)}
+                onLater={guarded(handleGiftClose)}
+              />
+            </div>
+          ) : tableState === 'wheel' ? (
+            <div className="table-span">
+              <LuckyWheel
+                slices={wheelLabels}
+                reduceMotion={reduceMotion}
+                onSpin={handleWheelSpin}
+                onDone={guarded(handleWheelClose)}
+                onSkip={guarded(handleWheelClose)}
+              />
+            </div>
           ) : (
             <>
               <div
@@ -2524,6 +2874,12 @@ export const GameTable: React.FC<GameTableProps> = ({
                           ? { kind: 'blindfold', text: `Bịt mắt · ${partner.name} đọc to` }
                           : null}
                       ownCard={activePartnerCard !== null}
+                      bonus={(() => {
+                        const kind = surprisesOn ? getBonusKind(extras, activeCard) : null;
+                        if (kind === 'golden') return { kind, text: SURPRISE_TEXT.goldenNote };
+                        if (kind === 'surprise') return { kind, text: fillSurpriseText(SURPRISE_TEXT.surpriseNote, { n: SURPRISE_HEART_BONUS }) };
+                        return null;
+                      })()}
                       revealHint={revealHintText(isPositionCard ? null : performingPlayer.name)}
                       timer={timerSeconds === null
                         ? null
@@ -2538,6 +2894,20 @@ export const GameTable: React.FC<GameTableProps> = ({
                   )}
                 </AnimatePresence>
                 {sparkId > 0 && <CardSpark key={sparkId} />}
+                {/* Đặt cược sits over the foot of the card, where the countdown waits: the main
+                    button already says how long it lasts, and the chips at the top (kind, level,
+                    stars) stay in sight for the bet. It goes once the countdown starts. */}
+                {betOffer && !hasTimerStarted && activeCard && (
+                  <div className="table-bet">
+                    <StarBet
+                      bettorName={bettorIndex === 0 ? player1.name : player2.name}
+                      playerName={performingPlayer.name}
+                      balance={playerRewards[bettorIndex].starBalance}
+                      placed={betOnCard?.stars ?? null}
+                      onBet={handleBet}
+                    />
+                  </div>
+                )}
                 {tableState === 'choose' && (
                   <ChooseType
                     playerName={currentPlayer.name}
@@ -2573,6 +2943,8 @@ export const GameTable: React.FC<GameTableProps> = ({
             onChooseGarment={handlePenaltyGarmentChoice}
             onChooseLighter={handleLighter}
             onContinueWithoutPenalty={() => finalizeSkippedTurn()}
+            onSpinForfeit={surprisesOn ? () => forfeitText(performingPlayerIndex) : undefined}
+            onForfeitDone={surprisesOn ? () => finalizeSkippedTurn() : undefined}
           />
         )}
       </AnimatePresence>
@@ -2620,7 +2992,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         <ConfirmDialog
           icon={<Flag className="h-5 w-5" />}
           title="Kết thúc ván này?"
-          description="Hai bạn sẽ chuyển sang phần tổng kết và ván này dừng lại tại đây."
+          description="Ván dừng ở đây, sang phần tổng kết."
           confirmLabel="Kết thúc ván"
           cancelLabel="Chơi tiếp"
           onCancel={() => setShowEndConfirm(false)}

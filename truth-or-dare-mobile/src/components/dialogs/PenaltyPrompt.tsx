@@ -2,13 +2,14 @@
  * PenaltyPrompt — asked when a card is skipped: how the two count this turn.
  * Same choices and words as the web (truth-or-dare-for-couples/src/components/PenaltyPrompt.tsx).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Feather, ShieldCheck, Shirt, SkipForward, ThumbsDown, X } from 'lucide-react-native';
+import { ArrowLeft, Dices, Feather, ShieldCheck, Shirt, SkipForward, ThumbsDown, X } from 'lucide-react-native';
 import { AppModal } from '../AppModal';
 import type { CardType } from '@/shared/types';
 import { CARD_FEEDBACK_TEXT } from '@/shared/utils/cardFeedback';
 import { PENALTY_OFF_TEXT, RIGHT_TO_REFUSE_TEXT, penaltyNoGarmentText, penaltyQuestionText } from '@/shared/data/tableCopy';
+import { SURPRISE_TEXT } from '@/shared/data/surpriseCopy';
 import { FONTS } from '@/theme';
 
 interface PenaltyPromptProps {
@@ -30,6 +31,12 @@ interface PenaltyPromptProps {
   onChooseGarment: () => void;
   onChooseLighter: () => void;
   onContinueWithoutPenalty: () => void;
+  /**
+   * Quà & bất ngờ: "Quay phạt nhẹ" picks a small playful forfeit and returns its words; the turn
+   * ends with `onForfeitDone`. Omitted, the choice is not offered.
+   */
+  onSpinForfeit?: () => string;
+  onForfeitDone?: () => void;
 }
 
 const Option: React.FC<{ testID: string; icon: React.ReactNode; title: string; note: string; onPress: () => void }> = ({ testID, icon, title, note, onPress }) => (
@@ -60,9 +67,20 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   onChooseGarment,
   onChooseLighter,
   onContinueWithoutPenalty,
+  onSpinForfeit,
+  onForfeitDone,
 }) => {
+  const [forfeit, setForfeit] = useState<string | null>(null);
+  // A new skip starts without the forfeit of the last one: reset while rendering when the prompt
+  // closes, not in an effect (which would render twice).
+  const [shownFor, setShownFor] = useState(visible);
+  if (visible !== shownFor) {
+    setShownFor(visible);
+    if (!visible) setForfeit(null);
+  }
   if (!visible) return null;
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
+  const canSpinForfeit = Boolean(onSpinForfeit && onForfeitDone);
   const reason = penaltyQuestionText(cardType, playerName);
   const note = !penaltyEnabled
     ? PENALTY_OFF_TEXT
@@ -86,6 +104,19 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
               <Text style={styles.reason}>{reason}</Text>
             </View>
           </View>
+          {forfeit !== null ? (
+            <View style={styles.forfeit}>
+              <Text testID="forfeit-text" style={styles.forfeitText}>{forfeit}</Text>
+              <Pressable
+                testID="forfeit-done"
+                accessibilityRole="button"
+                onPress={() => onForfeitDone?.()}
+                style={({ pressed }) => [styles.option, styles.forfeitDone, pressed && styles.optionPressed]}
+              >
+                <Text style={styles.optionTitle}>{SURPRISE_TEXT.forfeitDone}</Text>
+              </Pressable>
+            </View>
+          ) : (
           <View style={styles.options}>
             <Option
               testID="penalty-none"
@@ -112,7 +143,17 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
                 onPress={onChooseLighter}
               />
             )}
+            {canSpinForfeit && (
+              <Option
+                testID="penalty-forfeit"
+                icon={<Dices size={20} color="#ddd6fe" />}
+                title={SURPRISE_TEXT.forfeitButton}
+                note={SURPRISE_TEXT.forfeitHint}
+                onPress={() => setForfeit(onSpinForfeit?.() ?? null)}
+              />
+            )}
           </View>
+          )}
           {note && <Text style={styles.note}>{note}</Text>}
           {/* Skipping is often when a couple sees a card is not for them. */}
           {onToggleNotForUs && (
@@ -202,6 +243,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   optionPressed: { borderColor: 'rgba(253,164,175,0.55)', backgroundColor: 'rgba(244,63,94,0.1)' },
+  forfeit: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(253,230,138,0.4)',
+    backgroundColor: 'rgba(253,230,138,0.08)',
+  },
+  forfeitText: { fontFamily: FONTS.bodySemiBold, fontSize: 16, lineHeight: 22, color: '#fffbeb', textAlign: 'center' },
+  forfeitDone: { flex: 0, minHeight: 48, justifyContent: 'center' },
   optionTitle: { fontFamily: FONTS.bodyBold, fontSize: 14, color: '#fff' },
   optionNote: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 16, color: '#d4d4d4', textAlign: 'center' },
   note: { fontFamily: FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: '#d4d4d4', textAlign: 'center' },

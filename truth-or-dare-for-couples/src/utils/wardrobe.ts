@@ -156,7 +156,11 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   quickHide: false,
   playStyle: 'classic',
   remix: { ...DEFAULT_REMIX_OPTIONS },
+  surprises: true,
 };
+
+/** Quà & bất ngờ (utils/surprises.ts): on unless the couple turned it off. */
+export const usesSurprises = (settings: Pick<GameSettings, 'surprises'>): boolean => settings.surprises !== false;
 
 /** Underwear the couple may keep on (GameLimits.keepUnderwear). */
 export const UNDERWEAR_SLOTS: readonly GarmentSlot[] = ['bra', 'underwear'];
@@ -268,6 +272,8 @@ export const hydrateGameSettings = (value: unknown): GameSettings => {
     // Settings saved before Biến tấu existed play Cổ điển.
     playStyle: value.playStyle === 'remix' ? 'remix' : 'classic',
     remix: hydrateRemixOptions(value.remix),
+    // On unless turned off: settings saved before the switch existed get it on.
+    surprises: value.surprises !== false,
   };
 };
 
