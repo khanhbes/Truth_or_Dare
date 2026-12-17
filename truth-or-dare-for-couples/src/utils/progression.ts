@@ -412,13 +412,13 @@ export const calculateCompletedCardIntimacy = (
   card: CardItem,
   config: ProgressionConfig,
   includeCardRemovalBonus: boolean,
-  /** 2 for the card after a "Nhân đôi" event turn, 1.5 for a golden card (surprises.ts), 3 for both. */
+  /** 2 for the card after a "Nhân đôi" event turn. A golden card (surprises.ts) leaves Tim Hồng alone. */
   multiplier = 1,
-  /** Game length and pace (getGainScale). */
+  /** Game length and pace (getGainScale), and the temperament with the surprises on (surprises.getStandardGainScale). */
   scale = 1,
 ): IntimacyGainResult => {
   const current = Math.max(0, Math.min(100, currentPercent));
-  // Whole points: a golden card's 1.5 rounds (5 → 8), the doubles stay as they were.
+  // Whole points, as the bar shows them.
   const base = Math.round(scaleGain(getCardIntimacyGain(card, config), scale) * multiplier);
   const removal = Math.round((includeCardRemovalBonus ? scaleGain(config.cardRemovalBonus, scale) : 0) * multiplier);
   const nextPercent = Math.min(100, current + base + removal);

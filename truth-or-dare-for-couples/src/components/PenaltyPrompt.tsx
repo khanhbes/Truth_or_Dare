@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, Dices, Feather, Shirt, ShieldCheck, SkipForward, ThumbsDown, X } from 'lucide-react';
 import { CardType } from '../types';
@@ -28,7 +28,8 @@ interface PenaltyPromptProps {
   onContinueWithoutPenalty: () => void;
   /**
    * Quà & bất ngờ: "Quay phạt nhẹ" picks a small playful forfeit and returns its words; the turn
-   * ends with `onForfeitDone`. Omitted, the choice is not offered.
+   * ends with `onForfeitDone`, which also pays a forfeit that costs stars. Once spun, the prompt
+   * cannot go back to the card. Omitted, the choice is not offered.
    */
   onSpinForfeit?: () => string;
   onForfeitDone?: () => void;
@@ -55,9 +56,16 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
   onForfeitDone,
 }) => {
   const firstOptionRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: onReturn, initialFocusRef: firstOptionRef });
+  const forfeitDoneRef = useRef<HTMLButtonElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const [forfeit, setForfeit] = useState<string | null>(null);
+  // Once the forfeit is spun, it is the answer: no going back to the card or spinning again.
+  const forfeitSpun = forfeit !== null;
+  const back = () => { if (!forfeitSpun) onReturn(); };
+  const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: back, initialFocusRef: firstOptionRef });
+  useEffect(() => {
+    if (forfeitSpun) forfeitDoneRef.current?.focus();
+  }, [forfeitSpun]);
 
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
   const canSpinForfeit = Boolean(onSpinForfeit && onForfeitDone);
@@ -83,7 +91,7 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
       aria-labelledby="penalty-title"
       aria-describedby="penalty-description"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onReturn();
+        if (event.target === event.currentTarget) back();
       }}
     >
       <motion.div
@@ -92,14 +100,14 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
         {...dialogPanelMotion(Boolean(shouldReduceMotion))}
         className={`relative max-h-[calc(100svh-2rem)] w-full overflow-y-auto rounded-3xl border border-rose-400/40 bg-[#160e12]/98 p-5 text-center text-white shadow-[0_26px_80px_rgba(0,0,0,0.75)] sm:p-6 ${canChooseGarment && canChooseLighter ? 'max-w-lg' : 'max-w-md'}`}
       >
-        <button
+        {!forfeitSpun && <button
           type="button"
           onClick={() => onReturn()}
           aria-label="Quay lại lá bài"
           className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-neutral-400 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
         >
           <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        </button>}
 
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-rose-400/45 bg-rose-500/10 text-2xl shadow-[0_0_24px_rgba(255,107,157,0.16)]" aria-hidden="true">
           {playerAvatar}
@@ -115,6 +123,7 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
           <div className="mt-5 rounded-2xl border border-amber-200/40 bg-amber-200/10 px-4 py-4">
             <p role="status" data-field="forfeit" className="text-base font-semibold text-amber-50">{forfeit}</p>
             <button
+              ref={forfeitDoneRef}
               type="button"
               data-action="forfeit-done"
               onClick={() => onForfeitDone?.()}
@@ -199,14 +208,14 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
           {RIGHT_TO_REFUSE_TEXT}
         </p>
 
-        <button
+        {!forfeitSpun && <button
           type="button"
           onClick={() => onReturn()}
           className="mx-auto mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm text-neutral-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Quay lại lá bài
-        </button>
+        </button>}
       </motion.div>
     </motion.div>
   );

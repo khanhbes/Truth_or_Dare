@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { CircleDot } from 'lucide-react-native';
 import { SURPRISE_TEXT } from '@/shared/data/surpriseCopy';
 import { soundEngine } from '@/utils/audio';
@@ -26,6 +26,9 @@ interface LuckyWheelProps {
 
 const SPIN_MS = 2200;
 const COLORS = ['#7a1f3d', '#3b1a52', '#6b4a12', '#24304f'];
+
+/** How far from the centre the words sit, in the 200×200 box (as on the web). */
+const LABEL_RADIUS = 67;
 
 /** One slice of the wheel as an SVG path, from the centre of a 200×200 box. */
 const slicePath = (index: number, count: number): string => {
@@ -52,6 +55,7 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
   }, []);
 
   const discStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
+  const uprightStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-angle.get()}deg` }] }));
 
   const spin = () => {
     if (spinning || result !== null) return;
@@ -97,28 +101,42 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
       <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={[StyleSheet.absoluteFill, discStyle]}>
           <Svg width={size} height={size} viewBox="0 0 200 200">
-            {slices.map((label, index) => {
-              const middle = ((index + 0.5) / slices.length) * 360;
-              return (
-                <G key={index}>
-                  <Path d={slicePath(index, slices.length)} fill={COLORS[index % COLORS.length]} stroke="rgba(255,226,176,0.55)" strokeWidth={1.2} />
-                  <SvgText
-                    x={100}
-                    y={34}
-                    transform={`rotate(${middle} 100 100)`}
-                    textAnchor="middle"
-                    fill="#fff4dc"
-                    fontSize={12}
-                    fontWeight="700"
-                    fontFamily={FONTS.bodyBold}
-                  >
-                    {label}
-                  </SvgText>
-                </G>
-              );
-            })}
+            {slices.map((label, index) => (
+              <Path key={index} d={slicePath(index, slices.length)} fill={COLORS[index % COLORS.length]} stroke="rgba(255,226,176,0.55)" strokeWidth={1.2} />
+            ))}
             <Circle cx={100} cy={100} r={14} fill="#160a10" stroke="rgba(255,226,176,0.7)" strokeWidth={2} />
           </Svg>
+          {/* Each word turns back as the wheel turns, so it always reads upright (as on the web). */}
+          {slices.map((label, index) => {
+            const middle = ((index + 0.5) / slices.length) * 2 * Math.PI - Math.PI / 2;
+            const scale = size / 200;
+            // One word a line, as on the web: upright words are narrow enough for the slices at the bottom.
+            const words = label.split(' ');
+            const fontSize = Math.max(9, Math.round(10.5 * scale * 10) / 10);
+            const lineHeight = Math.round(fontSize * 1.15);
+            const boxWidth = Math.round(44 * scale);
+            const boxHeight = lineHeight * words.length;
+            return (
+              <Animated.Text
+                key={index}
+                numberOfLines={words.length}
+                style={[
+                  styles.label,
+                  {
+                    left: Math.round((100 + LABEL_RADIUS * Math.cos(middle)) * scale - boxWidth / 2),
+                    top: Math.round((100 + LABEL_RADIUS * Math.sin(middle)) * scale - boxHeight / 2),
+                    width: boxWidth,
+                    height: boxHeight,
+                    lineHeight,
+                    fontSize,
+                  },
+                  uprightStyle,
+                ]}
+              >
+                {words.join('\n')}
+              </Animated.Text>
+            );
+          })}
         </Animated.View>
         {/* The pointer at the top. */}
         <View style={styles.pointer} />
@@ -131,6 +149,12 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
 };
 
 const styles = StyleSheet.create({
+  label: {
+    position: 'absolute',
+    color: '#fff4dc',
+    fontFamily: FONTS.bodyBold,
+    textAlign: 'center',
+  },
   pointer: {
     position: 'absolute',
     top: -6,

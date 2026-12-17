@@ -41,6 +41,8 @@ interface Box { top: number; left: number; width: number; height: number }
 
 const PANEL_WIDTH = 336;
 const EDGE = 12;
+/** Between the panel and the place it points at. */
+const SPACE = 14;
 
 const findAnchor = (step: GuideStep): HTMLElement | null => {
   for (const selector of step.anchors) {
@@ -56,6 +58,7 @@ export const TableGuide: React.FC<{ onClose: () => void; quickHide?: boolean }> 
   const steps = quickHide ? [...STEPS.slice(0, -1), SAFETY_WITH_HIDE] : STEPS;
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
   const nextRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const textId = useId();
@@ -74,6 +77,7 @@ export const TableGuide: React.FC<{ onClose: () => void; quickHide?: boolean }> 
     const measure = () => {
       const rect = findAnchor(step)?.getBoundingClientRect();
       setBox(rect ? { top: rect.top - 8, left: rect.left - 8, width: rect.width + 16, height: rect.height + 16 } : null);
+      setPanelHeight(panelRef.current?.offsetHeight ?? 0);
     };
     measure();
     // The table may still be settling (web fonts, the entrance of the screen).
@@ -90,14 +94,30 @@ export const TableGuide: React.FC<{ onClose: () => void; quickHide?: boolean }> 
   const viewportW = document.documentElement.clientWidth;
   const viewportH = window.innerHeight;
   const width = Math.min(PANEL_WIDTH, viewportW - EDGE * 2);
-  const below = box !== null && box.top + box.height / 2 < viewportH / 2;
-  const panelStyle: React.CSSProperties = box
-    ? {
+  const placePanel = (target: Box): React.CSSProperties => {
+    const fitsBelow = viewportH - (target.top + target.height + SPACE) - EDGE >= panelHeight;
+    const fitsAbove = target.top - SPACE - EDGE >= panelHeight;
+    const upperHalf = target.top + target.height / 2 < viewportH / 2;
+    const below = upperHalf ? fitsBelow || !fitsAbove : fitsBelow && !fitsAbove;
+    if (fitsBelow || fitsAbove) {
+      return {
         width,
-        left: Math.max(EDGE, Math.min(viewportW - width - EDGE, box.left + box.width / 2 - width / 2)),
-        ...(below ? { top: box.top + box.height + 14 } : { bottom: viewportH - box.top + 14 }),
-      }
-    : { width, left: (viewportW - width) / 2, top: viewportH / 3 };
+        left: Math.max(EDGE, Math.min(viewportW - width - EDGE, target.left + target.width / 2 - width / 2)),
+        ...(below ? { top: target.top + target.height + SPACE } : { bottom: viewportH - target.top + SPACE }),
+      };
+    }
+    // Neither above nor below (a phone held sideways): beside it, on the side with more room.
+    const roomLeft = target.left - SPACE - EDGE;
+    const roomRight = viewportW - (target.left + target.width + SPACE) - EDGE;
+    return {
+      width,
+      left: roomLeft >= width || roomLeft > roomRight
+        ? Math.max(EDGE, target.left - SPACE - width)
+        : Math.min(viewportW - width - EDGE, target.left + target.width + SPACE),
+      top: Math.max(EDGE, Math.min(viewportH - panelHeight - EDGE, target.top + target.height / 2 - panelHeight / 2)),
+    };
+  };
+  const panelStyle: React.CSSProperties = box ? placePanel(box) : { width, left: (viewportW - width) / 2, top: viewportH / 3 };
 
   return createPortal(
     <div className="table-guide" role="presentation">

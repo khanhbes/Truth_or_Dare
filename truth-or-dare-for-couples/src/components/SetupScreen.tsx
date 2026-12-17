@@ -64,9 +64,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onStartGame,
 }) => {
   const [p1Name, setP1Name] = useState(initialPlayer1.name || 'Anh');
-  const [p1Avatar, setP1Avatar] = useState(initialPlayer1.avatar || '👨‍💼');
+  const [p1Avatar, setP1Avatar] = useState(initialPlayer1.avatar || '🐻');
   const [p2Name, setP2Name] = useState(initialPlayer2.name || 'Em');
-  const [p2Avatar, setP2Avatar] = useState(initialPlayer2.avatar || '👩‍💼');
+  const [p2Avatar, setP2Avatar] = useState(initialPlayer2.avatar || '🐰');
   /** The names as last left: the bubbles over the figures pop when one changes, not at every key. */
   const [leftNames, setLeftNames] = useState<[string, string]>(() => [
     (initialPlayer1.name || 'Anh').trim(),

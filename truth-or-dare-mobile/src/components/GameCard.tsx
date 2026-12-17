@@ -20,7 +20,7 @@ import {
   getCardTurnAudience,
 } from '@/shared/utils/progression';
 import { COLORS, FONTS } from '@/theme';
-import { CardMore, CardWords, FlexCardArt, useCardWordsFit } from './CardFace';
+import { CardMore, CardTypeMark, CardWords, FlexCardArt, useCardWordsFit } from './CardFace';
 
 /** Height of a card for its width: the 11:15 frame of every card. */
 export const getCardHeightForWidth = (width: number) => Math.round((width * 15) / 11);
@@ -125,6 +125,7 @@ const GameCardInner: React.FC<GameCardProps> = ({
         },
       ]}
     >
+      {!isPosition && <CardTypeMark card={card} width={width} height={height} />}
       {isIntimateOrPassionate && (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
           <Text style={[styles.cornerDeco, { top: 6, left: 8 }]}>{CORNER_SYMBOLS[0]} {CORNER_SYMBOLS[1]}</Text>

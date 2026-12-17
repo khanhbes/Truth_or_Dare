@@ -26,14 +26,12 @@ const OUTFIT_STAGE_COPY = {
   empty: 'Hết đồ đã chọn',
 } as const;
 
-/**
- * The wallet pops and shows "+2★" when stars arrive, "−8★" when they are spent. The label stays on
- * the wallet line: rising, it covered the words above it.
- */
-const StarBalance: React.FC<{ value: number }> = ({ value }) => {
-  const reduceMotion = useReducedMotion();
+type StarGain = { id: number; amount: number } | null;
+
+/** The wallet's last change, for 1.5 seconds. */
+const useStarGain = (value: number): StarGain => {
   const previous = useRef(value);
-  const [gain, setGain] = useState<{ id: number; amount: number } | null>(null);
+  const [gain, setGain] = useState<StarGain>(null);
   useEffect(() => {
     const amount = value - previous.current;
     previous.current = value;
@@ -43,35 +41,52 @@ const StarBalance: React.FC<{ value: number }> = ({ value }) => {
     const timeout = window.setTimeout(() => setGain((current) => (current?.id === id ? null : current)), 1500);
     return () => window.clearTimeout(timeout);
   }, [value]);
+  return gain;
+};
 
+/**
+ * "Ví sao", and for a moment "+2★" when stars arrive or "−8★" when they are spent, in the same
+ * place: the change never needs room the panel does not have. Beside the number it was cut off on
+ * 390px phones and in narrow panels; rising, it covered the words above it.
+ */
+const WalletCaption: React.FC<{ gain: StarGain }> = ({ gain }) => {
+  const reduceMotion = useReducedMotion();
   return (
-    <span className="relative inline-flex items-center justify-center">
-      <motion.span
-        // A new element for each gain: only then does the pop play.
-        key={gain?.id ?? 'still'}
-        initial={reduceMotion || !gain || gain.amount < 0 ? false : { transform: 'scale(1.28)' }}
-        animate={{ transform: 'scale(1)' }}
-        transition={{ duration: 0.4, ease: EASE_OUT }}
-        className="inline-flex items-center gap-1"
-      >
-        <Star className="h-3.5 w-3.5 fill-amber-300/25" aria-hidden="true" />{value}
-      </motion.span>
+    <span className="player-panel__wallet-caption" data-gain={gain ? '' : undefined}>
+      <span className="player-panel__wallet-word">Ví sao</span>
       <AnimatePresence>
         {gain && (
           <motion.span
             key={gain.id}
             aria-hidden="true"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateX(-6px)' }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateX(0px)' }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(3px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.45, ease: EASE_OUT }}
-            className={`pointer-events-none absolute inset-y-0 left-full ml-1.5 flex items-center whitespace-nowrap text-xs font-black ${gain.amount > 0 ? 'text-amber-200' : 'text-rose-300'}`}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className={`player-panel__wallet-gain ${gain.amount > 0 ? 'text-amber-200' : 'text-rose-300'}`}
           >
             {gain.amount > 0 ? `+${gain.amount}` : `−${-gain.amount}`}★
           </motion.span>
         )}
       </AnimatePresence>
     </span>
+  );
+};
+
+/** The balance pops when stars arrive. */
+const StarBalance: React.FC<{ value: number; gain: StarGain }> = ({ value, gain }) => {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.span
+      // A new element for each gain: only then does the pop play.
+      key={gain?.id ?? 'still'}
+      initial={reduceMotion || !gain || gain.amount < 0 ? false : { transform: 'scale(1.28)' }}
+      animate={{ transform: 'scale(1)' }}
+      transition={{ duration: 0.4, ease: EASE_OUT }}
+      className="inline-flex items-center gap-1"
+    >
+      <Star className="h-3.5 w-3.5 fill-amber-300/25" aria-hidden="true" />{value}
+    </motion.span>
   );
 };
 
@@ -92,6 +107,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
   const keptOn = stage === 'empty' && Boolean(outfitState.keptGarments?.length);
   const stageCopy = keptOn ? KEEP_UNDERWEAR_TITLE : OUTFIT_STAGE_COPY[stage];
   const stageTone = keptOn || stage === 'underwear_only' ? 'text-amber-200' : stage === 'empty' ? 'text-neutral-300' : 'text-rose-200';
+  const gain = useStarGain(rewardState.starBalance);
 
   return (
     <aside
@@ -118,12 +134,12 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = React.memo(({
           {count > 0 && <>{' '}<span className="player-panel__count">{count} món</span></>}
         </div>
         {mobile ? (
-          <div className="player-panel__wallet"><span className="player-panel__wallet-label">Ví sao</span> <StarBalance value={rewardState.starBalance} /></div>
+          <div className="player-panel__wallet"><WalletCaption gain={gain} /> <StarBalance value={rewardState.starBalance} gain={gain} /></div>
         ) : (
           <dl className="player-panel__stats">
             <div>
-              <dt>Ví sao</dt>
-              <dd className="text-amber-200"><StarBalance value={rewardState.starBalance} /></dd>
+              <dt><WalletCaption gain={gain} /></dt>
+              <dd className="text-amber-200"><StarBalance value={rewardState.starBalance} gain={gain} /></dd>
             </div>
             <div>
               <dt>Hoàn thành</dt>

@@ -27,12 +27,12 @@ import {
 } from './dynamicClothingScheduler';
 import { hydrateGameEvents, type GameEventsState } from './gameEvents';
 import { hydratePartnerCards, type PartnerCardsState } from './partnerCards';
-import { hydrateSurpriseState, type SurpriseState } from './surprises';
+import { getStandardGainScale, hydrateSurpriseState, type SurpriseState } from './surprises';
 import { EMPTY_POSITION_SESSION_STATS } from './gameResolution';
-import { DEFAULT_PROGRESSION_CONFIG, getGainScale } from './progression';
+import { DEFAULT_PROGRESSION_CONFIG } from './progression';
 import { DEFAULT_PLAYER_1, DEFAULT_PLAYER_2, hydratePlayer } from './playerStorage';
 import { createPlayerRewardState } from './rewards';
-import { hydrateGameSettings, hydrateOutfitState } from './wardrobe';
+import { hydrateGameSettings, hydrateOutfitState, usesSurprises } from './wardrobe';
 
 /**
  * Saves a running game on this device, so a refresh, the Back button or a tab
@@ -186,18 +186,15 @@ const hydrateJourney = (value: unknown): ClothingJourneyState => {
 const hydrateScheduler = (
   value: unknown,
   outfits: readonly [OutfitState, OutfitState],
-  settings: GameSettings,
+  /** The game's Tim Hồng scale (surprises.getStandardGainScale), for a plan made anew. */
+  gainScale: number,
 ): DynamicClothingSchedulerState => {
   if (!isRecord(value) || !Array.isArray(value.items)
     || !value.items.every((item) => isRecord(item) && typeof item.id === 'string'
       && isPlayerIndex(item.targetPlayerIndex) && typeof item.triggerIntimacyPercent === 'number'
       && typeof item.status === 'string')
     || !Array.isArray(value.targetGarmentCounts) || !Array.isArray(value.completedRemovals)) {
-    return createDynamicClothingSchedule(
-      outfits,
-      Math.random,
-      buildCardClock(DEFAULT_PROGRESSION_CONFIG, getGainScale(settings.gameLength)),
-    );
+    return createDynamicClothingSchedule(outfits, Math.random, buildCardClock(DEFAULT_PROGRESSION_CONFIG, gainScale));
   }
   // Planned turns came on 01/12/2026: a damaged one falls back to the item's percent.
   const isTurn = (turn: unknown) => turn === undefined || (typeof turn === 'number' && Number.isFinite(turn) && turn > 0);
@@ -280,6 +277,9 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
   const journeyPhase = value.journeyPhase === 'final' && !finalChoice && activeCard?.position?.family !== 'have_sex'
     ? 'position'
     : value.journeyPhase as JourneyPhase;
+  // A game saved before Quà & bất ngờ counts its draws from the cards it used, and gets no wheel.
+  const extras = hydrateSurpriseState(table.extras, strings(table.usedCardIds).length);
+  const gainScale = getStandardGainScale(settings.gameLength, null, extras, usesSurprises(settings));
 
   return {
     version: GAME_SESSION_VERSION,
@@ -309,7 +309,7 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
     table: {
       usedCardIds: strings(table.usedCardIds),
       clothingJourney: hydrateJourney(table.clothingJourney),
-      clothingScheduler: hydrateScheduler(table.clothingScheduler, outfitStates, settings),
+      clothingScheduler: hydrateScheduler(table.clothingScheduler, outfitStates, gainScale),
       cardDirector: hydrateDirector(table.cardDirector),
       activeCard,
       activeCardWasRerolled: table.activeCardWasRerolled === true,
@@ -323,8 +323,7 @@ export const hydrateGameSession = (value: unknown, now = Date.now()): SavedGameS
       pair: activeCard || finalChoice ? null : hydratePair(table.pair),
       pace: table.pace === 'slower' || table.pace === 'steady' || table.pace === 'hotter' ? table.pace : null,
       partnerCards: hydratePartnerCards(table.partnerCards),
-      // A game saved before Quà & bất ngờ counts its draws from the cards it used, and gets no wheel.
-      extras: hydrateSurpriseState(table.extras, strings(table.usedCardIds).length),
+      extras,
     },
   };
 };

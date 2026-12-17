@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import type { CardItem } from '../types';
 import { MIN_CARD_TEXT_PX, getCardTextSize, pickCardArt, type CardArtBox } from '../utils/cardFace';
 import { autoAssignIcon, getCardArtSource, getCardIcon } from './CardIcons';
+import { POSITION_GLYPHS, TYPE_MARKS, type GlyphStroke } from '../data/cardMarks';
 
 /*
  * The two parts every card face shares (utils/cardFace.ts): the picture box and the words.
@@ -44,6 +45,38 @@ const useMeasuredArtBox = () => {
 };
 
 /**
+ * A line glyph of data/cardMarks.ts in its 64 × 64 box, in the colour of its text. The lines have a
+ * length of 1 (pathLength), so CSS can draw them in when a card opens.
+ */
+const GlyphSvg: React.FC<{ strokes: readonly GlyphStroke[]; className: string }> = ({ strokes, className }) => (
+  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    {strokes.map((stroke, index) => (
+      <path
+        key={index}
+        d={stroke.d}
+        pathLength={1}
+        data-fill={stroke.fill ? '' : undefined}
+        fill={stroke.fill ? 'currentColor' : 'none'}
+        stroke={stroke.fill ? 'none' : 'currentColor'}
+        opacity={stroke.opacity}
+        style={{ '--stroke-at': index } as React.CSSProperties}
+      />
+    ))}
+  </svg>
+);
+
+/**
+ * The faint speech bubble of a Truth or flame of a Dare behind the card's words, and the blue line
+ * inside the edge of a Truth, in the colour of the level. Not on Position cards.
+ */
+export const CardTypeMark: React.FC<{ type: CardItem['type'] }> = ({ type }) => (
+  <>
+    {type === 'truth' && <span className="card-type-line" aria-hidden="true" />}
+    <GlyphSvg strokes={TYPE_MARKS[type]} className={`card-type-mark card-type-mark--${type}`} />
+  </>
+);
+
+/**
  * The picture box. A picture is drawn by its visible part (its transparent margins measured
  * beforehand), so every drawing fills the box the same way; the box itself grows with the room the
  * words leave on the card.
@@ -62,6 +95,8 @@ export const CardArt: React.FC<{ card: CardItem; mythic?: boolean }> = ({ card, 
   } else if (art.kind === 'icon') {
     const Icon = getCardIcon(art.name);
     drawing = Icon && <span className="card-art__icon card-icon-color"><Icon className="h-full w-full" /></span>;
+  } else if (art.glyph) {
+    drawing = <GlyphSvg strokes={POSITION_GLYPHS[art.glyph]} className="card-art__glyph" />;
   } else {
     drawing = <span className="card-art__emblem">✦</span>;
   }

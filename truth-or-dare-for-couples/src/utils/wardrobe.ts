@@ -102,7 +102,8 @@ export const GARMENT_COLORS: readonly GarmentColorOption[] = [
 const MALE_DEFAULT: OutfitConfig = {
   presentation: 'male',
   garments: {
-    shirt: { styleId: 't_shirt', color: '#FF6B9D' },
+    // Teal, not the pink of hers: the two figures tell apart at a glance.
+    shirt: { styleId: 't_shirt', color: '#2A9D8F' },
     pants: { styleId: 'jeans', color: '#263A67' },
     underwear: { styleId: 'boxer_briefs', color: '#FFF5EC' },
   },

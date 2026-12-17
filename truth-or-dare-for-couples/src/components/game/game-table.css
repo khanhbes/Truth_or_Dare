@@ -297,6 +297,13 @@
   pointer-events: auto;
 }
 
+.game-toast__lead {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .5rem;
+}
+
 .game-toast__undo {
   position: relative;
   display: flex;
@@ -689,8 +696,11 @@
 
 .lucky-wheel__label {
   fill: #fff4dc;
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 700;
+  /* Turns round its own middle (LuckyWheel.tsx), not round the wheel. */
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .lucky-wheel__pointer {
@@ -1759,10 +1769,34 @@
   font-weight: 700;
 }
 
-.player-panel__wallet-label {
+.player-panel__wallet .player-panel__wallet-caption {
   color: #d4d4d4;
   font-size: .75rem;
   font-weight: 500;
+}
+
+/* "Ví sao" and the change that just happened ("+2★", "−8★") take turns in one cell, so the change
+   never needs room the panel does not have (PlayerPanel's WalletCaption). */
+.player-panel__wallet-caption {
+  display: inline-grid;
+}
+
+.player-panel__wallet-caption > * {
+  grid-area: 1 / 1;
+}
+
+.player-panel__wallet-word {
+  transition: opacity .3s ease;
+}
+
+.player-panel__wallet-caption[data-gain] > .player-panel__wallet-word {
+  opacity: 0;
+}
+
+.player-panel__wallet-gain {
+  pointer-events: none;
+  font-weight: 900;
+  white-space: nowrap;
 }
 
 /* Narrow panels (tablets): one line per number instead of two cramped boxes. */
@@ -1789,6 +1823,20 @@
   }
 }
 
+/* Very narrow panels (phones held sideways): the wallet alone, its caption over the number, as on
+   phones held upright. "Hoàn thành 12 lá" and "Ví sao ★ 12" no longer fit on one line. */
+@container (max-width: 7.4rem) {
+  .player-panel__stats > div + div {
+    display: none;
+  }
+
+  .player-panel__stats > div {
+    flex-direction: column;
+    gap: 0;
+    padding-inline: .3rem;
+  }
+}
+
 .player-panel__boost {
   position: absolute;
   z-index: 2;
@@ -1805,6 +1853,72 @@
 
 .game-outfit-mobile {
   display: none;
+}
+
+/* Phones: the garment comes off in the middle of the screen (RemovalStage.tsx). A tap ends it. */
+.removal-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: 1rem;
+  background:
+    radial-gradient(ellipse 62% 40% at 50% 44%, rgba(255, 206, 160, .2), transparent 72%),
+    rgba(12, 5, 9, .86);
+  cursor: pointer;
+}
+
+.removal-stage__figures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.removal-stage__figure {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  width: min(64vw, 16rem, 46svh);
+  margin: 0;
+}
+
+.removal-stage[data-count="2"] .removal-stage__figure {
+  width: min(42vw, 13rem, 40svh);
+}
+
+.removal-stage__figure .outfit-figure {
+  width: 100%;
+}
+
+.removal-stage__figure figcaption {
+  color: #fff4dc;
+  font-family: 'Playfair Display', 'Georgia', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.removal-stage__caption {
+  min-height: 1.5rem;
+  max-width: 20rem;
+  margin: 0;
+  color: #fde7b0;
+  font-size: .95rem;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .3s ease, transform .3s ease;
+}
+
+.removal-stage__caption[data-shown] {
+  opacity: 1;
+  transform: none;
 }
 
 /* A garment comes off: the table goes dark, a warm light falls on the player. */
@@ -1893,6 +2007,26 @@ html[data-dialog-open] .game-header *::after {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .65rem;
     margin-top: .75rem;
+  }
+
+  /* The toast sits in the gap under the two figures, its foot .5rem into the deck's edge, so
+     the deck, its seal and the card's badges stay clear; a longer message grows up over the
+     panels' empty foot. Over an event panel it keeps its place (below). */
+  .game-toast {
+    top: .5rem;
+    transform: translate(-50%, -100%);
+  }
+
+  .game-stage__center:has(> .table-span > .table-panel) > .game-toast {
+    top: -.35rem;
+    transform: translateX(-50%);
+  }
+
+  .game-toast__pill {
+    min-height: 2.5rem;
+    padding: .25rem .9rem;
+    font-size: .8125rem;
+    line-height: 1.3;
   }
 
   .player-panel--mobile {
@@ -2042,9 +2176,10 @@ html[data-dialog-open] .game-header *::after {
   }
 }
 
-/* Very short phones: the panels drop their seal (the toast covers it at that moment anyway), so
-   the last line, like "Nghe 'Dừng' là dừng ngay.", and every choice fit the window. */
-@media (max-width: 767px) and (max-height: 700px) {
+/* Very short phones, and phones held sideways: the panels drop their seal (the toast covers it at
+   that moment anyway), so the last line, like "Nghe 'Dừng' là dừng ngay.", and every choice fit
+   the window. */
+@media (max-width: 767px) and (max-height: 700px), (orientation: landscape) and (min-width: 640px) and (max-height: 540px) {
   .table-panel__seal,
   .position-gate__seal {
     display: none;
@@ -2076,6 +2211,309 @@ html[data-dialog-open] .game-header *::after {
 
   .match-result > li {
     padding-block: .5rem;
+  }
+}
+
+/* ----- Phones held sideways (844×390, 740×360, 667×375, 932×430) and short windows -----
+   Too low for the phone layout and for the tablet one: the page scrolled. Here the table is one
+   row, figure · card · buttons · figure, under a header on one line, as in the app: the card takes
+   the height the window leaves, the main buttons and the spell tiles stand in a column beside it.
+   Narrower than 640px, the phone layout stays. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 540px) {
+  .game-root {
+    --header-h: 3.25rem;
+    --table-gap: .5rem;
+    --stage-gap: clamp(.6rem, 2vw, 1.25rem);
+    /* The window less the root's padding, the header, the gap above the stage and 2px of
+       rounding: 18.85rem at 844×390, 16.98rem at 740×360. The padding under the card is wider:
+       the deck's layers hang up to 18px below it. */
+    --card-h: clamp(13rem, calc(100svh - 1.65rem - var(--header-h) - var(--table-gap) - 2px), 30rem);
+    --card-w: calc(var(--card-h) * 11 / 15);
+    --panel-w: clamp(6.25rem, 15vw, 9.5rem);
+    --actions-w: clamp(10.5rem, 26vw, 16rem);
+    --center-w: calc(var(--card-w) + var(--stage-gap) + var(--actions-w));
+    padding: .5rem .75rem 1.15rem;
+  }
+
+  .game-header {
+    height: var(--header-h);
+    grid-template-areas: "turn progress heat tools";
+    grid-template-columns: minmax(6rem, 10rem) minmax(9.5rem, 1fr) auto auto;
+    column-gap: clamp(.6rem, 1.6vw, 1.25rem);
+    padding-block: 0;
+  }
+
+  .game-header__avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.2rem;
+  }
+
+  /* "⋯" alone opens the menu, as on narrow phones (its label is read out). */
+  .game-header__more-label {
+    display: none;
+  }
+
+  /* The heat label under the pips, as on large screens: "Tim Hồng" keeps its room. */
+  .game-header__heat-button {
+    display: block;
+  }
+
+  /* Its hint ("đầy thì mở Bộ Tư thế") goes when the row is too short for it (rule below). */
+  .game-header__progress {
+    container: game-progress / inline-size;
+  }
+
+  .game-header__heat-button .game-header__heat-label {
+    margin-top: .25rem;
+  }
+
+  /* The menu and the odds scroll instead of running off the window. */
+  .game-header__tools [role='menu'],
+  .game-header__odds {
+    max-height: calc(100svh - var(--header-h) - 1.5rem);
+    overflow-y: auto;
+  }
+
+  .game-stage {
+    display: grid;
+    flex: 1;
+    padding-top: var(--table-gap);
+  }
+
+  .game-stage__side {
+    display: block;
+  }
+
+  .game-outfit-mobile {
+    display: none;
+  }
+
+  .player-panel--side {
+    padding: .5rem;
+  }
+
+  .game-stage__center {
+    grid-template-columns: var(--card-w) minmax(0, 1fr);
+    grid-template-rows: var(--card-h);
+    align-items: center;
+    column-gap: var(--stage-gap);
+  }
+
+  /* Panels and choices take the whole row and its full height (their own max-height needs it). */
+  .game-stage__center > .table-span {
+    grid-column: 1 / -1;
+    align-self: stretch;
+  }
+
+  /* The short messages float over the top of the button column and the figure beside it, clear
+     of the card's own buttons (♡, ⋯); the buttons keep that strip free. A long one puts "Lá mới"
+     and "Hoàn tác" on a second line instead of squeezing its words into a narrow column. */
+  .game-toast {
+    right: calc(-1 * (var(--stage-gap) + var(--panel-w)));
+    left: calc(var(--card-w) + var(--stage-gap));
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+
+  .game-toast__pill {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: .25rem;
+  }
+
+  .game-toast__lead {
+    flex: 1 1 auto;
+  }
+
+  /* Over a panel or a choice of cards they are centred, as on larger screens, and a panel keeps
+     the top edge free for them. */
+  .game-stage__center:has(> .table-span) > .game-toast {
+    top: -.35rem;
+    right: auto;
+    left: 50%;
+    width: max-content;
+    max-width: min(calc(100vw - 1.5rem), 36rem);
+    transform: translateX(-50%);
+  }
+
+  /* (Short portrait phones move it up onto the figures; here the header is there.) */
+  .game-stage__center:has(> .table-span > .table-panel) > .game-toast {
+    top: -.35rem;
+  }
+
+  .game-stage__center > .table-span:has(> .table-panel) {
+    padding-top: 2.75rem;
+  }
+
+  .table-panel {
+    max-height: 100%;
+  }
+
+  /* A panel taller than the window scrolls, and its main buttons stay at its foot, as in the
+     app (EventPanel's footer): "Chơi tiếp" after Đoán ý nhau is one. */
+  .table-panel > :is([data-main-action], [data-action='agree']),
+  .table-panel > :has(> :is([data-main-action], [data-action='agree'])) {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+  }
+
+  /* A row of them has the panel's colour behind it, so the lines it passes over do not show
+     between the buttons ("Cả hai đã sẵn sàng" did, at 667×375). */
+  .table-panel {
+    --panel-foot: rgb(14 29 55);
+  }
+
+  .table-panel--event {
+    --panel-foot: #170a12;
+  }
+
+  .table-panel > :has(> :is([data-main-action], [data-action='agree'])) {
+    padding-top: .5rem;
+    background: linear-gradient(to bottom, transparent, var(--panel-foot) .5rem);
+  }
+
+  /* Đoán ý nhau: the two answers side by side. */
+  .table-panel .match-result {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+  }
+
+  .table-panel .match-result > * {
+    margin-block: 0;
+  }
+
+  /* Vòng quay: the wheel on the left, the words and the buttons beside it. */
+  .table-panel:has(> .lucky-wheel) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 1.25rem;
+  }
+
+  .table-panel:has(> .lucky-wheel) > * {
+    grid-column: 2;
+  }
+
+  .table-panel:has(> .lucky-wheel) > h2 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .table-panel > .lucky-wheel {
+    width: clamp(8rem, calc(var(--card-h) - 7rem), 12rem);
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: center;
+    margin: 0;
+  }
+
+  /* The buttons in a column beside the card, under the toast's strip: the main one on top, then
+     the other choice, then the spell tiles. */
+  .table-actions {
+    width: 100%;
+    height: auto;
+    align-self: stretch;
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: .75rem;
+    padding-top: 2.75rem;
+  }
+
+  .table-actions__main {
+    flex-direction: column-reverse;
+    gap: .5rem;
+    text-align: center;
+  }
+
+  .table-actions__main > * {
+    width: 100%;
+  }
+
+  .table-actions__more {
+    flex-direction: column;
+  }
+
+  .spell-tiles {
+    height: auto;
+    flex-direction: column;
+  }
+
+  .spell-tile {
+    max-width: none;
+    flex: none;
+  }
+
+  /* Sự thật or Thử thách on the card itself: the buttons beside it stay free. */
+  .choose-type {
+    inset: 0;
+  }
+
+  .table-bet {
+    max-width: calc(var(--card-w) + var(--stage-gap));
+  }
+
+  /* Rút 2 chọn 1: the two cards side by side, as tall as the row leaves; their words scroll and
+     "Chọn lá này" stays at their foot. */
+  .pair-choice {
+    height: 100%;
+  }
+
+  .pair-choice__cards {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .pair-card {
+    --art-fixed-h: 3rem;
+    max-height: none;
+    padding: .7rem .7rem .6rem;
+  }
+
+  .pair-card__text {
+    font-size: .875rem;
+    line-height: 1.4;
+  }
+
+  /* The last three cards: a shorter head above them (the title says "Lá cuối"), the buttons and
+     the shop under them. */
+  .final-choice,
+  .final-choice[data-count='1'] {
+    --final-h: min(calc(var(--card-h) - 10.25rem), calc((var(--center-w) - var(--final-gap) * 2) / 3 * 15 / 11));
+    justify-content: safe center;
+    gap: .4rem;
+  }
+
+  .final-choice__head > p:first-child {
+    display: none;
+  }
+
+  .final-choice__head h2 {
+    margin-top: 0;
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .final-card__side--front {
+    --art-fixed-w: calc(var(--final-h) * 11 / 15 - 1rem);
+    gap: .35rem;
+    padding: .5rem;
+  }
+
+  .final-card__pick {
+    min-height: 3rem;
+    padding-top: .25rem;
+  }
+}
+
+/* Sideways at 740px and narrower the hint beside "Tim Hồng" had room for one letter ("đ…"): it
+   goes, and the bar and the percent say the same. From 844px it fits whole. */
+@container game-progress (max-width: 16rem) {
+  .game-header [data-field='progress-hint'] {
+    display: none;
   }
 }
 

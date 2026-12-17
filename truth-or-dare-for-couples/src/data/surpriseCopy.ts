@@ -21,8 +21,8 @@ export const SURPRISE_TEXT = {
   goldenSuffix: 'Lá vàng +{n}★',
   streakSuffix: 'Chuỗi {n} +{m}★ mỗi người',
   streakRerollSuffix: 'Chuỗi {n}: đổi lá miễn phí',
-  betWonSuffix: '{q} thắng cược +{n}★',
-  betLostSuffix: '{p} nhận {n}★ cược',
+  betWonSuffix: '{p} làm kịp +{n}★ từ {q}',
+  betLostSuffix: '{q} lấy lại {n}★ cược',
   /** Chuỗi lửa. */
   streakChip: '🔥 {n}',
   streakLabel: 'Chuỗi {n} lá liền',
@@ -41,18 +41,20 @@ export const SURPRISE_TEXT = {
   wheelSpin: 'Quay',
   wheelSkip: 'Bỏ qua',
   wheelDone: 'Xong',
-  /** Đặt cược. */
-  betLead: '{q} cược {p} làm kịp?',
-  betPlaced: '{q} cược {n}★',
+  /** Đặt cược: the partner puts up stars as a prize; late or skipped, they go back (settleBet). */
+  betLead: '{q} thưởng sao nếu {p} kịp?',
+  betPlaced: '{q} thưởng {n}★ nếu kịp',
   betSkip: 'Không cược',
-  betWon: '{q} thắng cược · +{n}★',
-  betLost: '{p} nhận {n}★ tiền cược',
+  betWon: '{p} làm kịp · +{n}★ từ {q}',
+  betLost: '{q} lấy lại {n}★ cược',
   /** Phạt nhẹ, in the penalty prompt. */
   forfeitButton: 'Quay phạt nhẹ',
   forfeitHint: 'Một việc nhỏ, vui',
   forfeitDone: 'Xong, chuyển lượt',
   /** Free tokens on the spell tiles. */
   freeTile: 'Miễn phí',
+  /** The Position deck opens: an unused "Chọn lá cho đối phương" becomes a free "Rút 2 chọn 1". */
+  tokensForPosition: 'Phiếu chọn lá của {p} thành Rút 2 chọn 1',
 } as const;
 
 /** A gift as it is announced: `{p}` gets it. */

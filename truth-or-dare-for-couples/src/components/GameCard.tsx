@@ -3,7 +3,7 @@ import { ChevronDown, Heart } from 'lucide-react';
 import type { CardItem } from '../types';
 import { LEVEL_INFO } from '../data/cards';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck, getCardTurnAudience } from '../utils/progression';
-import { CardArt, CardWords } from './CardFace';
+import { CardArt, CardTypeMark, CardWords } from './CardFace';
 import { useCardContentFit } from './useCardContentFit';
 
 interface GameCardProps {
@@ -71,6 +71,7 @@ const GameCardInner: React.FC<GameCardProps> = ({
       aria-label={onClick ? `Mở lá bài: ${card.content}` : undefined}
       className={`game-card ${levelClass} ${isIntimateOrPassionate ? 'card-wave-pattern' : ''} card-ratio card-face ${grid ? 'card-face--grid' : 'card-face--detail'} ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
+      {!isPosition && <CardTypeMark type={card.type} />}
       {isIntimateOrPassionate && (
         <>
           <span className="card-corner-deco top-2 left-2.5" aria-hidden="true">{CORNER_SYMBOLS[0]} {CORNER_SYMBOLS[1]}</span>

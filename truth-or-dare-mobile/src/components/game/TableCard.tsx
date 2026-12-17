@@ -13,7 +13,7 @@ import { DURATION } from '@/shared/utils/motionTokens';
 import { COLORS, FONTS } from '@/theme';
 import { CardBack } from './CardBack';
 import { CardFeedbackMenu } from './CardFeedbackMenu';
-import { CardMore, CardWords, FlexCardArt, useCardWordsFit } from '../CardFace';
+import { CardMore, CardTypeMark, CardWords, FlexCardArt, useCardWordsFit } from '../CardFace';
 import { REDUCED_FLIP_MS, flipBackStyle, flipFaceStyle } from './cardFlip';
 import { formatSeconds, getPositionFamilyLabel, useSmallPrint } from './tableStyles';
 
@@ -275,6 +275,7 @@ export const TableCard: React.FC<TableCardProps> = ({
             />
           </Svg>
         )}
+        {!isPosition && <CardTypeMark card={card} width={width} height={height} />}
         {!isPosition && card.level !== 'gentle' && (
           <>
             <Text style={[styles.deco, { top: 6, left: 9 }]}>♠ ♥</Text>
@@ -345,7 +346,7 @@ export const TableCard: React.FC<TableCardProps> = ({
               ) : (
                 <View style={styles.content}>
                   {/* The words take the room they need; the picture box the rest, between its floor and ceiling. */}
-                  <FlexCardArt card={card} width={artWidth} minHeight={Math.round(height * artRange.min)} maxHeight={Math.round(height * artRange.max)} />
+                  <FlexCardArt card={card} width={artWidth} minHeight={Math.round(height * artRange.min)} maxHeight={Math.round(height * artRange.max)} animate={!reduceMotion} />
                   {bonus && (
                     <View testID="bonus-note" style={[styles.note, BONUS_NOTE[bonus.kind], { marginTop: unit(8, 6) }]} accessibilityRole="text">
                       {bonus.kind === 'golden' ? <Crown size={15} color="#fff3cc" /> : <Sparkles size={15} color="#f3e6ff" />}

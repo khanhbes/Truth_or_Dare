@@ -13,7 +13,8 @@ import {
 } from '../data/surpriseCopy';
 import { createGameEvents, EVENT_MARK_SPREAD, EVENT_MILESTONES, getDueEvent, hydrateGameEvents } from './gameEvents';
 import { createOutfitState, DEFAULT_GAME_SETTINGS } from './wardrobe';
-import { deriveDifficultyStars, getIntimacyStarCap, selectSurpriseJourneyCard, DEFAULT_PROGRESSION_CONFIG } from './progression';
+import { deriveDifficultyStars, getGainScale, getIntimacyStarCap, selectSurpriseJourneyCard, DEFAULT_PROGRESSION_CONFIG } from './progression';
+import { buildCardClock } from './dynamicClothingScheduler';
 import { createRewardStates, giftStarsTo } from './rewards';
 import {
   addGiftToken,
@@ -22,7 +23,13 @@ import {
   endSurpriseTurn,
   findTokenHolder,
   finishGiftBox,
+  convertTokensForPosition,
+  passSurpriseTurn,
+  rollGoldenCard,
+  getStandardGainScale,
+  getTemperamentGainScale,
   GIFT_MAX_PER_GAME,
+  GIFT_MIN_GAP,
   GOLDEN_STAR_MULTIPLIER,
   goldenExtraStars,
   hydrateSurpriseState,
@@ -42,6 +49,7 @@ import {
   SURPRISE_MIN_SLACK,
   takeStars,
   spendGiftToken,
+  TEMPERAMENT_GAIN_SCALE,
   WHEEL_RANGE,
   WHEEL_SLICES,
   type GiftKind,
@@ -67,6 +75,26 @@ test('a game draws a temperament: calm a quarter, normal half, fiery a quarter',
   const state = createSurpriseState(sequence(0.5, 0.99));
   assert.equal(state.wheelAt, WHEEL_RANGE[1]);
   assert.equal(createSurpriseState(sequence(0.5, 0)).wheelAt, WHEEL_RANGE[0]);
+});
+
+test('the temperament sets how fast Tim Hồng fills in a game of normal length, and the card clock follows', () => {
+  const calm = { temperament: 'calm' as const };
+  const fiery = { temperament: 'fiery' as const };
+  assert.ok(TEMPERAMENT_GAIN_SCALE.calm < 1 && TEMPERAMENT_GAIN_SCALE.normal === 1 && TEMPERAMENT_GAIN_SCALE.fiery > 1);
+  assert.equal(getTemperamentGainScale(fiery, true), TEMPERAMENT_GAIN_SCALE.fiery);
+  // Off, or no state yet: one speed.
+  assert.equal(getTemperamentGainScale(fiery, false), 1);
+  assert.equal(getTemperamentGainScale(null, true), 1);
+  // On top of the length and the pace.
+  assert.equal(getStandardGainScale('standard', 'slower', calm, true), getGainScale('standard', 'slower') * TEMPERAMENT_GAIN_SCALE.calm);
+  assert.equal(getStandardGainScale('standard', null, fiery, false), getGainScale('standard', null));
+  // A short game keeps one speed: it needs every draw for the garments.
+  assert.equal(getStandardGainScale('short', null, fiery, true), getGainScale('short', null));
+  assert.equal(getStandardGainScale('short', null, calm, true), getGainScale('short', null));
+  // A calm game expects more draws than a fiery one.
+  const draws = (state: typeof calm | typeof fiery) =>
+    buildCardClock(DEFAULT_PROGRESSION_CONFIG, getStandardGainScale('standard', null, state, true)).percents.length;
+  assert.ok(draws(calm) > draws(fiery) + 2, `calm ${draws(calm)} vs fiery ${draws(fiery)}`);
 });
 
 test('surprise cards: not on the first draws, not past 60%, not when a garment is due, at most two', () => {
@@ -122,6 +150,12 @@ test('golden and surprise marks belong to the card on the table and end with the
   assert.equal(state.bonus, null);
 });
 
+test('a "Chuyển lượt" card is never golden: it gives no stars', () => {
+  const state = createSurpriseState(() => 0.5);
+  assert.equal(rollGoldenCard(state, card('d'), () => 0), true);
+  assert.equal(rollGoldenCard(state, card('p', { gameplayEffect: { kind: 'pass_turn' } }), () => 0), false);
+});
+
 test('a golden card done pays its stars twice, and nothing more', () => {
   assert.equal(GOLDEN_STAR_MULTIPLIER, 2);
   for (const stars of [1, 2, 3, 4, 5]) assert.equal(stars + goldenExtraStars(stars), stars * 2);
@@ -154,15 +188,40 @@ test('a chain of cards done pays stars at three and a free swap at five, once pe
 });
 
 test('gift boxes: by chance after a turn, apart from each other, at most two a game', () => {
-  let state = { ...createSurpriseState(() => 0.5), draws: 4 };
+  let state = { ...createSurpriseState(() => 0.5), turns: 4 };
   state = endSurpriseTurn(state, true, () => 0).state;
   assert.equal(state.giftDue, true);
   state = finishGiftBox(state);
   assert.equal(state.giftDue, false);
-  state = endSurpriseTurn({ ...state, draws: state.draws + 1 }, true, () => 0).state;
+  state = endSurpriseTurn(state, true, () => 0).state;
   assert.equal(state.giftDue, false, 'too soon after the last box');
-  state = { ...state, giftBoxes: GIFT_MAX_PER_GAME, lastGiftDraw: null, draws: 40 };
+  state = { ...state, giftBoxes: GIFT_MAX_PER_GAME, lastGiftTurn: null, turns: 40 };
   assert.equal(endSurpriseTurn(state, true, () => 0).state.giftDue, false, 'two already');
+});
+
+test('gift boxes count turns in the Position deck too, where no Tim Hồng card is drawn', () => {
+  // The Tim Hồng part ended at 20 draws; the first box came in the Position deck.
+  let state = finishGiftBox({ ...createSurpriseState(() => 0.5), draws: 20, turns: 22 });
+  for (let turn = 1; turn < GIFT_MIN_GAP; turn += 1) {
+    state = endSurpriseTurn(state, true, () => 0).state;
+    assert.equal(state.giftDue, false, `turn ${turn} after the box`);
+  }
+  state = endSurpriseTurn(state, true, () => 0).state;
+  assert.equal(state.giftDue, true, 'five turns later a second box may come');
+  assert.equal(state.draws, 20, 'the Position turns are no Tim Hồng draws');
+  // "Chuyển lượt" counts as a turn and leaves the chain alone.
+  const passed = passSurpriseTurn({ ...state, streak: 2 });
+  assert.equal(passed.turns, state.turns + 1);
+  assert.equal(passed.streak, 2);
+});
+
+test('the Position deck turns an unused "Chọn lá cho đối phương" into a free "Rút 2 chọn 1"', () => {
+  const none = createSurpriseState(() => 0.5);
+  assert.equal(convertTokensForPosition(none).state, none);
+  const state = addGiftToken(addGiftToken(addGiftToken(none, 1, 'pick_for_partner'), 1, 'pair'), 0, 'reroll');
+  const { state: next, converted } = convertTokensForPosition(state);
+  assert.deepEqual(converted, [0, 1]);
+  assert.deepEqual(next.tokens, [{ reroll: 1, pair: 0, pickForPartner: 0 }, { reroll: 0, pair: 2, pickForPartner: 0 }]);
 });
 
 test('gifts fit the deck, and "Lá nhẹ hơn" only comes to a player who used theirs', () => {
@@ -193,15 +252,20 @@ test('the wheel waits from its mark until it is spun, and gives a gift or a forf
   assert.equal(spinWheel(1, () => 0).player, 1, 'a gift goes to the player whose turn it is');
 });
 
-test('bets: only on a timed Dare before its countdown; done in time pays the bettor double', () => {
+test('bets: only on a timed Dare before its countdown; the stake is a prize, never new stars', () => {
   assert.equal(canOfferBet(card('d', { timerSeconds: 30 }), { timerStarted: false, bettorBalance: 3 }), true);
   assert.equal(canOfferBet(card('d', { timerSeconds: 30 }), { timerStarted: true, bettorBalance: 3 }), false);
   assert.equal(canOfferBet(card('t', { type: 'truth', timerSeconds: 30 }), { timerStarted: false, bettorBalance: 3 }), false);
   assert.equal(canOfferBet(card('d'), { timerStarted: false, bettorBalance: 3 }), false);
   assert.equal(canOfferBet(card('d', { timerSeconds: 30 }), { timerStarted: false, bettorBalance: 0 }), false);
   const bet = { cardId: 'd', bettor: 1 as const, stars: 2 };
-  assert.deepEqual(settleBet(bet, true), { bettorGets: 4, playerGets: 0 });
-  assert.deepEqual(settleBet(bet, false), { bettorGets: 0, playerGets: 2 });
+  // Done in time: the player gets the stake. Late or skipped: it goes back to the bettor.
+  assert.deepEqual(settleBet(bet, true), { bettorGets: 0, playerGets: 2 });
+  assert.deepEqual(settleBet(bet, false), { bettorGets: 2, playerGets: 0 });
+  for (const madeIt of [true, false]) {
+    const outcome = settleBet(bet, madeIt);
+    assert.equal(outcome.bettorGets + outcome.playerGets, bet.stars, 'no stars from nothing');
+  }
   const rewards = giftStarsTo(createRewardStates(), 1, 3);
   assert.equal(takeStars(rewards, 1, 4), null);
   assert.equal(takeStars(rewards, 1, 2)?.[1].starBalance, 1);
@@ -227,7 +291,18 @@ test('shifted event marks stay near their milestones; without the switch they ar
 test('a game saved before the surprises counts its draws and gets no wheel', () => {
   const state = hydrateSurpriseState(undefined, 7, () => 0.5);
   assert.equal(state.draws, 7);
+  assert.equal(state.turns, 7);
   assert.equal(state.wheelAt, null);
+  // Saved before 17/12: turns from the draws, the last box from lastGiftDraw, no forfeits met.
+  const before = JSON.parse(JSON.stringify({ ...createSurpriseState(() => 0.5), draws: 9, lastGiftDraw: 6 }));
+  delete before.turns;
+  delete before.lastGiftTurn;
+  delete before.forfeitsUsed;
+  const read = hydrateSurpriseState(before);
+  assert.equal(read.turns, 9);
+  assert.equal(read.lastGiftTurn, 6);
+  assert.deepEqual(read.forfeitsUsed, []);
+  assert.deepEqual(hydrateSurpriseState({ ...before, forfeitsUsed: [3, 'x', -1, 5] }).forfeitsUsed, [3, 5]);
   const saved = recordSurpriseDraw(addGiftToken(createSurpriseState(() => 0.5), 0, 'pick_for_partner'), card('s'), 'surprise');
   assert.deepEqual(hydrateSurpriseState(JSON.parse(JSON.stringify(saved))), saved);
 });

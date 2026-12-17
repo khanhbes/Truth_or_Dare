@@ -2,7 +2,18 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { ChevronDown } from 'lucide-react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import type { CardItem } from '@/shared/types';
+import {
+  CARD_WAVES,
+  CARD_WAVE_STYLE,
+  POSITION_GLYPHS,
+  TRUTH_INNER_LINE,
+  TYPE_MARKS,
+  TYPE_MARK_OPACITY,
+  type GlyphStroke,
+} from '@/shared/data/cardMarks';
 import { autoAssignIcon, getCardArtSource, getCardIcon } from '@/shared/components/CardIcons';
 import {
   CARD_EMBLEM_SHARE,
@@ -30,7 +41,13 @@ const isIcon = (name: string) => Boolean(getCardIcon(name));
  * measured beforehand, data/cardArtBoxes.ts), so every drawing fills the box the same way; a line
  * icon takes 75% of its height; a Position card without a picture shows the gold ✦ at 55%.
  */
-export const CardArt: React.FC<{ card: CardItem; width: number; height: number; color?: string }> = ({ card, width, height, color }) => {
+export const CardArt: React.FC<{ card: CardItem; width: number; height: number; color?: string; animate?: boolean }> = ({
+  card,
+  width,
+  height,
+  color,
+  animate = false,
+}) => {
   const art = pickCardArt(card, autoAssignIcon, isArt, isIcon);
   let drawing: React.ReactNode = null;
   if (art.kind === 'image' || art.kind === 'art') {
@@ -54,6 +71,12 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
     // A looked-up icon component, drawn without declaring a component during render.
     const icon = getCardIcon(art.name);
     drawing = icon ? React.createElement(icon, { size: Math.round(height * CARD_ICON_SHARE), color: color ?? getCardIconColor(card) }) : null;
+  } else if (art.glyph) {
+    // The line glyph of the card's family (shared/data/cardMarks.ts), as on the web.
+    // The glyphs keep a margin inside their 64 box: drawn larger than a line icon to look as big (as on the web).
+    const size = Math.round(Math.min(height * 0.88, width * 0.9));
+    const glyph = <GlyphSvg strokes={POSITION_GLYPHS[art.glyph]} size={size} color={color ?? getCardIconColor(card)} />;
+    drawing = animate ? <Animated.View entering={ZoomIn.duration(520)}>{glyph}</Animated.View> : glyph;
   } else {
     const size = Math.round(height * CARD_EMBLEM_SHARE);
     drawing = <Text style={[styles.emblem, { fontSize: size, lineHeight: Math.round(size * 1.2) }]}>✦</Text>;
@@ -71,18 +94,75 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
   );
 };
 
+/** A line glyph of shared/data/cardMarks.ts, drawn in its 64 × 64 box at `size`. */
+const GlyphSvg: React.FC<{ strokes: readonly GlyphStroke[]; size: number; color: string; strokeWidth?: number }> = ({
+  strokes,
+  size,
+  color,
+  strokeWidth = 2.2,
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    {strokes.map((stroke, index) => (
+      <Path
+        key={index}
+        d={stroke.d}
+        fill={stroke.fill ? color : 'none'}
+        stroke={stroke.fill ? 'none' : color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={stroke.opacity ?? 1}
+      />
+    ))}
+  </Svg>
+);
+
+/**
+ * Behind a Truth or a Dare, as on the web (CardFace.CardTypeMark): a faint speech bubble or flame
+ * low on the card, and a blue line inside the edge of a Truth; the wave lines of the Intimate and
+ * Passionate levels. Inside the card face, which clips them. Not on Position cards.
+ */
+export const CardTypeMark: React.FC<{ card: CardItem; width: number; height: number }> = ({ card, width, height }) => {
+  const markSize = Math.round(width * 0.58);
+  const waves = card.level === 'intimate' || card.level === 'passionate' ? CARD_WAVE_STYLE[card.level] : null;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
+      {waves && (
+        <Svg width={400} height={400} viewBox="0 0 400 400" style={styles.waves}>
+          {CARD_WAVES.map((d, index) => (
+            <Path key={index} d={d} fill="none" stroke={`rgba(${waves.color}, ${waves.opacity[index]})`} strokeWidth={2} />
+          ))}
+        </Svg>
+      )}
+      {card.type === 'truth' && <View style={styles.truthLine} />}
+      <View
+        style={{
+          position: 'absolute',
+          right: -Math.round(width * 0.06),
+          bottom: -Math.round(height * 0.04),
+          opacity: TYPE_MARK_OPACITY,
+          transform: [{ rotate: '-12deg' }],
+        }}
+      >
+        <GlyphSvg strokes={TYPE_MARKS[card.type]} size={markSize} color={getCardIconColor(card)} strokeWidth={2.4} />
+      </View>
+    </View>
+  );
+};
+
 /**
  * The picture box of a card face: it takes the room the words leave (utils/cardFace.ts,
  * getCardArtRange), between `minHeight` and `maxHeight`, and draws the picture for the size it
  * gets. Place it in a column before the words; with their `marginBottom: 'auto'` the picture and
  * the words stay together in the middle once the box is at its largest.
  */
-export const FlexCardArt: React.FC<{ card: CardItem; width: number; minHeight: number; maxHeight: number; color?: string }> = ({
+export const FlexCardArt: React.FC<{ card: CardItem; width: number; minHeight: number; maxHeight: number; color?: string; animate?: boolean }> = ({
   card,
   width,
   minHeight,
   maxHeight,
   color,
+  animate,
 }) => {
   const [height, setHeight] = useState(0);
   return (
@@ -90,7 +170,7 @@ export const FlexCardArt: React.FC<{ card: CardItem; width: number; minHeight: n
       onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
       style={[styles.flexArt, { width, minHeight, maxHeight }]}
     >
-      {height > 0 ? <CardArt card={card} width={width} height={height} color={color} /> : null}
+      {height > 0 ? <CardArt card={card} width={width} height={height} color={color} animate={animate} /> : null}
     </View>
   );
 };
@@ -213,6 +293,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(10,10,10,0.72)',
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.35)',
+  },
+  waves: { position: 'absolute', left: 0, top: 0 },
+  truthLine: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    right: 6,
+    bottom: 6,
+    borderWidth: 1,
+    borderColor: TRUTH_INNER_LINE,
+    borderRadius: 11,
   },
   emblem: {
     color: '#e2c275',

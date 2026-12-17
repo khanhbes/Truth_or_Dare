@@ -13,6 +13,7 @@
  *     [--style=classic|remix] [--partner-cards=0..3] [--rule-kept=0.7]
  *     [--length=standard|short] [--pace=slower|steady|hotter] [--keep-underwear] [--exclude=oral,blowjob,handjob,other]
  *     [--surprises=0] [--forfeit=0.3] [--surprise-cards=0] [--golden=0] [--replan=0] [--min-slack=3] [--surprise-rate=1]
+ *     [--temper-pace=0]
  *
  * --length, --pace, --keep-underwear and --exclude are the couple's Setup choices and their answer at
  * the 50% check-in (the pace applies from there on).
@@ -26,11 +27,12 @@
  * --sessions plays games in a row per couple with the play history (Xoay vòng); --rotation=0 turns it off
  * to compare.
  *
- * Quà & bất ngờ (utils/surprises.ts) is on unless --surprises=0: the temperament, surprise and golden
- * cards, shifted event marks, gift boxes, the wheel, light forfeits (--forfeit = how often a skip is
- * paid with one), chains and bets. --surprise-cards=0, --golden=0 and --replan=0 leave out one part
- * to see what it does. --min-slack=N and --surprise-rate=K try another gate for surprise cards (N draws
- * to spare in the clothing plan) and K times their chance, without changing the game.
+ * Quà & bất ngờ (utils/surprises.ts) is on unless --surprises=0: the temperament (and the Tim Hồng
+ * speed it sets), surprise and golden cards, shifted event marks, gift boxes, the wheel, light forfeits
+ * (--forfeit = how often a skip is paid with one), chains and bets. --surprise-cards=0, --golden=0,
+ * --replan=0 and --temper-pace=0 leave out one part to see what it does. --min-slack=N and
+ * --surprise-rate=K try another gate for surprise cards (N draws to spare in the clothing plan) and K
+ * times their chance, without changing the game.
  *
  * Play style (all are assumptions): skip/posskip = cards refused; penalty = a refusal paid with a
  * garment; events = events accepted; match = an answer both picked; lighter = a refusal turned
@@ -125,7 +127,9 @@ import {
   createSurpriseState,
   endSurpriseTurn,
   finishGiftBox,
+  passSurpriseTurn,
   finishWheel,
+  getStandardGainScale,
   goldenExtraStars,
   isWheelDue,
   maySurpriseDraw,
@@ -187,6 +191,8 @@ const rotationOn = arg('rotation', '1') !== '0';
 const surprisesOn = arg('surprises', '1') !== '0';
 /** A skipped card: how often the couple spins a light forfeit instead of the other choices. */
 const forfeitRate = Number(arg('forfeit', '0.3'));
+/** Diagnosis: --temper-pace=0 keeps Tim Hồng at one speed whatever the temperament (the game scales it). */
+const temperPaceOn = arg('temper-pace', '1') !== '0';
 /** Diagnosis: --surprise-cards=0 or --golden=0 leave out the surprise or the golden cards. */
 const surpriseCardsOn = arg('surprise-cards', '1') !== '0';
 const goldenOn = arg('golden', '1') !== '0';
@@ -366,7 +372,12 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     createOutfitState(DEFAULT_OUTFITS[1], 1, { keepUnderwear }),
   ];
   let pace: GamePace | null = null;
-  let clock = buildCardClock(progressionConfig, getGainScale(gameLength));
+  // With the surprises on, the temperament comes first: it sets how fast Tim Hồng fills, so the card
+  // clock is built with it (as on the table). Off, the random draws are the same as before.
+  let extras: SurpriseState | null = surprisesOn ? createSurpriseState(random) : null;
+  /** Tim Hồng's scale for this game's length, pace and temperament (surprises.getStandardGainScale). */
+  const standardScale = (): number => getStandardGainScale(gameLength, pace, extras, surprisesOn && temperPaceOn);
+  let clock = buildCardClock(progressionConfig, standardScale());
   let scheduler = createDynamicClothingSchedule(outfits, random, clock);
   let journey = createClothingJourney();
   let director = createCardDirectorState([...unlocked]);
@@ -374,7 +385,6 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
   // Classic keeps exactly the same random draws as before Biến tấu existed; with the surprises on,
   // each event comes at a Tim Hồng % drawn around its milestone.
   let events = playStyle === 'remix' ? createGameEvents(0, random, 'remix', surprisesOn) : createGameEvents(0, random, 'classic', surprisesOn);
-  let extras: SurpriseState | null = surprisesOn ? createSurpriseState(random) : null;
   let partner: PartnerCardsState | null = partnerCardsEach > 0 ? writePartnerCards(partnerCardsEach) : null;
   const metIds = new Set<string>();
   const fromLastGame = (id: string) => history !== null && history.gamesPlayed > 0 && history.lastPlayed[id] === history.gamesPlayed;
@@ -535,7 +545,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       pace = paceAnswer;
       result.paceCheckAt = intimacy;
       result.standardSeconds += PACE_SECONDS;
-      const nextClock = buildCardClock(progressionConfig, getGainScale(gameLength, pace), getPaceBandShift(pace));
+      const nextClock = buildCardClock(progressionConfig, standardScale(), getPaceBandShift(pace));
       scheduler = retimeClothingSchedule(scheduler, intimacy, clock, nextClock, turnNumber);
       clock = nextClock;
       options = { ...options, bandShift: getPaceBandShift(pace) };
@@ -607,6 +617,8 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
     if (card.gameplayEffect?.kind === 'pass_turn') {
       unlocked.add(card.id);
       result.standardSeconds += PASS_SECONDS;
+      // A turn for the gift boxes; the chain stays as it is (surprises.passSurpriseTurn).
+      if (extras) extras = passSurpriseTurn(extras);
       endStandardTurn();
       continue;
     }
@@ -645,6 +657,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
         if (card.gameplayEffect?.kind === 'pass_turn') {
           unlocked.add(card.id);
           result.standardSeconds += PASS_SECONDS;
+          if (extras) extras = passSurpriseTurn(extras);
           endStandardTurn();
           continue;
         }
@@ -675,7 +688,7 @@ const simulateSession = (unlocked: Set<string>, history: PlayHistory | null = nu
       }
       const multiplier = events.doubleNext ? DOUBLE_MULTIPLIER : 1;
       if (events.doubleNext) events = { ...events, doubleNext: false };
-      const scale = getGainScale(gameLength, pace);
+      const scale = standardScale();
       const plain = calculateCompletedCardIntimacy(intimacy, card, progressionConfig, includeBonus, multiplier, scale);
       // Lá bất ngờ adds its bonus on top; a golden card pays its stars twice.
       const gain = bonus === 'surprise'

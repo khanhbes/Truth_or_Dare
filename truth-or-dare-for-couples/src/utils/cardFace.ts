@@ -1,5 +1,6 @@
 import type { CardItem } from '../types';
 import { CARD_ART_BOXES, CARD_IMAGE_BOXES, type CardArtBox } from '../data/cardArtBoxes';
+import { positionGlyphFor, type PositionGlyphName } from '../data/cardMarks';
 import { getCardDeck } from './progression';
 
 /**
@@ -107,12 +108,13 @@ export type CardArtChoice =
   | { kind: 'image'; box: CardArtBox | null }
   | { kind: 'art'; name: string; box: CardArtBox | null }
   | { kind: 'icon'; name: string }
-  | { kind: 'emblem' };
+  /** `glyph`: the line glyph of a Position card's family (data/cardMarks.ts); none: the gold ✦. */
+  | { kind: 'emblem'; glyph?: PositionGlyphName };
 
 /**
  * The card's own picture; else one of the illustrated couple pictures; else, for a Position card,
- * the gold ✦ emblem (a line icon cannot show a position, and the same emblem on every such card
- * reads as "picture to come" rather than as a wrong picture); else its line icon.
+ * the line glyph of its family (data/cardMarks.ts: no people, no body; a line icon cannot show a
+ * position), or the gold ✦ for Have Sex; else its line icon.
  *
  * `iconFor` finds a line icon for the words (CardIcons.autoAssignIcon); `isArt` and `isIcon`
  * say whether a name is a bundled picture or a known line icon.
@@ -126,7 +128,10 @@ export const pickCardArt = (
   if (card.customImage) return { kind: 'image', box: getCardImageBox(card) };
   const name = card.icon || iconFor(card.content);
   if (name && isArt(name)) return { kind: 'art', name, box: CARD_ART_BOXES[name] ?? null };
-  if (getCardDeck(card as CardItem) === 'position') return { kind: 'emblem' };
+  if (getCardDeck(card as CardItem) === 'position') {
+    const glyph = positionGlyphFor(card);
+    return glyph ? { kind: 'emblem', glyph } : { kind: 'emblem' };
+  }
   if (name && isIcon(name)) return { kind: 'icon', name };
   return { kind: 'emblem' };
 };

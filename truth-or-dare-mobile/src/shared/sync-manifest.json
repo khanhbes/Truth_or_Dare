@@ -26,7 +26,7 @@
       "app": [
         "screens/GameTable.tsx"
       ],
-      "webHash": "49afd3d52be62c69"
+      "webHash": "b3884b334e5150fb"
     },
     "components/RulesModal.tsx": {
       "app": [
@@ -62,7 +62,7 @@
       "app": [
         "components/dialogs/PenaltyPrompt.tsx"
       ],
-      "webHash": "79bd5b181acc0de3"
+      "webHash": "6da979b2c70761dc"
     },
     "components/SummaryModal.tsx": {
       "app": [
@@ -146,7 +146,7 @@
       "app": [
         "components/game/PlayerPanel.tsx"
       ],
-      "webHash": "bc9506f353449278"
+      "webHash": "c3bcb9737190c382"
     },
     "components/game/PositionConsent.tsx": {
       "app": [
@@ -170,7 +170,7 @@
       "app": [
         "components/game/TableCard.tsx"
       ],
-      "webHash": "9899b29b4c1fd3f9"
+      "webHash": "81bc756355ff87e2"
     },
     "components/game/TableDeck.tsx": {
       "app": [
@@ -182,13 +182,13 @@
       "app": [
         "components/game/TableGuide.tsx"
       ],
-      "webHash": "4fe90061b1fde75d"
+      "webHash": "57864917be5cdf5f"
     },
     "components/game/TableToast.tsx": {
       "app": [
         "components/game/TableToast.tsx"
       ],
-      "webHash": "67b5fe96db4ccf1d"
+      "webHash": "823347d933678f69"
     },
     "components/game/TurnStrip.tsx": {
       "app": [
@@ -302,13 +302,13 @@
       "app": [
         "screens/SetupScreen.tsx"
       ],
-      "webHash": "367c97aa6ce97fe1"
+      "webHash": "ec79bf8010a0fb0e"
     },
     "components/setup/SetupPages.tsx": {
       "app": [
         "components/setup/SetupPages.tsx"
       ],
-      "webHash": "2e23ffd0f25adaeb"
+      "webHash": "bfdcb1569aeadff4"
     },
     "components/setup/SetupSteps.tsx": {
       "app": [
@@ -356,13 +356,13 @@
       "app": [
         "components/CardFace.tsx"
       ],
-      "webHash": "d284ff66c0be03cb"
+      "webHash": "a5dd034bbf71713a"
     },
     "components/GameCard.tsx": {
       "app": [
         "components/GameCard.tsx"
       ],
-      "webHash": "33a4a40480fc848b"
+      "webHash": "9a3873b9ccbe40db"
     },
     "components/game/GiftBox.tsx": {
       "app": [
@@ -374,7 +374,7 @@
       "app": [
         "components/game/LuckyWheel.tsx"
       ],
-      "webHash": "08120ba833b9fd3f"
+      "webHash": "3e4908f7574d0743"
     },
     "components/game/StarBet.tsx": {
       "app": [

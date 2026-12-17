@@ -87,7 +87,8 @@ const expectedDrawGain = (
 
 /**
  * The card clock of a game: the progression config in play (Admin may change it), the gain scale of
- * the game length and pace (getGainScale) and the pace's band shift (getPaceBandShift).
+ * the game (surprises.getStandardGainScale: length, pace and temperament) and the pace's band shift
+ * (getPaceBandShift).
  */
 export const buildCardClock = (
   config: ProgressionConfig = DEFAULT_PROGRESSION_CONFIG,

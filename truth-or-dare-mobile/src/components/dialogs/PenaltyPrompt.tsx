@@ -33,7 +33,8 @@ interface PenaltyPromptProps {
   onContinueWithoutPenalty: () => void;
   /**
    * Quà & bất ngờ: "Quay phạt nhẹ" picks a small playful forfeit and returns its words; the turn
-   * ends with `onForfeitDone`. Omitted, the choice is not offered.
+   * ends with `onForfeitDone`, which also pays a forfeit that costs stars. Once spun, the prompt
+   * cannot go back to the card. Omitted, the choice is not offered.
    */
   onSpinForfeit?: () => string;
   onForfeitDone?: () => void;
@@ -79,6 +80,9 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
     if (!visible) setForfeit(null);
   }
   if (!visible) return null;
+  // Once the forfeit is spun, it is the answer: no going back to the card or spinning again.
+  const forfeitSpun = forfeit !== null;
+  const back = () => { if (!forfeitSpun) onReturn(); };
   const canChooseGarment = penaltyEnabled && canRemoveGarment && !lockedReason;
   const canSpinForfeit = Boolean(onSpinForfeit && onForfeitDone);
   const reason = penaltyQuestionText(cardType, playerName);
@@ -91,12 +95,14 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
         : null;
 
   return (
-    <AppModal visible onRequestClose={onReturn} backdropColor="rgba(0, 0, 0, 0.85)" dismissOnBackdrop>
+    <AppModal visible onRequestClose={back} backdropColor="rgba(0, 0, 0, 0.85)" dismissOnBackdrop={!forfeitSpun}>
       <View style={styles.card}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Pressable onPress={onReturn} accessibilityRole="button" accessibilityLabel="Quay lại lá bài" hitSlop={8} style={styles.close}>
-            <X size={18} color="#a3a3a3" />
-          </Pressable>
+          {!forfeitSpun && (
+            <Pressable onPress={onReturn} accessibilityRole="button" accessibilityLabel="Quay lại lá bài" hitSlop={8} style={styles.close}>
+              <X size={18} color="#a3a3a3" />
+            </Pressable>
+          )}
           <View style={styles.head}>
             <View style={styles.avatar}><Text style={styles.avatarText}>{playerAvatar}</Text></View>
             <View style={styles.headText}>
@@ -177,10 +183,12 @@ export const PenaltyPrompt: React.FC<PenaltyPromptProps> = ({
             <ShieldCheck size={15} color="rgba(167,243,208,0.9)" />
             <Text style={styles.safetyText}>{RIGHT_TO_REFUSE_TEXT}</Text>
           </View>
-          <Pressable onPress={onReturn} accessibilityRole="button" style={styles.back}>
-            <ArrowLeft size={15} color="#d4d4d4" />
-            <Text style={styles.backText}>Quay lại lá bài</Text>
-          </Pressable>
+          {!forfeitSpun && (
+            <Pressable onPress={onReturn} accessibilityRole="button" style={styles.back}>
+              <ArrowLeft size={15} color="#d4d4d4" />
+              <Text style={styles.backText}>Quay lại lá bài</Text>
+            </Pressable>
+          )}
         </ScrollView>
       </View>
     </AppModal>

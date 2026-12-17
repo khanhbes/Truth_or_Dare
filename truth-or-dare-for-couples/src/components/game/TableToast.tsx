@@ -47,8 +47,11 @@ export const TableToast: React.FC<TableToastProps> = ({ notice, undo, reduceMoti
     onPointerEnter={() => undo?.onHold(true)}
     onPointerLeave={() => undo?.onHold(false)}
   >
-    {ICONS[notice.tone]}
-    <span role="status" className="min-w-0 text-balance">{notice.text}</span>
+    {/* The icon and the words stay together when a narrow toast puts "Hoàn tác" on a second line. */}
+    <span className="game-toast__lead">
+      {ICONS[notice.tone]}
+      <span role="status" className="min-w-0 text-balance">{notice.text}</span>
+    </span>
     {notice.unlocked && (
       <span className="flex shrink-0 items-center gap-1 text-emerald-200" title="Lá mới">
         {/* On a phone only the icon stays, so the message keeps to two lines. */}

@@ -76,6 +76,7 @@ import { TableCard, type CardExit, type TableCardProps } from '@/components/game
 import { TableDeck } from '@/components/game/TableDeck';
 import { TableGuide, hasSeenTableGuide, type GuideAnchor, type GuideBox } from '@/components/game/TableGuide';
 import { TableToast, type TableNotice } from '@/components/game/TableToast';
+import { RemovalStage } from '@/components/game/RemovalStage';
 import { TurnStrip } from '@/components/game/TurnStrip';
 import { useActionGuard } from '@/components/game/useActionGuard';
 import { useUndoWindow } from '@/components/game/useUndoWindow';
@@ -112,14 +113,17 @@ import {
   WHEEL_SLICES,
   addGiftToken,
   canOfferBet,
+  convertTokensForPosition,
   createSurpriseState,
   endSurpriseTurn,
   findTokenHolder,
   finishGiftBox,
   finishWheel,
   getBonusKind,
+  getStandardGainScale,
   goldenExtraStars,
   isWheelDue,
+  passSurpriseTurn,
   pickForfeitIndex,
   pickGift,
   placeBet,
@@ -315,6 +319,8 @@ interface RemovalScene {
   targets: PlayerIndex[];
   /** What the figures wear during the scene; null while only the light is on. */
   outfits: Outfits | null;
+  /** Said once the garment is off (RemovalStage). */
+  announcement: string;
 }
 
 type ProbabilitySnapshot =
@@ -346,7 +352,7 @@ interface TurnCheckpoint {
   /** Quà & bất ngờ: chain, tokens, gift box, bet. */
   extras: SurpriseState;
   probabilities: ProbabilitySnapshot | null;
-  timer: { seconds: number | null; total: number; started: boolean };
+  timer: { seconds: number | null; total: number; started: boolean; timedOut: boolean };
 }
 
 /** One draw: shuffle, the card lifts off the deck, the card turns over. */
@@ -436,9 +442,17 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [clothingJourney, setClothingJourney] = useState(() =>
     initialSnapshot?.clothingJourney ?? createClothingJourney(),
   );
+  // Quà & bất ngờ (utils/surprises.ts): on unless turned off in Setup, in either play style. The
+  // game's temperament also sets how fast Tim Hồng fills, so the card clock is built with it.
+  const surprisesOn = usesSurprises(settings);
+  const [extras, setExtras] = useState<SurpriseState>(() => initialSnapshot?.extras ?? createSurpriseState(Math.random));
   const [dynamicClothingScheduler, setDynamicClothingScheduler] = useState(() =>
     initialSnapshot?.clothingScheduler
-      ?? createDynamicClothingSchedule(outfitStates, Math.random, buildCardClock(progressionConfig, getGainScale(settings.gameLength))),
+      ?? createDynamicClothingSchedule(
+        outfitStates,
+        Math.random,
+        buildCardClock(progressionConfig, getStandardGainScale(settings.gameLength, null, extras, surprisesOn)),
+      ),
   );
   const currentTriggerRef = useRef<{ itemId: string; targetIndex: PlayerIndex } | null>(
     initialSnapshot?.clothingTrigger ?? null,
@@ -471,11 +485,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [showDualRemovalDialog, setShowDualRemovalDialog] = useState(false);
   const [finalChoice, setFinalChoice] = useState<FinalChoiceState | null>(initialSnapshot?.finalChoice ?? null);
   // Biến tấu with "Sự kiện mới" plans the blindfold, dice and rule turns; Cổ điển the classic three.
-  // Quà & bất ngờ (utils/surprises.ts): on unless turned off in Setup, in either play style.
-  const surprisesOn = usesSurprises(settings);
-  const [extras, setExtras] = useState<SurpriseState>(() => initialSnapshot?.extras ?? createSurpriseState(Math.random));
-  /** Light forfeits met in this game, so they come fresh while some are left. */
-  const forfeitsUsedRef = useRef<number[]>([]);
+  /** The light forfeit spun in the penalty prompt; it is paid when the couple says it is done. */
+  const pendingForfeitRef = useRef<number | null>(null);
   // With the surprises, each event comes at a Tim Hồng % drawn around its milestone.
   const [gameEvents, setGameEvents] = useState<GameEventsState>(() => initialSnapshot?.events
     ?? createGameEvents(intimacyPercent, Math.random, usesRemix(settings, 'newEvents') ? 'remix' : 'classic', surprisesOn));
@@ -518,10 +529,17 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [activeCardWasRerolled, setActiveCardWasRerolled] = useState(initialSnapshot?.activeCardWasRerolled ?? false);
   const [drawProbabilitySnapshot, setDrawProbabilitySnapshot] = useState<ProbabilitySnapshot | null>(null);
   const didPlayTimerAlarmRef = useRef(false);
+  /**
+   * The countdown of the open card ran out at least once. "+15s" or starting it again does not
+   * clear it: a bet on the card is lost all the same (Đặt cược). Only a new card clears it.
+   */
+  const timedOutRef = useRef(false);
   const completionCommittedRef = useRef(false);
   const drawTimeoutsRef = useRef<number[]>([]);
   const drawSequenceRef = useRef<DrawSequence | null>(null);
   const sceneTimeoutsRef = useRef<number[]>([]);
+  /** Ends the garment scene at once (a tap on RemovalStage); null when none is playing. */
+  const finishSceneRef = useRef<(() => void) | null>(null);
   const wasTimerRunningBeforeSuspendRef = useRef(false);
   /** The Position card whose opening has already been counted. */
   const openedPositionIdRef = useRef<string | null>(null);
@@ -558,8 +576,9 @@ export const GameTable: React.FC<GameTableProps> = ({
     () => withoutExcludedPositionFamilies(availableCards, excludedFamilies),
     [availableCards, excludedFamilies],
   );
-  // How much each card fills for this game's length and pace, and the card clock the removals follow.
-  const standardGainScale = getGainScale(settings.gameLength, pace);
+  // How much each card fills for this game's length, pace and temperament (Tim Hồng only), and the
+  // card clock the removals follow.
+  const standardGainScale = getStandardGainScale(settings.gameLength, pace, extras, surprisesOn);
   const positionGainScale = getGainScale(settings.gameLength, pace, 'position');
   const cardClock = useMemo(
     () => buildCardClock(progressionConfig, standardGainScale, getPaceBandShift(pace)),
@@ -772,6 +791,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     if (isPaused || timerSeconds !== 0 || didPlayTimerAlarmRef.current) return;
 
     didPlayTimerAlarmRef.current = true;
+    timedOutRef.current = true;
     setIsTimerRunning(false);
     soundEngine.playTimerAlarm(3000);
     setLiveMessage('Hết giờ. Chuông đang báo trong khoảng 3 giây.');
@@ -855,18 +875,29 @@ export const GameTable: React.FC<GameTableProps> = ({
     const later = (callback: () => void, delay: number) => {
       sceneTimeoutsRef.current.push(window.setTimeout(callback, delay));
     };
-    setScene({ targets, outfits: null });
-    const total = TABLE_TIMING.spotlight + TABLE_TIMING.garmentOff;
-    later(() => {
+    // The figures come to the middle of the screen (RemovalStage), as on phones on the web.
+    let garmentOff = false;
+    const takeOff = () => {
+      if (garmentOff) return;
+      garmentOff = true;
       soundEngine.playGarment();
       soundEngine.haptic([18, 40, 30]);
       setLiveMessage(announcement);
-      setScene({ targets, outfits });
-    }, TABLE_TIMING.spotlight);
-    later(() => {
+      setScene({ targets, outfits, announcement });
+    };
+    const finish = () => {
+      if (finishSceneRef.current !== finish) return;
+      finishSceneRef.current = null;
+      sceneTimeoutsRef.current.forEach(window.clearTimeout);
+      sceneTimeoutsRef.current = [];
+      if (!garmentOff) takeOff();
       setScene(null);
       commit();
-    }, total);
+    };
+    finishSceneRef.current = finish;
+    setScene({ targets, outfits: null, announcement });
+    later(takeOff, TABLE_TIMING.spotlight);
+    later(finish, TABLE_TIMING.spotlight + TABLE_TIMING.garmentOff);
   };
 
   // A message with "Hoàn tác" stays as long as the turn can be taken back.
@@ -910,6 +941,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     const seconds = resolveCardTimerSeconds(card);
     soundEngine.stopTimerAlarm();
     didPlayTimerAlarmRef.current = false;
+    timedOutRef.current = false;
     wasTimerRunningBeforeSuspendRef.current = false;
     setTimerSeconds(seconds);
     setTimerTotal(seconds ?? 0);
@@ -1112,7 +1144,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   };
 
   const handleQueueDifficultyBoost = () => {
-    if (journeyPhase !== 'standard' || drawState !== 'idle') return;
+    // Tim Hồng is full: no draw would feel it, and the stars would only come back at once.
+    if (journeyPhase !== 'standard' || drawState !== 'idle' || intimacyPercent >= 100) return;
     closeUndo();
     const targetPlayerIndex: PlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
     if (pendingDifficultyBoosts.some((boost) => boost.targetPlayerIndex === targetPlayerIndex)) {
@@ -1263,7 +1296,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     lighterUsed,
     extras,
     probabilities: drawProbabilitySnapshot,
-    timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
+    timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted, timedOut: timedOutRef.current },
   });
 
   /** Stars were spent: a visible line with "Hoàn tác" for the same few seconds as a turn. */
@@ -1289,7 +1322,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       lighterUsed,
       extras,
       probabilities: drawProbabilitySnapshot,
-      timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted },
+      timer: { seconds: timerSeconds, total: timerTotal, started: hasTimerStarted, timedOut: timedOutRef.current },
     }, () => { if (unlockCardId) onUnlockCard(unlockCardId); });
   };
 
@@ -1306,6 +1339,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     currentTriggerRef.current = turn.trigger;
     completionCommittedRef.current = false;
     didPlayTimerAlarmRef.current = turn.timer.seconds === 0;
+    timedOutRef.current = turn.timer.timedOut;
     wasTimerRunningBeforeSuspendRef.current = false;
     setUsedCardIds(turn.usedCardIds);
     setClothingJourney(turn.clothingJourney);
@@ -1359,6 +1393,17 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   /** Tim Hồng is full and both outfits are empty: the couple decides about the Position deck. */
   const openPositionConsent = () => {
+    // Quà & bất ngờ: "Chọn lá cho đối phương" has no use in the Position deck; it becomes a free "Rút 2 chọn 1".
+    if (surprisesOn) {
+      const turned = convertTokensForPosition(extras);
+      if (turned.converted[0] + turned.converted[1] > 0) {
+        setExtras((current) => convertTokensForPosition(current).state);
+        const holder: PlayerIndex = turned.converted[0] > 0 ? 0 : 1;
+        const text = fillSurpriseText(SURPRISE_TEXT.tokensForPosition, { p: holder === 0 ? player1.name : player2.name });
+        // After the toast of the turn that just ended, not in its place.
+        setNotice((current) => (current ? { ...current, text: `${current.text} · ${text}` } : { tone: 'gain', text }));
+      }
+    }
     prepareTimer(null);
     setActiveCard(null);
     setDrawState('idle');
@@ -1369,7 +1414,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     onJourneyPhaseChange('position_consent');
   };
 
-  /** Pays a settled bet: the stake back and the win to the bettor, or the stake to the player. */
+  /** Pays a settled bet: the stake to the player who made it in time, or back to the bettor. */
   const settleBetStars = (
     rewards: [PlayerRewardState, PlayerRewardState],
     bet: SurpriseBet,
@@ -1378,11 +1423,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     now: number,
   ): [PlayerRewardState, PlayerRewardState] => {
     let next = rewards;
-    if (outcome.bettorGets > 0) {
-      const won = outcome.bettorGets - bet.stars;
-      next = giftStarsTo(returnStars(next, bet.bettor, bet.stars), bet.bettor, won);
-      onAddRewardEvent({ kind: 'surprise_stars', playerIndex: bet.bettor, amount: won, round: currentRound, timestamp: now });
-    }
+    if (outcome.bettorGets > 0) next = returnStars(next, bet.bettor, outcome.bettorGets);
     if (outcome.playerGets > 0) {
       next = giftStarsTo(next, player, outcome.playerGets);
       onAddRewardEvent({ kind: 'surprise_stars', playerIndex: player, amount: outcome.playerGets, round: currentRound, timestamp: now });
@@ -1514,11 +1555,13 @@ export const GameTable: React.FC<GameTableProps> = ({
       // Đặt cược: done in time (the countdown did not run out), the bettor gets twice the stake.
       const bet = extras.bet?.cardId === activeCard.id ? extras.bet : null;
       if (bet) {
-        const outcome = settleBet(bet, !(hasTimerStarted && timerSeconds === 0));
+        // In time: the countdown never ran out, whatever "+15s" or a restart did afterwards.
+        const outcome = settleBet(bet, !timedOutRef.current);
         nextRewardStates = settleBetStars(nextRewardStates, bet, outcome, performingPlayerIndex, now);
-        extrasNotes.push(outcome.bettorGets > 0
-          ? fillSurpriseText(SURPRISE_TEXT.betWonSuffix, { q: bet.bettor === 0 ? player1.name : player2.name, n: outcome.bettorGets - bet.stars })
-          : fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { p: performingPlayer.name, n: outcome.playerGets }));
+        const bettorName = bet.bettor === 0 ? player1.name : player2.name;
+        extrasNotes.push(outcome.playerGets > 0
+          ? fillSurpriseText(SURPRISE_TEXT.betWonSuffix, { p: performingPlayer.name, q: bettorName, n: outcome.playerGets })
+          : fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { q: bettorName, n: outcome.bettorGets }));
       }
       const ended = endExtrasTurn(true, nextRewardStates, performingPlayerIndex, now);
       nextRewardStates = ended.rewards;
@@ -1636,7 +1679,11 @@ export const GameTable: React.FC<GameTableProps> = ({
     else finalizeCompletedTurn(includeCardRemovalBonus, outfitsAfter);
   };
 
-  const finalizeSkippedTurn = (outfitsAfter: readonly [OutfitState, OutfitState] = outfitStates) => {
+  const finalizeSkippedTurn = (
+    outfitsAfter: readonly [OutfitState, OutfitState] = outfitStates,
+    /** A light forfeit spun in the penalty prompt: the one that costs stars is paid now, after the undo point. */
+    forfeitIndex: number | null = null,
+  ) => {
     if (completionCommittedRef.current) return;
     completionCommittedRef.current = true;
     offerUndo(null);
@@ -1651,10 +1698,11 @@ export const GameTable: React.FC<GameTableProps> = ({
       if (bet) {
         const outcome = settleBet(bet, false);
         rewards = settleBetStars(rewards, bet, outcome, performingPlayerIndex, now);
-        skipNotes.push(fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { p: performingPlayer.name, n: outcome.playerGets }));
+        skipNotes.push(fillSurpriseText(SURPRISE_TEXT.betLostSuffix, { q: bet.bettor === 0 ? player1.name : player2.name, n: outcome.bettorGets }));
       }
-      rewards = endExtrasTurn(false, rewards, performingPlayerIndex, now).rewards;
-      if (bet) onPlayerRewardsChange(rewards);
+      const paid = forfeitIndex !== null ? payForfeit(rewards, forfeitIndex, performingPlayerIndex, now) : rewards;
+      rewards = endExtrasTurn(false, paid, performingPlayerIndex, now).rewards;
+      if (bet || forfeitIndex !== null) onPlayerRewardsChange(rewards);
     }
     setNotice({ tone: 'calm', text: ['Đã bỏ qua lá này', ...skipNotes].join(' · ') });
     setClothingJourney((current) => {
@@ -1717,6 +1765,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       completionCommittedRef.current = true;
       offerUndo(unlockedCardIds.includes(activeCard.id) ? null : activeCard.id);
       recordResolution(activeCard, 'passed');
+      if (surprisesOn) setExtras((current) => passSurpriseTurn(current));
       setNotice({ tone: 'calm', text: 'Đã chuyển lượt' });
       advanceNextTurn('skipped');
       setLiveMessage(`${currentPlayer.name} đã chuyển lượt theo nội dung lá bài.`);
@@ -1751,6 +1800,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       finalizeSkippedTurn();
       return;
     }
+    pendingForfeitRef.current = null;
     setShowPenaltyPrompt(true);
   };
 
@@ -1873,6 +1923,10 @@ export const GameTable: React.FC<GameTableProps> = ({
           round: currentRound,
           timestamp: now,
         });
+      });
+      // A garment the swap replaced is gone: the clothing plan counts it as taken off (no rest card).
+      result.replaced.forEach((garment, targetIndex) => {
+        if (garment) setDynamicClothingScheduler((current) => consumeScheduledRemoval(current, targetIndex as PlayerIndex));
       });
       result.replaced.forEach((garment, targetIndex) => {
         if (!garment) return;
@@ -2182,7 +2236,11 @@ export const GameTable: React.FC<GameTableProps> = ({
       setLiveMessage(text);
       return { index: spin.index, text };
     }
-    const text = forfeitText(spin.player);
+    // The wheel's forfeit is paid at once: the spin is final.
+    const forfeit = pickForfeit(spin.player);
+    const paid = payForfeit([playerRewards[0], playerRewards[1]], forfeit.index, spin.player, Date.now());
+    if (paid[spin.player] !== playerRewards[spin.player]) onPlayerRewardsChange(paid);
+    const text = forfeit.text;
     setLiveMessage(text);
     return { index: spin.index, text };
   };
@@ -2193,25 +2251,45 @@ export const GameTable: React.FC<GameTableProps> = ({
   };
 
   /**
-   * A light forfeit for a player, fresh while some are left. The one that pays stars is picked only
-   * when the player has them, and pays at once.
+   * A light forfeit for a player, fresh while some are left (TableSnapshot.extras.forfeitsUsed, so a
+   * reload does not bring one back). The one that pays stars is picked only when the player has them;
+   * it is paid by payForfeit.
    */
-  const forfeitText = (player: PlayerIndex): string => {
+  const pickForfeit = (player: PlayerIndex): { index: number; text: string } => {
     const name = player === 0 ? player1.name : player2.name;
     const other = player === 0 ? player2.name : player1.name;
     const canPay = playerRewards[player].starBalance >= FORFEIT_PAY_STARS;
-    const used = canPay ? forfeitsUsedRef.current : [...forfeitsUsedRef.current, FORFEIT_PAY_STARS_INDEX];
+    const used = canPay ? extras.forfeitsUsed : [...extras.forfeitsUsed, FORFEIT_PAY_STARS_INDEX];
     const index = pickForfeitIndex(LIGHT_FORFEITS.length, used, Math.random);
-    forfeitsUsedRef.current = [...forfeitsUsedRef.current, index];
-    if (index === FORFEIT_PAY_STARS_INDEX) {
-      const taken = takeStars(playerRewards, player, FORFEIT_PAY_STARS);
-      if (taken) {
-        const partnerIndex: PlayerIndex = player === 0 ? 1 : 0;
-        onPlayerRewardsChange(giftStarsTo(taken, partnerIndex, FORFEIT_PAY_STARS));
-        onAddRewardEvent({ kind: 'surprise_stars', playerIndex: partnerIndex, amount: FORFEIT_PAY_STARS, round: currentRound, timestamp: Date.now() });
-      }
-    }
-    return fillSurpriseText(LIGHT_FORFEITS[index], { p: name, q: other });
+    setExtras((current) => ({ ...current, forfeitsUsed: [...current.forfeitsUsed, index] }));
+    return { index, text: fillSurpriseText(LIGHT_FORFEITS[index], { p: name, q: other }) };
+  };
+
+  /** The forfeit that costs stars: the player gives them to the partner. Other forfeits change nothing. */
+  const payForfeit = (
+    rewards: [PlayerRewardState, PlayerRewardState],
+    index: number,
+    player: PlayerIndex,
+    now: number,
+  ): [PlayerRewardState, PlayerRewardState] => {
+    if (index !== FORFEIT_PAY_STARS_INDEX) return rewards;
+    const taken = takeStars(rewards, player, FORFEIT_PAY_STARS);
+    if (!taken) return rewards;
+    const partnerIndex: PlayerIndex = player === 0 ? 1 : 0;
+    onAddRewardEvent({ kind: 'surprise_stars', playerIndex: partnerIndex, amount: FORFEIT_PAY_STARS, round: currentRound, timestamp: now });
+    return giftStarsTo(taken, partnerIndex, FORFEIT_PAY_STARS);
+  };
+
+  /** "Quay phạt nhẹ" in the penalty prompt: the words now, the stars (if any) once it is done. */
+  const handleSpinForfeit = (): string => {
+    const forfeit = pickForfeit(performingPlayerIndex);
+    pendingForfeitRef.current = forfeit.index;
+    return forfeit.text;
+  };
+  const handleForfeitDone = () => {
+    const index = pendingForfeitRef.current;
+    pendingForfeitRef.current = null;
+    finalizeSkippedTurn(outfitStates, index);
   };
 
   /** The wheel's slices, in the order of WHEEL_SLICES. */
@@ -2240,7 +2318,11 @@ export const GameTable: React.FC<GameTableProps> = ({
     setDrawError(null);
     soundEngine.playTick();
     // The removals still to come follow the new pace's card clock.
-    const nextClock = buildCardClock(progressionConfig, getGainScale(settings.gameLength, choice), getPaceBandShift(choice));
+    const nextClock = buildCardClock(
+      progressionConfig,
+      getStandardGainScale(settings.gameLength, choice, extras, surprisesOn),
+      getPaceBandShift(choice),
+    );
     setDynamicClothingScheduler((current) => retimeClothingSchedule(current, intimacyPercent, cardClock, nextClock, currentRound));
     setPace(choice);
     setNotice({ tone: choice === 'steady' ? 'calm' : 'gain', text: PACE_NOTICE[choice] });
@@ -2566,7 +2648,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             state="idle"
             deck={inPositionDeck ? 'position' : 'standard'}
             playerName={currentPlayer.name}
-            boost={!inPositionDeck
+            boost={!inPositionDeck && intimacyPercent < 100
               ? { targetName: partner.name, pending: boostPending, balance: playerRewards[currentPlayerIndex].starBalance }
               : null}
             sharedBalance={canBuyPositionDraw ? sharedStarBalance : null}
@@ -2971,6 +3053,13 @@ export const GameTable: React.FC<GameTableProps> = ({
         </View>
       )}
 
+      {scene && (
+        <RemovalStage
+          figures={scene.targets.map((index) => ({ player: index === 0 ? player1 : player2, outfit: displayOutfits[index] }))}
+          caption={scene.outfits ? scene.announcement : null}
+          onSkip={() => finishSceneRef.current?.()}
+        />
+      )}
       {showPenaltyPrompt && activeCard && (
         <PenaltyPrompt
           visible
@@ -2987,8 +3076,8 @@ export const GameTable: React.FC<GameTableProps> = ({
           onChooseGarment={handlePenaltyGarmentChoice}
           onChooseLighter={handleLighter}
           onContinueWithoutPenalty={() => finalizeSkippedTurn()}
-          onSpinForfeit={surprisesOn ? () => forfeitText(performingPlayerIndex) : undefined}
-          onForfeitDone={surprisesOn ? () => finalizeSkippedTurn() : undefined}
+          onSpinForfeit={surprisesOn ? handleSpinForfeit : undefined}
+          onForfeitDone={surprisesOn ? handleForfeitDone : undefined}
         />
       )}
       {removalRequest && (

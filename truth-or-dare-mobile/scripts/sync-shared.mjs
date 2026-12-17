@@ -29,6 +29,7 @@ const SYNCED = [
   'types.ts',
   'components/outfitGeometry.ts',
   'data/cardArtBoxes.ts',
+  'data/cardMarks.ts',
   'data/cards.ts',
   'data/eventDice.ts',
   'data/eventQuestions.ts',

@@ -366,13 +366,13 @@
   color: rgb(var(--card-accent));
 }
 
-/* Wave lines for intimate/passionate, in the colour of the level */
+/* Wave lines for intimate/passionate, in the colour of the level (strengths: data/cardMarks.ts, CARD_WAVE_STYLE) */
 .card-wave-pattern::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath d='M0 200 Q100 180 200 200 Q300 220 400 200' fill='none' stroke='rgba(255,214,150,0.06)' stroke-width='2'/%3E%3Cpath d='M0 220 Q100 200 200 220 Q300 240 400 220' fill='none' stroke='rgba(255,214,150,0.04)' stroke-width='2'/%3E%3Cpath d='M0 240 Q100 220 200 240 Q300 260 400 240' fill='none' stroke='rgba(255,214,150,0.03)' stroke-width='2'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath d='M0 200 Q100 180 200 200 Q300 220 400 200' fill='none' stroke='rgba(255,214,150,0.11)' stroke-width='2'/%3E%3Cpath d='M0 220 Q100 200 200 220 Q300 240 400 220' fill='none' stroke='rgba(255,214,150,0.08)' stroke-width='2'/%3E%3Cpath d='M0 240 Q100 220 200 240 Q300 260 400 240' fill='none' stroke='rgba(255,214,150,0.055)' stroke-width='2'/%3E%3C/svg%3E");
   background-size: 400px 400px;
   opacity: 1;
   pointer-events: none;
@@ -381,7 +381,7 @@
 
 .card-passionate.card-wave-pattern::before {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath d='M0 200 Q100 180 200 200 Q300 220 400 200' fill='none' stroke='rgba(255,140,150,0.08)' stroke-width='2'/%3E%3Cpath d='M0 220 Q100 200 200 220 Q300 240 400 220' fill='none' stroke='rgba(255,140,150,0.05)' stroke-width='2'/%3E%3Cpath d='M0 240 Q100 220 200 240 Q300 260 400 240' fill='none' stroke='rgba(255,140,150,0.04)' stroke-width='2'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath d='M0 200 Q100 180 200 200 Q300 220 400 200' fill='none' stroke='rgba(255,140,150,0.14)' stroke-width='2'/%3E%3Cpath d='M0 220 Q100 200 200 220 Q300 240 400 220' fill='none' stroke='rgba(255,140,150,0.1)' stroke-width='2'/%3E%3Cpath d='M0 240 Q100 220 200 240 Q300 260 400 240' fill='none' stroke='rgba(255,140,150,0.07)' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 /* --- POSITION DECK: midnight sapphire + champagne foil --- */
@@ -555,6 +555,88 @@
   .avatar-menu,
   .animate-float-slow,
   .input-shimmer::placeholder { animation: none; }
+}
+
+/* A Truth or a Dare at a glance (data/cardMarks.ts): a faint speech bubble or flame, low on the
+   card behind the words, and a blue line inside the edge of a Truth. */
+.card-type-mark {
+  position: absolute;
+  right: -6%;
+  bottom: -4%;
+  z-index: 0;
+  width: 58%;
+  aspect-ratio: 1;
+  color: rgb(var(--card-accent, 226, 194, 117));
+  opacity: .1;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+
+.card-type-mark path {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card-type-line {
+  position: absolute;
+  inset: 6px;
+  z-index: 0;
+  border: 1px solid rgba(125, 176, 255, .34); /* TRUTH_INNER_LINE */
+  border-radius: 11px;
+  pointer-events: none;
+}
+
+/* A Position card's family glyph (data/cardMarks.ts): champagne lines, drawn in when it opens. */
+.card-art__glyph {
+  /* The glyphs keep a margin inside their 64 box: drawn larger than a line icon to look as big. */
+  width: min(calc(var(--art-box-h) * .88), calc(var(--art-box-w) * .9));
+  height: min(calc(var(--art-box-h) * .88), calc(var(--art-box-w) * .9));
+  color: #e2c275;
+  filter: drop-shadow(0 0 calc(var(--art-box-h) * .05) rgba(226, 194, 117, .5));
+  overflow: visible;
+}
+
+.card-position-rare .card-art__glyph {
+  color: #f4e8ff;
+  filter: drop-shadow(0 0 calc(var(--art-box-h) * .05) rgba(232, 164, 140, .55));
+}
+
+.card-art__glyph path {
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.table-card__content .card-art__glyph path:not([data-fill]) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: glyph-draw .9s cubic-bezier(.22, 1, .36, 1) calc(var(--stroke-at) * 120ms + 120ms) forwards;
+}
+
+.table-card__content .card-art__glyph path[data-fill] {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glyph-spark .5s cubic-bezier(.22, 1, .36, 1) calc(var(--stroke-at) * 120ms + 520ms) forwards;
+}
+
+@keyframes glyph-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes glyph-spark {
+  from { opacity: 0; transform: scale(.3) rotate(-30deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-card__content .card-art__glyph path:not([data-fill]),
+  .table-card__content .card-art__glyph path[data-fill] {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 
 /* Card corner decorations (suit symbols) for intimate/passionate */

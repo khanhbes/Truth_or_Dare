@@ -7,7 +7,7 @@ import { LEVEL_INFO } from '../../data/cards';
 import { TIMER_EXTENSIONS, getTimerPhase } from '../../utils/cardTimer';
 import { deriveDifficultyStars, derivePositionDifficultyStars, getCardDeck } from '../../utils/progression';
 import { DURATION, EASE_IN_OUT, EASE_OUT } from '../../utils/motionTokens';
-import { CardArt, CardWords } from '../CardFace';
+import { CardArt, CardTypeMark, CardWords } from '../CardFace';
 import { useCardContentFit } from '../useCardContentFit';
 import { CardBack } from './CardBack';
 import { CardFeedbackMenu } from './CardFeedbackMenu';
@@ -156,6 +156,7 @@ export const TableCard: React.FC<TableCardProps> = ({
               <rect pathLength={1} style={{ strokeDashoffset: 1 - Math.min(1, timer.seconds / Math.max(1, timer.total)) }} />
             </svg>
           )}
+          {!isPosition && <CardTypeMark type={card.type} />}
           {!isPosition && card.level !== 'gentle' && (
             <>
               <span className="card-corner-deco top-2 left-2.5" aria-hidden="true">♠ ♥</span>

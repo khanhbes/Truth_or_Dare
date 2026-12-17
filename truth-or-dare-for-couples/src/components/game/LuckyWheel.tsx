@@ -17,6 +17,9 @@ interface LuckyWheelProps {
 const SPIN_MS = 2200;
 const COLORS = ['#7a1f3d', '#3b1a52', '#6b4a12', '#24304f'];
 
+/** How far from the centre the words sit, in the 200×200 box. */
+const LABEL_RADIUS = 67;
+
 /** One slice of the wheel as an SVG path, from the centre of a 200×200 box. */
 const slicePath = (index: number, count: number): string => {
   const start = ((index / count) * 360 - 90) * (Math.PI / 180);
@@ -38,6 +41,8 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
   }, []);
+
+  const spinTransition = reduceMotion || angle === 0 ? 'none' : `transform ${SPIN_MS}ms cubic-bezier(.17,.67,.21,1)`;
 
   const spin = () => {
     if (spinning || result) return;
@@ -69,22 +74,29 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
           className="lucky-wheel__disc"
           style={{
             transform: `rotate(${angle}deg)`,
-            transition: reduceMotion || angle === 0 ? 'none' : `transform ${SPIN_MS}ms cubic-bezier(.17,.67,.21,1)`,
+            transition: spinTransition,
           }}
         >
           {slices.map((label, index) => {
-            const middle = ((index + 0.5) / slices.length) * 360;
+            const middle = ((index + 0.5) / slices.length) * 2 * Math.PI - Math.PI / 2;
             return (
               <g key={index}>
                 <path d={slicePath(index, slices.length)} fill={COLORS[index % COLORS.length]} stroke="rgba(255,226,176,.55)" strokeWidth="1.2" />
+                {/* Each word turns back as the wheel turns, so it always reads upright. */}
                 <text
-                  x="100"
-                  y="34"
-                  transform={`rotate(${middle} 100 100)`}
+                  x={100 + LABEL_RADIUS * Math.cos(middle)}
+                  y={100 + LABEL_RADIUS * Math.sin(middle)}
                   textAnchor="middle"
+                  dominantBaseline="central"
                   className="lucky-wheel__label"
+                  style={{ transform: `rotate(${-angle}deg)`, transition: spinTransition }}
                 >
-                  {label}
+                  {label.split(' ').map((word, line, words) => (
+                    // One word a line: upright words are narrow enough for the slices at the bottom.
+                    <tspan key={line} x={100 + LABEL_RADIUS * Math.cos(middle)} dy={line === 0 ? `${-(words.length - 1) * 0.55}em` : '1.1em'}>
+                      {word}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             );

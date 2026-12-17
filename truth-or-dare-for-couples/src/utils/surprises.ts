@@ -1,11 +1,12 @@
-import type { CardItem, PlayerIndex, PlayerRewardState } from '../types';
-import { getCardDeck } from './progression';
+import type { CardItem, GameLength, GamePace, PlayerIndex, PlayerRewardState } from '../types';
+import { getCardDeck, getGainScale } from './progression';
 
 /**
  * Quà & bất ngờ (GameSettings.surprises, on unless the couple turns it off in Setup), in Cổ điển and
  * Biến tấu alike: what makes one game unlike the last.
- * - A temperament drawn at the start and never shown (calm, normal, fiery) sets how often the
- *   surprises below come, so some games warm up faster than others.
+ * - A temperament drawn at the start and never shown (calm, normal, fiery) sets how fast Tim Hồng
+ *   fills (TEMPERAMENT_GAIN_SCALE) and how often the surprises below come, so some games warm up
+ *   faster than others and run a few minutes shorter.
  * - Lá bất ngờ: now and then before SURPRISE_MAX_PERCENT Tim Hồng, a card one star above what the
  *   clothes allow, chosen only among cards that take nothing off and ask for no outfit
  *   (progression.ts, selectSurpriseJourneyCard), and only while the clothing plan has room to spare.
@@ -47,6 +48,36 @@ export const TEMPERAMENT_RATES: Readonly<Record<GameTemperament, TemperamentRate
   fiery: { surprise: 0.72, golden: 0.08, gift: 0.11 },
 };
 
+/**
+ * How fast Tim Hồng fills in a game of each temperament (the Tim Hồng deck only; the Position deck
+ * keeps its own pace): a calm game runs a few minutes longer, a fiery one a few minutes shorter.
+ * It multiplies the length and pace scale (getStandardGainScale) and is rounded to whole points per
+ * card like them. A short game keeps one speed: it needs every draw for the garments.
+ */
+export const TEMPERAMENT_GAIN_SCALE: Readonly<Record<GameTemperament, number>> = {
+  calm: 0.88,
+  normal: 1,
+  fiery: 1.15,
+};
+
+/** The temperament's Tim Hồng scale; 1 when the surprises are off. */
+export const getTemperamentGainScale = (
+  state: Pick<SurpriseState, 'temperament'> | null | undefined,
+  on: boolean,
+): number => (on && state ? TEMPERAMENT_GAIN_SCALE[state.temperament] : 1);
+
+/**
+ * How much each Tim Hồng card fills in this game: its length and pace (progression.getGainScale)
+ * and, in a game of normal length with the surprises on, its temperament. The card clock of the
+ * clothing plan uses the same.
+ */
+export const getStandardGainScale = (
+  length: GameLength | null | undefined,
+  pace: GamePace | null | undefined,
+  state: Pick<SurpriseState, 'temperament'> | null | undefined,
+  on: boolean,
+): number => getGainScale(length, pace) * getTemperamentGainScale(state, on && length !== 'short');
+
 /** Lá bất ngờ: Tim Hồng bonus for a surprise card done, on top of its stars. */
 export const SURPRISE_HEART_BONUS = 2;
 /** Surprise cards come only before this Tim Hồng %: later, many stars are the rule anyway. */
@@ -70,8 +101,9 @@ export const goldenExtraStars = (cardStars: number): number =>
   Math.max(1, Math.round(cardStars * (GOLDEN_STAR_MULTIPLIER - 1)));
 
 export const GIFT_MAX_PER_GAME = 2;
+/** Turns (in either deck) at least between two gift boxes. */
 export const GIFT_MIN_GAP = 5;
-/** The first draw a gift box may come before (1-based). */
+/** The first turn a gift box may come before (1-based, either deck). */
 export const GIFT_FIRST_DRAW = 3;
 export const GIFT_STARS = 3;
 
@@ -114,8 +146,14 @@ export interface SurpriseState {
   goldenCards: number;
   /** The card on the table is a surprise or a golden card. */
   bonus: { cardId: string; kind: BonusCardKind } | null;
+  /**
+   * Turns ended so far, in either deck (a card done, skipped or passed). The gift boxes count in
+   * turns: the Tim Hồng draws stop at the Position deck, where boxes come too.
+   */
+  turns: number;
   giftBoxes: number;
-  lastGiftDraw: number | null;
+  /** The turn (1-based) a gift box came before. */
+  lastGiftTurn: number | null;
   /** A gift box waits before the next draw (decided when the turn before ended). */
   giftDue: boolean;
   /** Tim Hồng % from which the lucky wheel waits before a draw; null once it was offered. */
@@ -125,6 +163,8 @@ export interface SurpriseState {
   bestStreak: number;
   tokens: [GiftTokens, GiftTokens];
   bet: StarBet | null;
+  /** Light forfeits met in this game (indexes of LIGHT_FORFEITS), so they do not repeat. */
+  forfeitsUsed: number[];
 }
 
 const noTokens = (): GiftTokens => ({ reroll: 0, pair: 0, pickForPartner: 0 });
@@ -145,14 +185,16 @@ export const createSurpriseState = (random: () => number = Math.random): Surpris
     lastSurpriseDraw: null,
     goldenCards: 0,
     bonus: null,
+    turns: 0,
     giftBoxes: 0,
-    lastGiftDraw: null,
+    lastGiftTurn: null,
     giftDue: false,
     wheelAt: low + Math.min(high - low, Math.floor(random() * (high - low + 1))),
     streak: 0,
     bestStreak: 0,
     tokens: [noTokens(), noTokens()],
     bet: null,
+    forfeitsUsed: [],
   };
 };
 
@@ -190,12 +232,16 @@ export const rollSurpriseDraw = (
   random: () => number = Math.random,
 ): boolean => maySurpriseDraw(state, context) && random() < TEMPERAMENT_RATES[state.temperament].surprise;
 
-/** A drawn card that may turn golden: a deck card of the Tim Hồng part, not a surprise card. */
+/**
+ * A drawn card that may turn golden: a deck card of the Tim Hồng part, not a surprise card, and not
+ * a card with a gameplay effect ("Chuyển lượt" gives no stars, so its gold would be lost).
+ */
 export const rollGoldenCard = (
   state: SurpriseState,
   card: CardItem,
   random: () => number = Math.random,
-): boolean => getCardDeck(card) !== 'position' && random() < TEMPERAMENT_RATES[state.temperament].golden;
+): boolean => getCardDeck(card) !== 'position' && !card.gameplayEffect
+  && random() < TEMPERAMENT_RATES[state.temperament].golden;
 
 /** A Tim Hồng card was dealt (a written card too): count it, and mark it when it is special. */
 export const recordSurpriseDraw = (state: SurpriseState, card: CardItem, kind: BonusCardKind | null): SurpriseState => {
@@ -232,14 +278,17 @@ export const endSurpriseTurn = (
 ): TurnEnd => {
   const streak = completed ? state.streak + 1 : 0;
   const streakReward = streak === STREAK_STARS_AT ? 'stars' : streak === STREAK_REROLL_AT ? 'reroll' : null;
-  const nextDraw = state.draws + 1;
+  const turns = state.turns + 1;
+  /** The turn the next draw opens. */
+  const nextTurn = turns + 1;
   const giftMay = state.giftBoxes < GIFT_MAX_PER_GAME
-    && nextDraw >= GIFT_FIRST_DRAW
-    && (state.lastGiftDraw === null || nextDraw - state.lastGiftDraw >= GIFT_MIN_GAP);
+    && nextTurn >= GIFT_FIRST_DRAW
+    && (state.lastGiftTurn === null || nextTurn - state.lastGiftTurn >= GIFT_MIN_GAP);
   return {
     streakReward,
     state: {
       ...state,
+      turns,
       streak,
       bestStreak: Math.max(state.bestStreak, streak),
       bonus: null,
@@ -249,13 +298,39 @@ export const endSurpriseTurn = (
   };
 };
 
+/**
+ * A "Chuyển lượt" card: the turn passes without a card done or skipped. It counts as a turn, and
+ * the chain and the gift boxes are left as they are.
+ */
+export const passSurpriseTurn = (state: SurpriseState): SurpriseState => ({
+  ...state,
+  turns: state.turns + 1,
+  bonus: null,
+  bet: null,
+});
+
 /** A gift box was opened (or left closed): it is behind the couple. */
 export const finishGiftBox = (state: SurpriseState): SurpriseState => ({
   ...state,
   giftDue: false,
   giftBoxes: state.giftBoxes + 1,
-  lastGiftDraw: state.draws + 1,
+  lastGiftTurn: state.turns + 1,
 });
+
+/**
+ * The Position deck opens: a "Chọn lá cho đối phương" not used yet has no use there, so it becomes
+ * a free "Rút 2 chọn 1" of the same player. Returns the state and how many were turned.
+ */
+export const convertTokensForPosition = (state: SurpriseState): { state: SurpriseState; converted: [number, number] } => {
+  const converted: [number, number] = [state.tokens[0].pickForPartner, state.tokens[1].pickForPartner];
+  if (converted[0] + converted[1] === 0) return { state, converted };
+  const tokens = state.tokens.map((current) => ({
+    ...current,
+    pair: current.pair + current.pickForPartner,
+    pickForPartner: 0,
+  })) as [GiftTokens, GiftTokens];
+  return { state: { ...state, tokens }, converted };
+};
 
 const STANDARD_GIFTS: readonly (readonly [GiftKind, number])[] = [['stars', 3], ['reroll', 2], ['lighter', 2], ['pick_for_partner', 2]];
 const POSITION_GIFTS: readonly (readonly [GiftKind, number])[] = [['stars', 3], ['reroll', 2], ['pair', 2]];
@@ -351,11 +426,13 @@ export const canOfferBet = (
 export const placeBet = (state: SurpriseState, bet: StarBet): SurpriseState => ({ ...state, bet });
 
 /**
- * Settles a bet: done in time, the bettor gets twice the stake back; otherwise the stake goes to
- * the player. The stake was taken from the bettor when the bet was placed (takeStars).
+ * Settles a bet: the partner puts up stars as a prize for a timed Dare done in time. Done in time,
+ * the player gets the stake; late or skipped, it goes back to the bettor. The stake was taken from
+ * the bettor when the bet was placed (takeStars), so a bet never makes stars from nothing and a
+ * skip never pays.
  */
 export const settleBet = (bet: StarBet, madeIt: boolean): { bettorGets: number; playerGets: number } =>
-  (madeIt ? { bettorGets: bet.stars * 2, playerGets: 0 } : { bettorGets: 0, playerGets: bet.stars });
+  (madeIt ? { bettorGets: 0, playerGets: bet.stars } : { bettorGets: bet.stars, playerGets: 0 });
 
 /** Takes stars from one wallet (a bet's stake); null when the wallet cannot cover it. */
 export const takeStars = (
@@ -389,6 +466,9 @@ const isTemperament = (value: unknown): value is GameTemperament => value === 'c
 const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 const drawOrNull = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : null);
 const player = (value: unknown): PlayerIndex | null => (value === 0 || value === 1 ? value : null);
+const indexes = (value: unknown): number[] => (Array.isArray(value)
+  ? value.filter((item): item is number => typeof item === 'number' && Number.isInteger(item) && item >= 0)
+  : []);
 
 const hydrateTokens = (value: unknown): GiftTokens => {
   const tokens = (value && typeof value === 'object' ? value : {}) as Partial<Record<keyof GiftTokens, unknown>>;
@@ -401,7 +481,7 @@ const hydrateTokens = (value: unknown): GiftTokens => {
  */
 export const hydrateSurpriseState = (value: unknown, usedDraws = 0, random: () => number = Math.random): SurpriseState => {
   if (!value || typeof value !== 'object') {
-    return { ...createSurpriseState(random), draws: usedDraws, wheelAt: null };
+    return { ...createSurpriseState(random), draws: usedDraws, turns: usedDraws, wheelAt: null };
   }
   const saved = value as Partial<Record<keyof SurpriseState, unknown>>;
   const bonus = saved.bonus && typeof saved.bonus === 'object' ? saved.bonus as { cardId?: unknown; kind?: unknown } : null;
@@ -416,8 +496,10 @@ export const hydrateSurpriseState = (value: unknown, usedDraws = 0, random: () =
     bonus: bonus && typeof bonus.cardId === 'string' && (bonus.kind === 'surprise' || bonus.kind === 'golden')
       ? { cardId: bonus.cardId, kind: bonus.kind }
       : null,
+    // Saved before 17/12: the turns were the Tim Hồng draws, and the last box was counted in them.
+    turns: saved.turns === undefined ? count(saved.draws) : count(saved.turns),
     giftBoxes: count(saved.giftBoxes),
-    lastGiftDraw: drawOrNull(saved.lastGiftDraw),
+    lastGiftTurn: drawOrNull(saved.lastGiftTurn ?? (saved as { lastGiftDraw?: unknown }).lastGiftDraw),
     giftDue: saved.giftDue === true,
     wheelAt: typeof saved.wheelAt === 'number' && saved.wheelAt >= 0 && saved.wheelAt <= 100 ? saved.wheelAt : null,
     streak: count(saved.streak),
@@ -426,5 +508,6 @@ export const hydrateSurpriseState = (value: unknown, usedDraws = 0, random: () =
     bet: bet && typeof bet.cardId === 'string' && player(bet.bettor) !== null && count(bet.stars) > 0
       ? { cardId: bet.cardId, bettor: player(bet.bettor) as PlayerIndex, stars: count(bet.stars) }
       : null,
+    forfeitsUsed: indexes(saved.forfeitsUsed),
   };
 };

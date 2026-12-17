@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CARD_ART_BOXES, CARD_IMAGE_BOXES } from '../data/cardArtBoxes';
+import { INITIAL_CARDS } from '../data/cards';
+import { POSITION_GLYPHS, TYPE_MARKS, positionGlyphFor } from '../data/cardMarks';
 import {
   CARD_ART_FILL,
   CARD_EMBLEM_SHARE,
@@ -87,6 +89,33 @@ test('what a card shows: its picture, a couple picture, the emblem for Position 
   assert.deepEqual(pickCardArt({ ...base, icon: 'flame' }, iconFor, isArt, isIcon), { kind: 'icon', name: 'flame' });
   assert.deepEqual(pickCardArt({ ...base, deck: 'position', icon: 'flame' }, iconFor, isArt, isIcon), { kind: 'emblem' });
   assert.deepEqual(pickCardArt(base, iconFor, isArt, isIcon), { kind: 'icon', name: 'heart' });
+});
+
+test('a Position card without a picture shows the glyph of its family; Have Sex keeps the gold ✦', () => {
+  const iconFor = () => '';
+  const no = () => false;
+  const position = (family: string, customLabel?: string) => ({
+    content: 'x', deck: 'position' as const,
+    position: { family, customLabel, recipient: 'both', orderGroup: 1, rarity: 'luxury', difficultyStars: 3 },
+  }) as never;
+  assert.deepEqual(pickCardArt(position('oral'), iconFor, no, no), { kind: 'emblem', glyph: 'together' });
+  assert.deepEqual(pickCardArt(position('blowjob'), iconFor, no, no), { kind: 'emblem', glyph: 'giving' });
+  assert.deepEqual(pickCardArt(position('handjob'), iconFor, no, no), { kind: 'emblem', glyph: 'touch' });
+  assert.deepEqual(pickCardArt(position('have_sex'), iconFor, no, no), { kind: 'emblem' });
+  assert.equal(positionGlyphFor(position('other', 'Massage')), 'massage');
+  assert.equal(positionGlyphFor(position('other', 'Ôm sát')), 'embrace');
+  assert.equal(positionGlyphFor(position('other', 'Nhịp đôi')), 'rhythm_pair');
+  assert.equal(positionGlyphFor(position('other', 'Dẫn nhịp')), 'rhythm');
+  assert.equal(positionGlyphFor(position('other', 'Kết nối sâu')), 'connect_deep');
+  assert.equal(positionGlyphFor(position('other', 'Kết nối')), 'connect');
+  assert.equal(positionGlyphFor(position('other', 'Tên lạ do Admin đặt')), 'constellation');
+  // Every built-in Position card that is not Have Sex gets a glyph, and every glyph draws something.
+  for (const card of INITIAL_CARDS.filter((item) => item.position && item.position.family !== 'have_sex')) {
+    assert.ok(positionGlyphFor(card), card.id);
+  }
+  for (const strokes of [...Object.values(POSITION_GLYPHS), ...Object.values(TYPE_MARKS)]) {
+    assert.ok(strokes.length > 0 && strokes.every((stroke) => /^M[-\d.]+ [-\d.]+/.test(stroke.d)));
+  }
 });
 
 test('every picture of the catalog and every bundled picture has a measured box', () => {

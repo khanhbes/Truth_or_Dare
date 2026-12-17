@@ -62,7 +62,7 @@ const pressed = ({ pressed: down }: { pressed: boolean }) => (down ? { opacity: 
 
 /* ─────────────── Shared pieces ─────────────── */
 
-const AVATAR_OPTIONS = ['👨‍💼', '👩‍💼', '👑', '💖', '🔥', '🍷', '🌹', '🦋'];
+const AVATAR_OPTIONS = ['🐻', '🐰', '👑', '💖', '🔥', '🍷', '🌹', '🦋'];
 
 const AvatarPicker: React.FC<{
   value: string; onChange: (avatar: string) => void; tone: 'rose' | 'amber'; playerLabel: string; testID: string;

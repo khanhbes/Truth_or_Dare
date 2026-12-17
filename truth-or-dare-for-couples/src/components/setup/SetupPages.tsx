@@ -84,7 +84,7 @@ const LEVEL_TONE: Record<CardLevel, { selected: string; check: string; dot: stri
   },
 };
 
-const AVATAR_OPTIONS = ['👨‍💼', '👩‍💼', '👑', '💖', '🔥', '🍷', '🌹', '🦋'];
+const AVATAR_OPTIONS = ['🐻', '🐰', '👑', '💖', '🔥', '🍷', '🌹', '🦋'];
 
 interface AvatarPickerProps {
   value: string;

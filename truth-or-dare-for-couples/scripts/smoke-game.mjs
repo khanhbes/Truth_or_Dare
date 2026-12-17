@@ -10,7 +10,9 @@
 //
 // Fails (exit code 1) on runtime errors, a game that gets stuck, sideways
 // scrolling, a button that something else covers, and (at or above --min-fit) a
-// main button outside the window or a card that moves between states.
+// main button outside the window or a card that moves between states. It also checks rules it can
+// see: no "Tăng khó" at full Tim Hồng, no way back from a spun forfeit, and (once a game, on a bet
+// card) a bet lost when the countdown ran out even after "+15s".
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -128,27 +130,33 @@ const READ_STATE = `(() => {
   if (state === 'answer' && main && main.dataset.action === 'start-timer') state = 'answer-timer';
   const inPosition = root && (root.dataset.phase === 'position' || root.dataset.phase === 'final');
   const percent = [...document.querySelectorAll('[role="progressbar"]')].filter(visible).pop();
-  // A button is covered when something else would get the click in its middle.
-  const isCovered = (button) => {
+  // A button is covered when something else would get the click in its middle: what that is.
+  const coveredBy = (button) => {
+    // It takes no taps at the moment (a card on its way out): nothing to cover.
+    if (getComputedStyle(button).pointerEvents === 'none') return '';
     const r = button.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return '';
     for (let box = button.parentElement; box; box = box.parentElement) {
       if (getComputedStyle(box).overflow === 'visible') continue;
       const c = box.getBoundingClientRect();
-      if (x < c.left || x > c.right || y < c.top || y > c.bottom) return false;
+      if (x < c.left || x > c.right || y < c.top || y > c.bottom) return '';
     }
     const hit = document.elementFromPoint(x, y);
-    if (!hit || button.contains(hit)) return false;
+    if (!hit || button.contains(hit)) return '';
     // Under the sticky footer of its own scrolling sheet: scrolling brings it out, so it is reachable.
     let sticky = null;
     for (let node = hit; node && !sticky; node = node.parentElement) if (getComputedStyle(node).position === 'sticky') sticky = node;
     let scroller = button.parentElement;
     while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) scroller = scroller.parentElement;
-    return !(sticky && scroller && scroller.contains(sticky));
+    if (sticky && scroller && scroller.contains(sticky)) return '';
+    const named = hit.closest('[class]') || hit;
+    return named.tagName.toLowerCase() + '.' + (named.getAttribute('class') || '').trim().split(/\\s+/)[0];
   };
   const scope = dialog || root;
-  const covered = scope ? [...scope.querySelectorAll('button')].filter(visible).filter((b) => !b.disabled && isCovered(b)) : [];
+  const covered = scope
+    ? [...scope.querySelectorAll('button')].filter(visible).filter((b) => !b.disabled).map((b) => ({ name: label(b).slice(0, 40), by: coveredBy(b) })).filter((c) => c.by)
+    : [];
   return {
     state: (inPosition && ['idle', 'hidden', 'moving'].includes(state) ? 'position-' : '') + state,
     main: box(main),
@@ -160,7 +168,13 @@ const READ_STATE = `(() => {
     overflowY: document.documentElement.scrollHeight - innerHeight,
     dialogText: dialog ? dialog.innerText.replace(/\\s+/g, ' ').slice(0, 120) : null,
     percent: percent ? percent.getAttribute('aria-valuenow') : null,
-    covered: covered.map((b) => label(b).slice(0, 40)),
+    covered,
+    // Rule checks (GAMEPLAY_VA_LOGIC.md 4.2e, 7): read by checkRules.
+    inPosition: Boolean(inPosition),
+    boostTile: [...document.querySelectorAll('[data-action="boost"]')].some(visible),
+    forfeitOpen: Boolean(dialog && dialog.querySelector('[data-action="forfeit-done"]')),
+    backOnForfeit: Boolean(dialog && dialog.querySelector('[data-action="forfeit-done"]')
+      && [...dialog.querySelectorAll('button')].filter(visible).some((b) => (b.getAttribute('aria-label') || b.textContent || '').includes('Quay lại lá bài'))),
   };
 })()`;
 
@@ -202,6 +216,10 @@ const ACT = (roll, skipRate) => `(() => {
     if (closing) return press(closing, 'closing');
     const family = oneOf('family');
     if (family) return press(family, 'family');
+    const forfeitDone = action('forfeit-done');
+    if (forfeitDone) return press(forfeitDone, 'forfeit-done');
+    const forfeit = chance(97) < 0.35 ? action('penalty-forfeit') : null;
+    if (forfeit) return press(forfeit, 'penalty-forfeit');
     const penalty = action('penalty-garment');
     const free = chance(89) < 0.25 && action('penalty-lighter') || action('penalty-none');
     const next = (${roll} * 997) % 1 < 0.5 ? (penalty || free) : (free || penalty);
@@ -217,7 +235,7 @@ const ACT = (roll, skipRate) => `(() => {
   for (const [name, rate, salt] of [
     ['undo', 0.08, 31], ['hide', 0.02, 53], ['lighter', 0.06, 97], ['reroll', 0.08, 101],
     ['pair', 0.3, 211], ['family-open', 0.15, 307], ['event-skip', 0.15, 401], ['extend-15', 0.1, 503],
-    ['dice-skip', 0.15, 409],
+    ['dice-skip', 0.15, 409], ['gift-later', 0.1, 601], ['wheel-skip', 0.1, 607], ['bet-1', 0.25, 613],
   ]) {
     const button = action(name);
     if (button && chance(salt) < rate) return press(button, name);
@@ -247,7 +265,7 @@ const ACT = (roll, skipRate) => `(() => {
   if (paces.length) return press(paces[Math.floor(chance(709) * paces.length)], 'pace');
   for (const name of [
     'pair-open', 'pair-choose', 'event-start', 'match-ready', 'match-answer', 'event-done', 'dice-start', 'dice-done',
-    'reveal', 'start-timer', 'complete', 'choose-dare', 'choose-truth', 'agree', 'draw',
+    'gift-open', 'gift-take', 'wheel-spin', 'wheel-done', 'reveal', 'start-timer', 'complete', 'choose-dare', 'choose-truth', 'agree', 'draw',
   ]) {
     const button = oneOf(name);
     if (button) return press(button, name);
@@ -308,7 +326,7 @@ const runGame = async (browser, width, height, gameNumber) => {
   }
 
   const label = `${width}x${height}#${gameNumber}`;
-  const report = { label, draws: 0, skips: 0, finished: false, states: {}, extras: {}, offscreen: [], covered: [], overflowX: 0, overflowY: 0, cardTop: [], errors, log: [] };
+  const report = { label, draws: 0, skips: 0, finished: false, states: {}, extras: {}, offscreen: [], covered: [], overflowX: 0, overflowY: 0, cardTop: [], errors, log: [], problems: [] };
   const shot = async (name) => {
     if (!SHOTS) return;
     const { result } = await send('Page.captureScreenshot', { format: 'png' });
@@ -394,6 +412,7 @@ const runGame = async (browser, width, height, gameNumber) => {
   };
 
   let stuck = 0;
+  const problemShots = new Set();
   const recordState = async (view) => {
     const seen = report.states[view.state] ?? { count: 0, cardTop: [], mainBottom: 0, panelGap: 0 };
     seen.count += 1;
@@ -411,10 +430,64 @@ const runGame = async (browser, width, height, gameNumber) => {
     report.states[view.state] = seen;
     report.overflowX = Math.max(report.overflowX, view.overflowX);
     report.overflowY = Math.max(report.overflowY, view.overflowY);
-    for (const name of view.covered) report.covered.push(`${view.state}: "${name}" is covered by something else`);
+    for (const { name, by } of view.covered) report.covered.push(`${view.state}: "${name}" is covered by ${by}`);
     if (view.main && view.main.bottom > view.innerH) {
       report.offscreen.push(`${view.state}: "${view.mainLabel}" ends at ${view.main.bottom}, window is ${view.innerH}`);
     }
+    // The first time a state shows a problem, a picture of it.
+    if ((view.covered.length || (view.main && view.main.bottom > view.innerH)) && !problemShots.has(view.state)) {
+      problemShots.add(view.state);
+      await shot(`problem-${view.state}`);
+    }
+  };
+
+  /**
+   * The rules a bot can see (17/12): no "Tăng khó" once Tim Hồng is full, no way back from a spun
+   * forfeit, and a bet lost once the countdown ran out, whatever "+15s" does after.
+   */
+  report.rules = { boostAtFull: 0, forfeitLocked: 0, positionGifts: 0, betTimedOut: null };
+  let betProbe = 'none';
+  let betProbeSteps = 0;
+  const pressKey = async (key, code) => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: 27 });
+  };
+  const checkRules = async (view) => {
+    if (view.state === 'idle' && Number(view.percent) >= 100) {
+      report.rules.boostAtFull += 1;
+      if (view.boostTile) report.problems.push('"Tăng khó" is offered with Tim Hồng full');
+    }
+    if (view.state === 'gift' && view.inPosition) report.rules.positionGifts += 1;
+    if (view.forfeitOpen) {
+      if (view.backOnForfeit) report.problems.push('a spun forfeit still offers "Quay lại lá bài"');
+      await pressKey('Escape', 'Escape');
+      await sleep(400);
+      const after = await evaluate(READ_STATE);
+      if (!after.forfeitOpen) report.problems.push('Escape closed a spun forfeit');
+      else report.rules.forfeitLocked += 1;
+    }
+  };
+  /** Once a game: a bet card whose countdown runs out, then "+15s" and done: the bettor gets the stake back. */
+  const probeBet = async () => {
+    betProbe = 'running';
+    if (!(await waitForAction('start-timer', 3000)) || !(await pressAction('start-timer'))) { betProbe = 'none'; return; }
+    const deadline = Date.now() + 400_000;
+    while (Date.now() < deadline) {
+      if (await evaluate(`(document.body.textContent || '').includes('Hết giờ.')`)) break;
+      await sleep(1000);
+    }
+    await sleep(500);
+    await pressAction('extend-15');
+    await sleep(600);
+    await pressAction('complete');
+    betProbe = 'settling';
+    betProbeSteps = 0;
+  };
+  const readBetToast = async () => {
+    const text = await evaluate(`(document.body.textContent || '')`);
+    if (/lấy lại \d+★ cược/.test(text)) { report.rules.betTimedOut = 'stake back to the bettor'; betProbe = 'done'; }
+    else if (/làm kịp \+\d+★/.test(text)) { report.rules.betTimedOut = 'PAID'; report.problems.push('a bet was paid after the countdown ran out and "+15s"'); betProbe = 'done'; }
+    else if ((betProbeSteps += 1) > 12) { report.rules.betTimedOut = 'no toast seen'; betProbe = 'done'; }
   };
 
   if (await enterGame()) {
@@ -434,6 +507,8 @@ const runGame = async (browser, width, height, gameNumber) => {
       const settled = await evaluate(READ_STATE);
       if (settled.state !== view.state) continue;
       await recordState(settled);
+      await checkRules(settled);
+      if (betProbe === 'settling') await readBetToast();
       // Rounded down: "1.0000" would point past the end of a list.
       const result = await evaluate(ACT((Math.floor(random() * 10_000) / 10_000).toFixed(4), SKIP_RATE));
       if (result.startsWith('NONE')) {
@@ -445,8 +520,9 @@ const runGame = async (browser, width, height, gameNumber) => {
       if (process.env.SMOKE_VERBOSE) report.log.push(`${settled.state} ${settled.percent ?? ''}% ${result}`);
       if (result.startsWith('draw')) report.draws += 1;
       if (result.startsWith('skip')) report.skips += 1;
+      if (result.startsWith('bet-1') && betProbe === 'none') { await probeBet(); continue; }
       const name = result.split(' ')[0];
-      if (['undo', 'hide', 'lighter', 'reroll', 'pair', 'family', 'event-start', 'event-skip', 'extend-15', 'closing'].includes(name)) {
+      if (['undo', 'hide', 'lighter', 'reroll', 'pair', 'family', 'event-start', 'event-skip', 'extend-15', 'closing', 'penalty-forfeit', 'bet-1'].includes(name)) {
         report.extras[name] = (report.extras[name] ?? 0) + 1;
       }
       stuck = 0;
@@ -468,7 +544,7 @@ await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () 
     } catch (error) {
       reports.push({
         label: `${width}x${height}#${game}`, draws: 0, skips: 0, finished: false, states: {}, extras: {},
-        offscreen: [], covered: [], overflowX: 0, overflowY: 0, cardTop: [], errors: [`driver: ${error.message}`], log: [],
+        offscreen: [], covered: [], overflowX: 0, overflowY: 0, cardTop: [], errors: [`driver: ${error.message}`], log: [], problems: [],
       });
     }
   }
@@ -485,6 +561,7 @@ for (const report of reports) {
     ...(mustFit ? offscreen : []),
     ...(mustFit && report.cardTop.length && report.cardTop[1] - report.cardTop[0] > 1 ? [`card moves between ${report.cardTop.join(' and ')}`] : []),
     ...(report.overflowX > 1 ? [`page scrolls sideways by ${report.overflowX}px`] : []),
+    ...new Set(report.problems),
   ];
   failed ||= problems.length > 0;
   console.log(`\n== ${report.label}: ${report.finished ? 'finished' : 'NOT FINISHED'} · ${report.draws} draws · ${report.skips} skips · page taller than window by ${report.overflowY}px · frames ${JSON.stringify(report.frames)}`);
@@ -492,6 +569,7 @@ for (const report of reports) {
     console.log(`   ${state.padEnd(22)} x${String(info.count).padEnd(3)} card ${info.cardSize ?? '-'} top ${info.cardTop.join('–') || '-'} · main ends ${info.mainBottom || '-'} · panels ${info.panelTop ?? '-'}`);
   }
   if (Object.keys(report.extras).length) console.log(`   extras ${JSON.stringify(report.extras)}`);
+  if (report.rules) console.log(`   rules ${JSON.stringify(report.rules)}`);
   if (!mustFit && offscreen.length) console.log(`   (not required to fit) ${offscreen.length} button positions below the window`);
   for (const line of [...report.log, ...problems.map((problem) => `PROBLEM ${problem}`)]) console.log(`   ${line}`);
 }
