@@ -128,7 +128,7 @@
       "app": [
         "components/game/GameHeader.tsx"
       ],
-      "webHash": "b14def1b746506ae"
+      "webHash": "dab9e80726f7a37d"
     },
     "components/game/PairChoice.tsx": {
       "app": [
@@ -374,7 +374,7 @@
       "app": [
         "components/game/LuckyWheel.tsx"
       ],
-      "webHash": "3e4908f7574d0743"
+      "webHash": "80310d9f77db304b"
     },
     "components/game/StarBet.tsx": {
       "app": [

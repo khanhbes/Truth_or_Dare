@@ -2095,6 +2095,12 @@ html[data-dialog-open] .game-header *::after {
   .pair-card {
     --art-fixed-h: 3.5rem;
   }
+
+  /* Vòng quay on a phone: the wheel leaves the room of its title, the result and "Xong" (about
+     17.5rem) out of the card's room and its buttons. */
+  .lucky-wheel {
+    width: min(15rem, 62vw, calc(var(--card-h) + var(--action-h) - 17.5rem));
+  }
 }
 
 @media (max-width: 390px) {
@@ -2114,6 +2120,67 @@ html[data-dialog-open] .game-header *::after {
 
   .player-panel--mobile .outfit-figure {
     width: 4.2rem;
+  }
+
+  /* Event turns, the check-in and the gate of the Position deck: tighter, so their foot stays on
+     a 360×800 screen. */
+  .table-panel {
+    padding: .9rem;
+  }
+
+  .table-panel__seal {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .pace-check__options {
+    margin-top: .85rem;
+  }
+
+  .pace-check__option {
+    min-height: 3.6rem;
+  }
+
+  /* The answers of "Đoán ý nhau", as on short phones: long answers kept "Chơi tiếp" 4px low. */
+  .match-result {
+    margin-top: .6rem;
+  }
+
+  .match-result > li {
+    padding-block: .5rem;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  /* Rút 2 chọn 1 on a phone held upright: both cards in the room of the card and its buttons,
+     one above the other, without their picture; long words scroll inside their card and "Chọn lá
+     này" stays at its foot. The page does not scroll. A narrow phone held sideways keeps the
+     sideways layout (below). */
+  .game-stage__center > .table-span:has(> .pair-choice) {
+    height: calc(var(--card-h) + var(--action-h) + var(--table-gap));
+  }
+
+  .pair-choice {
+    height: 100%;
+    gap: .5rem;
+  }
+
+  .pair-choice__cards {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .pair-card {
+    gap: .4rem;
+    padding: .6rem .75rem .6rem;
+  }
+
+  .pair-card .card-art {
+    display: none;
+  }
+
+  .pair-card__choose {
+    min-height: 2.75rem;
   }
 }
 

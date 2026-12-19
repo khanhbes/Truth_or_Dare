@@ -74,8 +74,12 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
   } else if (art.glyph) {
     // The line glyph of the card's family (shared/data/cardMarks.ts), as on the web.
     // The glyphs keep a margin inside their 64 box: drawn larger than a line icon to look as big (as on the web).
+    // The app's picture boxes are smaller, so the drawing is framed close (GLYPH_CROP): it fills
+    // more of the same box.
     const size = Math.round(Math.min(height * 0.88, width * 0.9));
-    const glyph = <GlyphSvg strokes={POSITION_GLYPHS[art.glyph]} size={size} color={color ?? getCardIconColor(card)} />;
+    const glyph = (
+      <GlyphSvg strokes={POSITION_GLYPHS[art.glyph]} size={size} color={color ?? getCardIconColor(card)} viewBox={GLYPH_CROP} />
+    );
     drawing = animate ? <Animated.View entering={ZoomIn.duration(520)}>{glyph}</Animated.View> : glyph;
   } else {
     const size = Math.round(height * CARD_EMBLEM_SHARE);
@@ -94,14 +98,18 @@ export const CardArt: React.FC<{ card: CardItem; width: number; height: number; 
   );
 };
 
-/** A line glyph of shared/data/cardMarks.ts, drawn in its 64 × 64 box at `size`. */
-const GlyphSvg: React.FC<{ strokes: readonly GlyphStroke[]; size: number; color: string; strokeWidth?: number }> = ({
+/** The middle of the 64 × 64 box that holds every family glyph with its line width (the farthest, touch, ends 29.1 from the middle with its round line end). */
+const GLYPH_CROP = '2.5 2.5 59 59';
+
+/** A line glyph of shared/data/cardMarks.ts, drawn in its 64 × 64 box (or `viewBox`) at `size`. */
+const GlyphSvg: React.FC<{ strokes: readonly GlyphStroke[]; size: number; color: string; strokeWidth?: number; viewBox?: string }> = ({
   strokes,
   size,
   color,
   strokeWidth = 2.2,
+  viewBox = '0 0 64 64',
 }) => (
-  <Svg width={size} height={size} viewBox="0 0 64 64">
+  <Svg width={size} height={size} viewBox={viewBox}>
     {strokes.map((stroke, index) => (
       <Path
         key={index}

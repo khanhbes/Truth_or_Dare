@@ -229,7 +229,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         <span className="game-header__avatar" data-player={playerIndex} aria-hidden="true">{player.avatar}</span>
         <div className="min-w-0">
           <p className="game-header__name truncate font-serif-romantic text-lg font-bold leading-tight text-white">{player.name}</p>
-          <p className="text-xs text-neutral-300">
+          {/* One line: on a 360px phone "· 🔥 12" wrapped and pushed the card down. */}
+          <p className="truncate text-xs text-neutral-300">
             Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}
             {/* Chuỗi lửa (utils/surprises.ts): cards done in a row, from two on. */}
             {streak >= 2 && (

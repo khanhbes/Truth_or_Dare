@@ -325,7 +325,7 @@ Chủ dự án báo bốn điều khi chơi trên web: chữ giải thích trong
   - Khung sự kiện, khung nửa chặng và khung đồng ý Bộ Tư thế chừa 2,75rem phía trên cho dải thông báo ("+4% · Hoàn tác"). Riêng điện thoại thấp thì không chừa, để nút chính của khung vẫn trong màn; khi đó dải thông báo dời lên dòng cuối của hai ô người chơi thay vì đè tiêu đề khung.
   - Lá hẹp dưới 15,5rem: đồng hồ giữ "+15s" và nút dừng, bỏ "+30s", để số giây không nằm dưới nút. App làm theo bề rộng lá (dưới 248px); lá dưới 280px bỏ chữ "Thời gian" như web.
   - Thiết lập: ô tên đang gõ có `scroll-margin-bottom: 6.5rem`, nên khi bàn phím thu nhỏ cửa sổ, ô được cuộn lên trên nút "Tiếp". Dưới 380px, thanh bước bỏ lề ngang của nút và khép chữ một chút, nên "Người chơi" không còn bị cắt thành "Người c…".
-  - Rút 2 chọn 1 trên điện thoại: hai lá vẫn xếp dọc (nội dung lá Tư thế dài); lá thứ hai ló ở mép dưới, cuộn xuống là thấy.
+  - Rút 2 chọn 1 trên điện thoại: hai lá xếp dọc trong đúng chỗ của lá bài và hàng nút, không có tranh (chip vẫn ghi loại lá). Chữ dài cuộn trong lá, nút "Chọn lá này" luôn ở chân lá, và trang không phải cuộn (từ 19/12; trước đây lá thứ hai nằm dưới mép màn, trang dài thêm 144–277px).
   - Điện thoại rất thấp (cao tới 700px): các khung bỏ con dấu trang trí ở đầu (lúc khung mở, dải thông báo cũng che chỗ đó), lựa chọn nhịp thấp 3,5rem, Rút 2 chọn 1 bỏ icon loại lá (chip đã ghi; hình minh hoạ riêng thì giữ), kết quả Đoán ý nhau xếp sát hơn. Nhờ vậy ở 360×640 dòng "Nghe 'Dừng' là dừng ngay.", cả 3 lựa chọn nhịp, nút "Chọn lá này" của lá đầu và nút "Chơi tiếp" sau Đoán ý nằm trong màn (trước: thò dưới mép 3–47px).
   - Dải thông báo: thông báo cũ mờ đi ngay tại chỗ thông báo mới (hai thông báo chung một ô lưới). Trước đây thông báo cũ còn chiếm chỗ trong lúc mờ, đẩy thông báo mới thành cột hẹp ở mép phải. Dưới 480px, "Lá mới" chỉ còn icon (trình đọc màn hình vẫn đọc), nên thông báo tối đa 2 dòng thay vì 3.
   - Chip "+N%" ở thanh đầu (web) có nền đặc và viền cùng màu thanh đầu: trên điện thoại chip che gọn đuôi dòng gợi ý trong 1,6 giây, không lẫn vào chữ. App đặt chip ngay trong dòng nên không đè.
@@ -469,7 +469,13 @@ Chủ dự án yêu cầu đánh giá hiệu ứng và thiết kế ngày 17/12,
 - **Lúc cởi đồ** (`RemovalStage`): trên điện thoại (web dọc, và mọi màn của app), hình nhân từ bảng nhỏ phóng ra giữa màn trên nền tối. Món đồ rơi đi, dòng "Anh đã bỏ áo, còn 3 món." hiện ra, rồi hình nhân thu về. Cả cảnh khoảng 1,3 giây như trước (`TABLE_TIMING.spotlight + garmentOff`). Chạm vào là xong ngay. Hai người cùng cởi, hoặc đổi đồ, thì hiện cả hai hình. Màn máy tính giữ cách cũ: ánh sáng chiếu vào bảng bên cạnh. Ở chế độ giảm chuyển động thì bỏ qua cả cảnh, như trước.
 - **Trang phục và hình đại diện mặc định**: áo thun mặc định của Anh chuyển sang xanh ngọc `#2A9D8F`, để hai hình nhân khác nhau ngay. Ván và trang phục đã lưu giữ nguyên màu của mình. Hình đại diện mặc định là 🐻 và 🐰, thay cho 👨‍💼 và 👩‍💼. Hai hình cũ không còn trong danh sách chọn; bản lưu có hai hình đó được đổi sang hình mặc định mới (`hydratePlayer`).
 - **Thông báo trên điện thoại dọc**: dòng báo nằm ở khe dưới hai bảng nhân vật, chân dòng chỉ chạm mép trên của bộ bài 0,5rem, chữ 13px. Dòng dài thì cao dần lên phía bảng nhân vật. Trước đây nó che khoảng 40px đầu bộ bài. Trên khung sự kiện, dòng báo giữ chỗ cũ.
-- Việc có từ trước 17/12, chưa sửa: trên web ở 390×844, màn "Rút 2 chọn 1" cao hơn cửa sổ khoảng 100–170px, và vòng quay khoảng 9px. Bản đã commit `ff4c12d` cũng vậy.
+- **Vừa màn điện thoại (19/12, web)**. Bot đo ở 390×844 và 360×800: trang không còn dài hơn cửa sổ ở trạng thái nào (trước: Rút 2 chọn 1 144–277px, vòng quay 9–38px, nửa chặng 46px, sự kiện 17px, đồng ý Bộ Tư thế 7px).
+  - Rút 2 chọn 1: xem mục 3.2 (điện thoại).
+  - Vòng quay: "Bỏ qua" và "Quay" chung một hàng (như app). Vòng quay nhỏ lại theo chỗ còn lại: `min(15rem, 62vw, chỗ của lá và nút − 17,5rem)`, nên dòng kết quả và "Xong" vẫn trong màn.
+  - Rộng tới 390px: các khung có lề 0,9rem, con dấu 2,75rem, lựa chọn nhịp cao 3,6rem, kết quả Đoán ý nhau xếp sát như điện thoại thấp.
+  - Dòng "Lượt 20 · 🔥 12" ở thanh đầu luôn một dòng (web và app). Ở 360px nó từng xuống dòng và đẩy lá bài xuống 8px.
+  - App: biểu tượng Tư thế vẽ trong khung sát hình hơn (`GLYPH_CROP`, phần giữa 59/64 của ô), nên to hơn khoảng 8% trên lá có chữ dài.
+  - Bot (`smoke-game.mjs`) giờ ghi trang dài thêm bao nhiêu ở từng trạng thái (`page +Npx`), chụp `problem-<trạng thái>.png` khi có, và gọi lúc hai lá đã mở là `pair-cards`.
 
 ---
 
@@ -904,7 +910,7 @@ npm run dev:cloud            # Chạy đầy đủ Pages Functions tại http://
 npm run lint                 # Kiểm tra TypeScript (tsc --noEmit)
 npm test                     # Chạy toàn bộ 45 bộ unit/integration test (kể cả drawAudit, gameSession, gameEvents, gameJournal, unlockSync, loginGuard, accountSafety, playMetrics, legalText, cardFace, contentFixes, surprises)
 npm run smoke:game           # Chơi tự động ván thật trong Chrome: lỗi runtime, kẹt ván, nút ra ngoài màn hình, nút bị che, lá xê dịch
-                             # bot mở hộp quà, quay vòng quay, thỉnh thoảng cược; với --shots, lần đầu một trạng thái có lỗi thì chụp thêm problem-<trạng thái>.png
+                             # bot mở hộp quà, quay vòng quay, thỉnh thoảng cược; mỗi trạng thái ghi "page +Npx" nếu trang dài hơn cửa sổ; với --shots, lần đầu một trạng thái có lỗi hay dài hơn cửa sổ thì chụp thêm problem-<trạng thái>.png
 node scripts/smoke-game.mjs --sizes 844x390,740x360,932x430,667x375 --min-fit 640x330   # điện thoại xoay ngang (3.3)
 npx tsx scripts/simulate-journey.ts --runs=600    # Mô phỏng Monte Carlo cả ván: nhịp, thời lượng, sự kiện, tiêu sao
 #   thêm --length=short --pace=slower|hotter --keep-underwear --exclude=oral,blowjob,handjob,other để thử lựa chọn của cặp đôi

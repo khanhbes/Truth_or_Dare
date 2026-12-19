@@ -105,9 +105,9 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({ slices, reduceMotion, on
         </svg>
       </div>
       {result && <p role="status" data-field="wheel" className="mx-auto mt-3 max-w-sm text-base font-semibold text-amber-100">{result}</p>}
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         {result ? (
-          <button type="button" data-action="wheel-done" data-main-action onClick={onDone} className={`${BUTTON_PRIMARY} sm:col-span-2`}>
+          <button type="button" data-action="wheel-done" data-main-action onClick={onDone} className={`${BUTTON_PRIMARY} col-span-2`}>
             {SURPRISE_TEXT.wheelDone}
           </button>
         ) : (

@@ -229,7 +229,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         <Text style={styles.avatar}>{player.avatar}</Text>
         <View style={styles.turnText}>
           <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
-          <Text style={[styles.round, small(12)]}>
+          <Text style={[styles.round, small(12)]} numberOfLines={1}>
             Lượt {round}{targetRounds ? ` / ${targetRounds}` : ''}
             {/* Chuỗi lửa (utils/surprises.ts): cards done in a row, from two on. */}
             {streak >= 2 && (

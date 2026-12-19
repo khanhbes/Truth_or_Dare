@@ -158,7 +158,8 @@ const READ_STATE = `(() => {
     ? [...scope.querySelectorAll('button')].filter(visible).filter((b) => !b.disabled).map((b) => ({ name: label(b).slice(0, 40), by: coveredBy(b) })).filter((c) => c.by)
     : [];
   return {
-    state: (inPosition && ['idle', 'hidden', 'moving'].includes(state) ? 'position-' : '') + state,
+    state: (inPosition && ['idle', 'hidden', 'moving'].includes(state) ? 'position-' : '') + state
+      + (state === 'pair' && root && root.querySelector('.pair-choice') ? '-cards' : ''),
     main: box(main),
     mainLabel: main ? label(main).slice(0, 40) : null,
     card: box(slot),
@@ -422,6 +423,7 @@ const runGame = async (browser, width, height, gameNumber) => {
       seen.cardSize = `${view.card.w}x${view.card.h}`;
     }
     if (view.main) seen.mainBottom = Math.max(seen.mainBottom, view.main.bottom);
+    if (view.overflowY > 0) seen.overflowY = Math.max(seen.overflowY ?? 0, view.overflowY);
     if (view.panels.length === 2) {
       seen.panelTop = view.panels.map((panel) => panel.top).join('/');
       seen.panelGap = Math.max(seen.panelGap, Math.abs(view.panels[0].top - view.panels[1].top));
@@ -435,7 +437,7 @@ const runGame = async (browser, width, height, gameNumber) => {
       report.offscreen.push(`${view.state}: "${view.mainLabel}" ends at ${view.main.bottom}, window is ${view.innerH}`);
     }
     // The first time a state shows a problem, a picture of it.
-    if ((view.covered.length || (view.main && view.main.bottom > view.innerH)) && !problemShots.has(view.state)) {
+    if ((view.covered.length || view.overflowY > 0 || (view.main && view.main.bottom > view.innerH)) && !problemShots.has(view.state)) {
       problemShots.add(view.state);
       await shot(`problem-${view.state}`);
     }
@@ -566,7 +568,7 @@ for (const report of reports) {
   failed ||= problems.length > 0;
   console.log(`\n== ${report.label}: ${report.finished ? 'finished' : 'NOT FINISHED'} · ${report.draws} draws · ${report.skips} skips · page taller than window by ${report.overflowY}px · frames ${JSON.stringify(report.frames)}`);
   for (const [state, info] of Object.entries(report.states)) {
-    console.log(`   ${state.padEnd(22)} x${String(info.count).padEnd(3)} card ${info.cardSize ?? '-'} top ${info.cardTop.join('–') || '-'} · main ends ${info.mainBottom || '-'} · panels ${info.panelTop ?? '-'}`);
+    console.log(`   ${state.padEnd(22)} x${String(info.count).padEnd(3)} card ${info.cardSize ?? '-'} top ${info.cardTop.join('–') || '-'} · main ends ${info.mainBottom || '-'} · panels ${info.panelTop ?? '-'}${info.overflowY ? ` · page +${info.overflowY}px` : ''}`);
   }
   if (Object.keys(report.extras).length) console.log(`   extras ${JSON.stringify(report.extras)}`);
   if (report.rules) console.log(`   rules ${JSON.stringify(report.rules)}`);
